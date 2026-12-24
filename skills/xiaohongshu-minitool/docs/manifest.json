@@ -1,0 +1,621 @@
+{
+  "catalog_revision": "fb90fca2f1f35d9b17682a744ea0ddb504053baa2b4015d79e037926544bb100",
+  "fetched_at": "2026-12-24T20:31:12.839Z",
+  "docs_origin": "https://miniapp-sandbox.xiaohongshu.com",
+  "docs_base": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/",
+  "docs": {
+    "container-runtime": {
+      "title": "运行环境",
+      "summary": "了解小工具容器的运行方式、兼容基线与开发入口。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime",
+      "topics": [
+        "container",
+        "agent-workflow"
+      ],
+      "revision": "static-7eaec55cac680c255488c61b008a395ca1630126b76b6add10c8d228e2eed768",
+      "etag": "\"6bff15aca60b2e09724c128c103d03660308e39203c6e4c3914c2694897e04b8\""
+    },
+    "agent-setup": {
+      "title": "Agent 安装与召回",
+      "summary": "安装并验证 CLI 和 Skill，按任务读取发布后的官方规范。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/agent-setup",
+      "topics": [
+        "agent-setup"
+      ],
+      "revision": "static-8e4460054b7274f8ba298e0f620f723627a4caf401cad27d8fd93d93c26ab3a1",
+      "etag": "\"af1fd9eba0ad1a790a11073e3838b99ecc902571032b27727824786d7ad1371a\""
+    },
+    "h5-rewrite": {
+      "title": "离线 H5 改写规范",
+      "summary": "将已有页面按容器约束改写，保留核心业务流程并验收。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-rewrite",
+      "topics": [
+        "h5.rewrite"
+      ],
+      "revision": "static-d136a978b120c461a52f1588b4c5d90cc06fa2ade0b023fce56d21c8a68b1272",
+      "etag": "\"593ddd3e939fe8a95dae9c715f28da33778a77e63c8c4a41c648c6c009f223b4\""
+    },
+    "h5-compatibility": {
+      "title": "H5 兼容与跨端适配",
+      "summary": "处理 Chrome 61、现代 CSS、触摸、滚动和安全区差异。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-compatibility",
+      "topics": [
+        "h5.compat"
+      ],
+      "revision": "static-df3b52d48cf5d2bbff8d9a9f96000655c3848e8ef2fd8f530650814b39c158f6",
+      "etag": "\"3c5892bfa088b5b62ac8fbae6aa5a419d56ed6c2ae4ea59809a7f8031922b254\""
+    },
+    "h5-zip": {
+      "title": "ZIP 打包与验收",
+      "summary": "核对入口、文件路径、包体上限和上传前校验。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip",
+      "topics": [
+        "h5.zip"
+      ],
+      "revision": "static-b3869a4b1996d37efcf25a1fae1e760034b7b9f1737a3e97f25b943b629619ae",
+      "etag": "\"22447c83b7332a1cf31f47d232176aa6c6812d55be59575852c62bf57230598e\""
+    },
+    "fullscreen-experience": {
+      "title": "全屏笔记体验",
+      "summary": "设计笔记预览和进入后的核心操作，处理宿主按钮、安全区及分享限制。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/fullscreen-experience",
+      "topics": [
+        "fullscreen-note"
+      ],
+      "revision": "static-75fe79bd3c400ba60403f5aed870aee5e247f49c50efe7deb797065a96f9f042",
+      "etag": "\"58efe1593fe8fbc403d45288f39dbc61d7b5c7299b88277595c703b8e01e3779\""
+    },
+    "capability-rendering": {
+      "title": "页面与渲染",
+      "summary": "了解 HTML、CSS、脚本、Canvas、WebGL 和文本选择等页面能力。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-rendering",
+      "topics": [
+        "rendering"
+      ],
+      "revision": "static-8665973e798453a4495b7a51b41e1c0b797a0010cc54612642fba0b35d10d8d9",
+      "etag": "\"2f5b5b7713405daae65ffce8746b9111cdff2f423e783b3c3786d6941fd07af8\""
+    },
+    "capability-compatibility": {
+      "title": "JS / CSS 兼容基线",
+      "summary": "了解 JavaScript、CSS 和 Chrome 61 兼容要求。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-compatibility",
+      "topics": [
+        "compat"
+      ],
+      "revision": "static-e8b24d82ece8788f3fd10b0def8d961bf12f2ad0bc42a063ba851d82de70602b",
+      "etag": "\"e4d5bde546c1f939346d8fc7fd19798d7668acea34f872ae3d03c1dd3f1b922d\""
+    },
+    "notice-permission-check": {
+      "title": "权限校验升级",
+      "summary": "小工具权限校验升级，请检查权限配置",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check",
+      "topics": [
+        "permissions"
+      ],
+      "revision": "static-e69fa0670e6922b200dee7b247b70aba95dd8ad5a132c5f2705c190268de31c4",
+      "etag": "\"6c4be8dc148bcb5d8c33c38f5936d9baa8cb65a1210f0c05dd98be599978b58f\""
+    },
+    "capability-media": {
+      "title": "媒体与文件",
+      "summary": "了解摄像头、麦克风、文件选择和音视频播放能力。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media",
+      "topics": [
+        "media"
+      ],
+      "revision": "static-4d573253b0650b2f4d7228ce07c366e5429ef54a4971a4fc3d508b94bb591828",
+      "etag": "\"8174b9632a3de1c41302efa4e2b43b47485def31326ebede85ef98e33c6c2e97\""
+    },
+    "capability-storage": {
+      "title": "数据存储",
+      "summary": "选择适合小工具的本地缓存、文件系统和云存储方案。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage",
+      "topics": [
+        "storage"
+      ],
+      "revision": "static-a8c40af3f8521529000fd12276d110a51fbf7fde3c75f2c53b73cd522bd66ae2",
+      "etag": "\"a1fc1da3415ee643a13540ba19881d57dfa2d6a72b3dab86cc94509cd2235094\""
+    },
+    "capability-interaction": {
+      "title": "交互",
+      "summary": "了解原生弹窗和振动反馈等交互能力。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-interaction",
+      "topics": [
+        "interaction"
+      ],
+      "revision": "static-98cdcc16a8c016426a69b46e10861769887831b39d75881a7d05cbdd40bc34e8",
+      "etag": "\"7b185b42589273a29aa0c1794c4e14b2e04615ab5327a1b3c2bedd65aa013d04\""
+    },
+    "capability-resource-loading": {
+      "title": "资源加载规则",
+      "summary": "了解脚本、样式、图片、字体、Worker 和文件类型的加载限制。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-resource-loading",
+      "topics": [
+        "resource-rules"
+      ],
+      "revision": "static-60fc4f2241b0ce63dd83def8ab698213b0429bbdb36c157e73dbd27a3b8de712",
+      "etag": "\"aea62e35185b9bcab0773a41105da732397e1de6338d860d19a3f8f759c645a0\""
+    },
+    "capability-asset-optimization": {
+      "title": "静态资源优化",
+      "summary": "按加载需求组织 assets 目录，降低主包下载体积。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization",
+      "topics": [
+        "asset-hosting"
+      ],
+      "revision": "static-1932f7c1c02f6363371c70b32d9c11307d1b9d7724ad6fd2a2e3fbd65e28d966",
+      "etag": "\"eda6008e0ee886a2c8383d81755e84e18057f0d2438f024f142ac17d4afc71f8\""
+    },
+    "capability-worker": {
+      "title": "Worker",
+      "summary": "了解 Dedicated Worker 的入口、配额、CSP 和后台回收规则。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-worker",
+      "topics": [
+        "worker"
+      ],
+      "revision": "static-716e86529ca9606636fe85c904a1aa6533010120f65d1023293c771f9558996b",
+      "etag": "\"b1a6c85a489089725e67b33f6fb04960494ba4e26bf888ee6317cbf31571940c\""
+    },
+    "unavailable-capabilities": {
+      "title": "不可用能力",
+      "summary": "了解容器中明确禁用或不支持的 Web 能力与行为。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/unavailable-capabilities",
+      "topics": [
+        "restrictions"
+      ],
+      "revision": "static-9638da406094f1b6a315321b7a819d7d8543f391f3c2cb891787907c3de7bcab",
+      "etag": "\"1bc1ac16343b159aec0c5ea7c73cc723b9b6f86bc40ba5e7e6ab53f9692fcf44\""
+    },
+    "platform-api-convention": {
+      "title": "miniTool 调用约定",
+      "summary": "了解 window.xhs.miniTool 的调用方式、返回结构与通用约定。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-convention",
+      "topics": [
+        "api.call"
+      ],
+      "revision": "static-af715af9e7f4568d4e4fe76b7919cfb88ef62f172355455299bdc7810c032c4a",
+      "etag": "\"deaca6c304e7ad22aa9a1b6e0ac72e878ad74a022e7698173ec7d8f608dab86d\""
+    },
+    "platform-api-list": {
+      "title": "API 一览",
+      "summary": "按能力域查看平台 JS API 的完整清单。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list",
+      "topics": [
+        "api.index"
+      ],
+      "revision": "static-5032e00dc6569e38085bdca9ec642e9c285669aca739dd7cd59053a9fd1ad35b",
+      "etag": "\"c40f2c3f5f48dc34fa815f9efe2eaafd8adf5623e5e6c7ff8525917aca80ada6\""
+    },
+    "platform-api-post-note": {
+      "title": "postNote 发布笔记",
+      "summary": "从小工具发起发布笔记流程。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note",
+      "topics": [
+        "api.post-note"
+      ],
+      "revision": "static-5b24a875856ad91746a280ad64c485454ec8153039bb7a94a7a1f5ff87cde6be",
+      "etag": "\"9038974e85a3dc26fac8d56736ce3f6c4ec8480619e613939bb60990e961b386\""
+    },
+    "platform-api-save-image": {
+      "title": "saveImageToPhotosAlbum 保存图片到相册",
+      "summary": "把本地临时图片保存到用户相册，并处理授权与失败结果。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image",
+      "topics": [
+        "api.save-image"
+      ],
+      "revision": "static-2e37289b9c634a2c3653ae36d41c721b112facb3d0fe8fc5d963ad820377a585",
+      "etag": "\"1c6027ad578171bb1b63f793aa4a1f0e22ae5e95ca6dfe0a7243e9740444f2ea\""
+    },
+    "platform-api-save-media": {
+      "title": "saveMediaToPhotosAlbum 保存媒体到相册",
+      "summary": "将图片、视频与 Live Photo 保存到系统相册，支持单项或混合批量保存。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media",
+      "topics": [
+        "api.save-media"
+      ],
+      "revision": "static-be76f138af8c906450e275097b6431244a9c3a5e0c9a9ce8c78499e4387f5ea6",
+      "etag": "\"438651c0574ca66ef4846aca3e5d9aa1968a4f6237a2f38a26a8618e86d98d56\""
+    },
+    "platform-api-write-temp-file": {
+      "title": "writeTempFile base64 转临时文件",
+      "summary": "把 base64 数据写成平台可读取的临时文件。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file",
+      "topics": [
+        "api.temp-file"
+      ],
+      "revision": "static-a6028e472b9ee99446189ee5140b607233f3b6947ff55e43c48a43fb5eb612e4",
+      "etag": "\"2282cbb4a5e6d46510e3a86701c352d49246fda32bced8d3a2125d73c3bf67cd\""
+    },
+    "platform-api-version": {
+      "title": "客户端版本判断",
+      "summary": "在调用新能力前判断当前客户端是否满足版本要求。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version",
+      "topics": [
+        "api.client-version"
+      ],
+      "revision": "static-1a12c22109d13127501d70ddac80cc334369c1a1a664ee53bc7a15fab569f613",
+      "etag": "\"d4165120e5375951a4e67fbfa46b4716ee4a719b62c40e467ae0e96d01c3dae8\""
+    },
+    "platform-api-storage": {
+      "title": "Storage 小工具本地缓存",
+      "summary": "使用平台 Storage 保存小工具自己的轻量数据。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage",
+      "topics": [
+        "api.local-storage"
+      ],
+      "revision": "static-2cbc6c80d461fca86d08c34c9bb202d5033dab657cffd9ed5d8904fae1cf6e06",
+      "etag": "\"c0ce34c764e70487d35f96adab96cc6cb0343443e64a16d84dde125399682157\""
+    },
+    "platform-api-file-system": {
+      "title": "文件系统",
+      "summary": "读写持久文件和二进制数据。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system",
+      "topics": [
+        "api.file-system"
+      ],
+      "revision": "static-4f13aec886e5af011beaa45f30f9e841f1537ac7f302abbc94fa379317a80f51",
+      "etag": "\"33fdc941ea4845eed3d6494c24378ba379938510c98b10e11f5f9c4f7a50e026\""
+    },
+    "platform-api-interaction": {
+      "title": "interactionOpenApi 发布评论",
+      "summary": "从小工具发起评论互动。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction",
+      "topics": [
+        "api.comment"
+      ],
+      "revision": "static-2c5513905d35e6e98fcba24ed34bf846efb37969a3b69bec971c41a0e2654f20",
+      "etag": "\"6a0fa12cf6f0b09dc6264dc42ffafaa83fe8b8461b7fc50fdb9676447fa1d2fc\""
+    },
+    "platform-api-ai": {
+      "title": "AI 文本生成",
+      "summary": "通过平台 AI 接口完成对话和文本生成。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai",
+      "topics": [
+        "api.ai-text"
+      ],
+      "revision": "static-74922003bb14298dee1a6b76ac33259b1488669e4784a01fdf90b370b6695f34",
+      "etag": "\"aa4015e501fe3e51ded49fd57e1776c5e6100fb3fea45aecb305bbf61319db1e\""
+    },
+    "notice-ai-text-model-retirement": {
+      "title": "小工具 AI 文本生成模型下线通知",
+      "summary": "旧版模型 deepseek-v4-flash 将于北京时间 2026 年 12 月 7 日 00:00 下线。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement",
+      "topics": [
+        "api.ai-text"
+      ],
+      "revision": "static-78c707976846290433849b9d513ce34437cf963b3fca62c5348aa5894305bc58",
+      "etag": "\"9d8e6f1cfc6a353a7a8115b44cfa058beec094165ac7f749bf2cd175705e2562\""
+    },
+    "platform-api-window-info": {
+      "title": "getWindowInfo 获取窗口信息",
+      "summary": "读取窗口尺寸、安全区域和客户端环境信息。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info",
+      "topics": [
+        "api.window"
+      ],
+      "revision": "static-21cefc070a6cb2f080677820ea0f639fc184411a64d8ac0e88dcb576cb37bd50",
+      "etag": "\"e759db2748e543a52902b95a382fde11968f7805ad5ef3b796992f4608da663f\""
+    },
+    "platform-api-location": {
+      "title": "getLocation 获取单次定位",
+      "summary": "获取用户授权后的一次定位结果。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-location",
+      "topics": [
+        "api.location"
+      ],
+      "revision": "static-e814642d8df4b7a5888205b46739206a3a919dc3a5379295a69fc1945ef3ba11",
+      "etag": "\"befc6346434250a0edc11aacb0b96ed58f660c8616b5f28cf4d8aad2829354ba\""
+    },
+    "platform-api-vibrate": {
+      "title": "振动反馈",
+      "summary": "调用短振动或长振动反馈。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-vibrate",
+      "topics": [
+        "api.vibration"
+      ],
+      "revision": "static-87aed5a52e9a7fe644663405b523c6cfb0e739e3bf6f6bbd6f7b4d125eb5dc5f",
+      "etag": "\"ba70be0b434411ec8f2269b4438fbe96204ffff6b46c350c2593779ca228f148\""
+    },
+    "platform-api-gyroscope": {
+      "title": "陀螺仪",
+      "summary": "监听设备角速度并处理采样、停止与异常。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-gyroscope",
+      "topics": [
+        "api.gyroscope"
+      ],
+      "revision": "static-1dbfffd78e2b753cbaeeb88ad4b1d7b6ab5e05b5cf7dd2446d73bc3828617e1d",
+      "etag": "\"2f3396d81f9896cb779a87d2c8e0898b7f7155990bab380cd90ed9f3546137d0\""
+    },
+    "platform-api-follow": {
+      "title": "关注作者",
+      "summary": "关注弹窗接口已下线。用户可通过小工具容器右上角的菜单关注作者。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow",
+      "topics": [
+        "api.follow-author"
+      ],
+      "revision": "static-98ca24a7385799a7f19d7bd205fc352058472f49660b4900b7d177601558c361",
+      "etag": "\"ad59aca6b2bb4b7cd00e146c1ffad678b0c761490b3ed1a8b47cdd951365ca70\""
+    },
+    "notice-follow-popup-retirement": {
+      "title": "关注作者（关注弹窗接口下线）",
+      "summary": "关注弹窗接口于北京时间 2026 年 11 月 30 日 24:00 下线。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement",
+      "topics": [
+        "api.follow-author"
+      ],
+      "revision": "static-bb2b2e8ee6740d8e1699eb4feb3bf91ffd054c13b8354fb5029ec033078da49f",
+      "etag": "\"e652b827858384b344d4dd54eb9bdc911e4ebe00761875536712878b3cf93823\""
+    },
+    "platform-api-cloud-storage": {
+      "title": "云存储",
+      "summary": "在同账号、跨设备场景中恢复用户数据。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage",
+      "topics": [
+        "api.cloud-storage"
+      ],
+      "revision": "static-291b62e454c730769be241efa5e007a2fb0d0bed6aee55fd1fac1d818491376a",
+      "etag": "\"bab610212794629c78664ec2a244e949d61a7ffc419bace01c378a2a4de36086\""
+    },
+    "platform-api-leaderboard": {
+      "title": "排行榜",
+      "summary": "读取和维护小工具的排行榜数据。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard",
+      "topics": [
+        "api.leaderboard"
+      ],
+      "revision": "static-ca0017352dc57fe3f4954104550394ccdf732a98cbad991b0b1358f304d62413",
+      "etag": "\"a52e20c4703dc9f7b2a83139a8f041bced30288994b02d2e39b566bf5bf62e22\""
+    },
+    "platform-api-share": {
+      "title": "share 分享",
+      "summary": "分享小工具内容并处理不同分享结果。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share",
+      "topics": [
+        "api.share"
+      ],
+      "revision": "static-ff1a9553189c511b33095e35cb12051cbf526e29bf216360b04c4df5df9fab03",
+      "etag": "\"55b0ea20f2307117f5aa11932348b5aee809ac00dae3c8b8756501f34b77cfd7\""
+    },
+    "platform-api-reward": {
+      "title": "rewardAuthor 赞赏",
+      "summary": "在符合条件的场景中发起赞赏。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward",
+      "topics": [
+        "api.reward"
+      ],
+      "revision": "static-7441afc8a86e2938190135bae323443d994f123f45da2eb4a89d78e37ac699f5",
+      "etag": "\"4902e644dbd9935d513b0a4f94662279d4ebb5fb76be9e681386cf875897ba38\""
+    },
+    "platform-api-close-retention": {
+      "title": "setCloseRetentionEnabled 赞赏挽留开关",
+      "summary": "配置用户关闭小工具时的赞赏挽留开关。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention",
+      "topics": [
+        "api.close-retention"
+      ],
+      "revision": "static-c4068153957e2ece6c29dda9101911ca0c4f7d4a8a29345342773ae939b2b7b5",
+      "etag": "\"4206f2972b8e285054ff5fa9ff48c41667303c65090330048c7818a12bf73eff\""
+    },
+    "performance-startup": {
+      "title": "启动与首屏",
+      "summary": "优化首屏结构、分阶段启动、加载状态与失败回退。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-startup",
+      "topics": [
+        "perf.startup"
+      ],
+      "revision": "static-437c698a9c946ece9226b67509f0a33a6e5e59c71772d6e97a58620f223e7668",
+      "etag": "\"8d0001ab04dcf2f41b6556ae614a9be96610ccb11ea78af3688236cac611d6df\""
+    },
+    "performance-resources": {
+      "title": "资源与包体",
+      "summary": "控制主包、静态资源、平台托管与 OSS 素材成本。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-resources",
+      "topics": [
+        "perf.assets"
+      ],
+      "revision": "static-b92c5254c3f0054db0f16b86556dcca1bdfdc7c178edad244f8cf60974ca5cab",
+      "etag": "\"5405a25ff452e8dd73318e7f4332b73f4cbb7730476837d5d02af74386116fb9\""
+    },
+    "performance-build": {
+      "title": "工程与产物",
+      "summary": "治理构建目标、按需分片、ZIP 目录和最终产物。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-build",
+      "topics": [
+        "perf.build"
+      ],
+      "revision": "static-15b5f905535bcf08f5f2298443beeac588515cee2a79f1ce46f35289ba9ad702",
+      "etag": "\"020dbacd2d7d20eef4a5f81bb6857aa64d81f14b7788f1774a35fef66440f8a3\""
+    },
+    "performance-frameworks": {
+      "title": "框架与引擎",
+      "summary": "评估 React、Vue、组件库以及 2D / 3D 引擎成本。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-frameworks",
+      "topics": [
+        "perf.frameworks"
+      ],
+      "revision": "static-a6fae714f0793a5e8e8114bb1d29cffc4249d4bff0ba8db6b60d96d0345f62f6",
+      "etag": "\"e1950a3a3358deab6b38fffba75a4918535e7468e96b5c7a943d4d11137ab72f\""
+    },
+    "performance-rendering": {
+      "title": "渲染与交互",
+      "summary": "定位长列表、动画重绘、布局和交互性能问题。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-rendering",
+      "topics": [
+        "perf.dom"
+      ],
+      "revision": "static-76e390cd7e6677ba69a3fd9189814301d0e2a449790f3f20f310b079f3864887",
+      "etag": "\"b8d1b915ba0e5a2cf8394ad476540b046467dd1a42551b1855650566f5b09e5f\""
+    },
+    "webgl-boundaries": {
+      "title": "WebGL / 图形计算边界",
+      "summary": "了解 WebGL 可用范围、资源来源与图形计算相关限制。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/webgl-boundaries",
+      "topics": [
+        "perf.graphics"
+      ],
+      "revision": "static-253fbf073f5450c958c0532b0cfbe9231bfb0106482bed411944d3096d62a1bd",
+      "etag": "\"b6bcac9b37ddacea7187464dca8974b11c2954dac7c2ae121c957ff3e5dcc0ee\""
+    },
+    "performance-games": {
+      "title": "游戏与 WebGL",
+      "summary": "优化 CPU 提交、GPU 绘制、Shader、材质和资源回收。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-games",
+      "topics": [
+        "perf.graphics"
+      ],
+      "revision": "static-72448463a4b5488f8878fb2df7b42a6479b29dc85079cf6ad8f03cdde3ad4603",
+      "etag": "\"073848ddbe8694b4be6cdf884dbf8f0b1893e5797b23da537b89318d58430641\""
+    },
+    "performance-metrics": {
+      "title": "指标与验收",
+      "summary": "用启动、交互、渲染和对照指标完成真机验收。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-metrics",
+      "topics": [
+        "perf.metrics"
+      ],
+      "revision": "static-bcf19ed76fc21495237b7539149aee37a169bc87c43e7e155350461a58cc7f9b",
+      "etag": "\"bb2f4f184897d6a128261198f2cbd710d9b356288a02a860022b14ee186d11ed\""
+    },
+    "performance-budget": {
+      "title": "性能预算与降级",
+      "summary": "区分上传门禁、资源预算和真机指标，设计 WebGL 降级路径。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-budget",
+      "topics": [
+        "perf.budget"
+      ],
+      "revision": "static-e4f1140145abbd4ade0da57205c8fc4a3fba5f6f493b9865aaa80147889833f4",
+      "etag": "\"d318f73e6d55af3bc39d87fb526ef26f34a3846069e1eb0bda18828bc4c53232\""
+    },
+    "container-faq": {
+      "title": "常见问题 FAQ",
+      "summary": "整理开发与发布过程中最常见的容器限制和用法问题。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-faq",
+      "topics": [
+        "doc.container-faq"
+      ],
+      "revision": "static-d9484932a2a139c8af849d1440b88941461fb1c0f03893d560716a198b750b19",
+      "etag": "\"bbed07c5a7093caf2efcc8ade83c9dc75d99c8b38a4c304fee802018b2de893e\""
+    },
+    "development": {
+      "title": "开发指南",
+      "summary": "查看页面组成与开发准备。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/development",
+      "topics": [
+        "doc.development"
+      ],
+      "revision": "static-1f691df30c8029bb28a174ea4e0a9384413c5eac0a6dd415430e6644377df58a",
+      "etag": "\"f54f91f231362c437c2801a9f390517c94f5a58a537ec88135b985303f6a15d4\""
+    },
+    "getting-started": {
+      "title": "开始使用",
+      "summary": "从一个离线 H5 页面开始，完成开发、ZIP 打包和真机验证。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/getting-started",
+      "topics": [
+        "doc.getting-started"
+      ],
+      "revision": "static-c34c55518a1580a369c90d5d9f2ce44da867969ad108a857c09a6c48d7f8ddbb",
+      "etag": "\"92dab2e475db1b9b5bad1768bf0d9095a6dbd0dd4d37b96fa2d0460752fd93b4\""
+    },
+    "platform-api-keep-screen-on": {
+      "title": "setKeepScreenOn 屏幕常亮",
+      "summary": "设置当前小工具的屏幕常亮，避免持续交互期间自动熄屏。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-keep-screen-on",
+      "topics": [
+        "doc.platform-api-keep-screen-on"
+      ],
+      "revision": "static-2ef39ada96c3745868634440b8eaedd6bde16938afaf3661a9efc2d007bf9e9c",
+      "etag": "\"044de8b68ffaf94216930e0787e9bdeba827fdcc001472124af2282cbff14449\""
+    }
+  },
+  "groups": [
+    {
+      "name": "入门与流程",
+      "docs": [
+        "getting-started",
+        "development",
+        "h5-rewrite",
+        "agent-setup"
+      ]
+    },
+    {
+      "name": "容器与兼容",
+      "docs": [
+        "container-runtime",
+        "capability-rendering",
+        "capability-compatibility",
+        "h5-compatibility",
+        "capability-resource-loading",
+        "capability-asset-optimization",
+        "capability-worker",
+        "unavailable-capabilities",
+        "container-faq",
+        "webgl-boundaries"
+      ]
+    },
+    {
+      "name": "平台 JS API",
+      "docs": [
+        "platform-api-convention",
+        "platform-api-list",
+        "platform-api-version",
+        "platform-api-post-note",
+        "platform-api-save-image",
+        "platform-api-save-media",
+        "platform-api-write-temp-file",
+        "platform-api-storage",
+        "platform-api-file-system",
+        "platform-api-interaction",
+        "platform-api-ai",
+        "platform-api-window-info",
+        "platform-api-location",
+        "platform-api-vibrate",
+        "platform-api-gyroscope",
+        "platform-api-share",
+        "platform-api-reward",
+        "platform-api-close-retention",
+        "platform-api-keep-screen-on",
+        "platform-api-cloud-storage",
+        "platform-api-leaderboard"
+      ]
+    },
+    {
+      "name": "媒体与交互能力",
+      "docs": [
+        "capability-media",
+        "capability-storage",
+        "capability-interaction"
+      ]
+    },
+    {
+      "name": "交付与性能",
+      "docs": [
+        "h5-zip",
+        "performance-startup",
+        "performance-resources",
+        "performance-build",
+        "performance-frameworks",
+        "performance-rendering",
+        "performance-games",
+        "performance-metrics",
+        "performance-budget",
+        "fullscreen-experience"
+      ]
+    },
+    {
+      "name": "平台通知",
+      "docs": [
+        "notice-permission-check",
+        "notice-ai-text-model-retirement",
+        "notice-follow-popup-retirement",
+        "platform-api-follow"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "ref": "../docs-assets/follow-author-menu.jpg",
+      "name": "follow-author-menu.jpg",
+      "bytes": 61902,
+      "ok": true
+    }
+  ]
+}

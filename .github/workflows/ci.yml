@@ -1,0 +1,33 @@
+name: validate
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install skills-ref validator
+        run: pip install skills-ref==0.1.1
+      - name: Validate skill format
+        run: |
+          if command -v skills-ref >/dev/null 2>&1; then
+            skills-ref validate skills/xiaohongshu-minitool
+          else
+            agentskills validate skills/xiaohongshu-minitool
+          fi
+      - name: Lint starter template
+        run: node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir skills/xiaohongshu-minitool/templates/starter
+      - name: Pack starter template and check structure
+        run: node skills/xiaohongshu-minitool/scripts/pack.mjs --dir skills/xiaohongshu-minitool/templates/starter --out /tmp/starter.zip
+      - name: Official docs unchanged (informational)
+        run: node skills/xiaohongshu-minitool/scripts/check-docs.mjs || echo "::warning::官方文档已更新，运行 scripts/check-docs.mjs --sync 刷新快照"

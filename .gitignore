@@ -1,0 +1,4 @@
+.work/
+node_modules/
+.claude/settings.local.json
+*.zip

@@ -1,0 +1,627 @@
+{
+  "schema_version": 2,
+  "catalog_revision": "fb90fca2f1f35d9b17682a744ea0ddb504053baa2b4015d79e037926544bb100",
+  "topics": {
+    "container": {
+      "when": "容器运行环境、技术栈、创服改写口令",
+      "documents": [
+        {
+          "slug": "container-runtime",
+          "title": "运行环境",
+          "summary": "了解小工具容器的运行方式、兼容基线与开发入口。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime.md"
+        }
+      ]
+    },
+    "agent-workflow": {
+      "when": "通过第三方 Agent 开发、预览和管理小工具",
+      "documents": [
+        {
+          "slug": "container-runtime",
+          "title": "运行环境",
+          "summary": "了解小工具容器的运行方式、兼容基线与开发入口。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime.md"
+        }
+      ]
+    },
+    "agent-setup": {
+      "when": "安装 MiniTool CLI 和 Skill、检查版本或选择更新方式",
+      "documents": [
+        {
+          "slug": "agent-setup",
+          "title": "Agent 安装与召回",
+          "summary": "安装并验证 CLI 和 Skill，按任务读取发布后的官方规范。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/agent-setup",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/agent-setup.md"
+        }
+      ]
+    },
+    "h5.rewrite": {
+      "when": "从零开发或将已有网页改写为离线小工具",
+      "documents": [
+        {
+          "slug": "h5-rewrite",
+          "title": "离线 H5 改写规范",
+          "summary": "将已有页面按容器约束改写，保留核心业务流程并验收。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-rewrite",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-rewrite.md"
+        }
+      ]
+    },
+    "h5.compat": {
+      "when": "JavaScript、CSS、触摸、滚动和安全区的跨端实现",
+      "documents": [
+        {
+          "slug": "h5-compatibility",
+          "title": "H5 兼容与跨端适配",
+          "summary": "处理 Chrome 61、现代 CSS、触摸、滚动和安全区差异。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-compatibility",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-compatibility.md"
+        }
+      ]
+    },
+    "h5.zip": {
+      "when": "ZIP 根入口、相对路径、包体门禁与交付验收",
+      "documents": [
+        {
+          "slug": "h5-zip",
+          "title": "ZIP 打包与验收",
+          "summary": "核对入口、文件路径、包体上限和上传前校验。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip.md"
+        }
+      ]
+    },
+    "fullscreen-note": {
+      "when": "全屏笔记预览、连续性、主要操作和宿主控件避让",
+      "documents": [
+        {
+          "slug": "fullscreen-experience",
+          "title": "全屏笔记体验",
+          "summary": "设计笔记预览和进入后的核心操作，处理宿主按钮、安全区及分享限制。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/fullscreen-experience",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/fullscreen-experience.md"
+        }
+      ]
+    },
+    "rendering": {
+      "when": "页面渲染、Canvas、触摸和滚动",
+      "documents": [
+        {
+          "slug": "capability-rendering",
+          "title": "页面与渲染",
+          "summary": "了解 HTML、CSS、脚本、Canvas、WebGL 和文本选择等页面能力。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-rendering",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-rendering.md"
+        }
+      ]
+    },
+    "compat": {
+      "when": "JavaScript 与 CSS 兼容基线",
+      "documents": [
+        {
+          "slug": "capability-compatibility",
+          "title": "JS / CSS 兼容基线",
+          "summary": "了解 JavaScript、CSS 和 Chrome 61 兼容要求。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-compatibility",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-compatibility.md"
+        }
+      ]
+    },
+    "permissions": {
+      "when": "上传和发布时的权限配置与校验规则",
+      "documents": [
+        {
+          "slug": "notice-permission-check",
+          "title": "权限校验升级",
+          "summary": "小工具权限校验升级，请检查权限配置",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check.md"
+        }
+      ]
+    },
+    "media": {
+      "when": "相机、麦克风、选图与音视频",
+      "documents": [
+        {
+          "slug": "capability-media",
+          "title": "媒体与文件",
+          "summary": "了解摄像头、麦克风、文件选择和音视频播放能力。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media.md"
+        }
+      ]
+    },
+    "storage": {
+      "when": "本地缓存、文件与云存储选型",
+      "documents": [
+        {
+          "slug": "capability-storage",
+          "title": "数据存储",
+          "summary": "选择适合小工具的本地缓存、文件系统和云存储方案。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage.md"
+        }
+      ]
+    },
+    "interaction": {
+      "when": "原生弹窗与设备交互能力",
+      "documents": [
+        {
+          "slug": "capability-interaction",
+          "title": "交互",
+          "summary": "了解原生弹窗和振动反馈等交互能力。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-interaction",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-interaction.md"
+        }
+      ]
+    },
+    "resource-rules": {
+      "when": "包内资源、CSP、文件类型与引用规则",
+      "documents": [
+        {
+          "slug": "capability-resource-loading",
+          "title": "资源加载规则",
+          "summary": "了解脚本、样式、图片、字体、Worker 和文件类型的加载限制。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-resource-loading",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-resource-loading.md"
+        }
+      ]
+    },
+    "asset-hosting": {
+      "when": "平台静态资源外移、assets 目录与适用条件",
+      "documents": [
+        {
+          "slug": "capability-asset-optimization",
+          "title": "静态资源优化",
+          "summary": "按加载需求组织 assets 目录，降低主包下载体积。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization.md"
+        }
+      ]
+    },
+    "worker": {
+      "when": "Worker 类型、脚本入口、版本与配额",
+      "documents": [
+        {
+          "slug": "capability-worker",
+          "title": "Worker",
+          "summary": "了解 Dedicated Worker 的入口、配额、CSP 和后台回收规则。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-worker",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-worker.md"
+        }
+      ]
+    },
+    "restrictions": {
+      "when": "容器禁用的 Web API 与行为",
+      "documents": [
+        {
+          "slug": "unavailable-capabilities",
+          "title": "不可用能力",
+          "summary": "了解容器中明确禁用或不支持的 Web 能力与行为。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/unavailable-capabilities",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/unavailable-capabilities.md"
+        }
+      ]
+    },
+    "api.call": {
+      "when": "调用平台 JS API 的通用约定",
+      "documents": [
+        {
+          "slug": "platform-api-convention",
+          "title": "miniTool 调用约定",
+          "summary": "了解 window.xhs.miniTool 的调用方式、返回结构与通用约定。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-convention",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-convention.md"
+        }
+      ]
+    },
+    "api.index": {
+      "when": "按需求查找平台 JS API",
+      "documents": [
+        {
+          "slug": "platform-api-list",
+          "title": "API 一览",
+          "summary": "按能力域查看平台 JS API 的完整清单。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list.md"
+        }
+      ]
+    },
+    "api.post-note": {
+      "when": "发布笔记",
+      "documents": [
+        {
+          "slug": "platform-api-post-note",
+          "title": "postNote 发布笔记",
+          "summary": "从小工具发起发布笔记流程。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note.md"
+        }
+      ]
+    },
+    "api.save-image": {
+      "when": "保存图片到相册",
+      "documents": [
+        {
+          "slug": "platform-api-save-image",
+          "title": "saveImageToPhotosAlbum 保存图片到相册",
+          "summary": "把本地临时图片保存到用户相册，并处理授权与失败结果。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image.md"
+        }
+      ]
+    },
+    "api.save-media": {
+      "when": "保存图片、视频和 Live Photo 到相册，支持混合批量保存",
+      "documents": [
+        {
+          "slug": "platform-api-save-media",
+          "title": "saveMediaToPhotosAlbum 保存媒体到相册",
+          "summary": "将图片、视频与 Live Photo 保存到系统相册，支持单项或混合批量保存。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media.md"
+        }
+      ]
+    },
+    "api.temp-file": {
+      "when": "生成临时文件或转换 base64",
+      "documents": [
+        {
+          "slug": "platform-api-write-temp-file",
+          "title": "writeTempFile base64 转临时文件",
+          "summary": "把 base64 数据写成平台可读取的临时文件。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file.md"
+        }
+      ]
+    },
+    "api.client-version": {
+      "when": "判断客户端版本与实现 API 降级",
+      "documents": [
+        {
+          "slug": "platform-api-version",
+          "title": "客户端版本判断",
+          "summary": "在调用新能力前判断当前客户端是否满足版本要求。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md"
+        }
+      ]
+    },
+    "api.local-storage": {
+      "when": "小工具本地缓存",
+      "documents": [
+        {
+          "slug": "platform-api-storage",
+          "title": "Storage 小工具本地缓存",
+          "summary": "使用平台 Storage 保存小工具自己的轻量数据。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage.md"
+        }
+      ]
+    },
+    "api.file-system": {
+      "when": "读写持久文件与二进制数据",
+      "documents": [
+        {
+          "slug": "platform-api-file-system",
+          "title": "文件系统",
+          "summary": "读写持久文件和二进制数据。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system.md"
+        }
+      ]
+    },
+    "api.comment": {
+      "when": "发布评论",
+      "documents": [
+        {
+          "slug": "platform-api-interaction",
+          "title": "interactionOpenApi 发布评论",
+          "summary": "从小工具发起评论互动。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction.md"
+        }
+      ]
+    },
+    "api.ai-text": {
+      "when": "查询平台 AI 文本生成的公开说明、适用条件和模型下线通知",
+      "documents": [
+        {
+          "slug": "platform-api-ai",
+          "title": "AI 文本生成",
+          "summary": "通过平台 AI 接口完成对话和文本生成。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md"
+        },
+        {
+          "slug": "notice-ai-text-model-retirement",
+          "title": "小工具 AI 文本生成模型下线通知",
+          "summary": "旧版模型 deepseek-v4-flash 将于北京时间 2026 年 12 月 7 日 00:00 下线。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement.md"
+        }
+      ]
+    },
+    "api.window": {
+      "when": "获取窗口信息",
+      "documents": [
+        {
+          "slug": "platform-api-window-info",
+          "title": "getWindowInfo 获取窗口信息",
+          "summary": "读取窗口尺寸、安全区域和客户端环境信息。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info.md"
+        }
+      ]
+    },
+    "api.location": {
+      "when": "获取单次定位",
+      "documents": [
+        {
+          "slug": "platform-api-location",
+          "title": "getLocation 获取单次定位",
+          "summary": "获取用户授权后的一次定位结果。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-location",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-location.md"
+        }
+      ]
+    },
+    "api.vibration": {
+      "when": "振动反馈",
+      "documents": [
+        {
+          "slug": "platform-api-vibrate",
+          "title": "振动反馈",
+          "summary": "调用短振动或长振动反馈。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-vibrate",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-vibrate.md"
+        }
+      ]
+    },
+    "api.gyroscope": {
+      "when": "陀螺仪",
+      "documents": [
+        {
+          "slug": "platform-api-gyroscope",
+          "title": "陀螺仪",
+          "summary": "监听设备角速度并处理采样、停止与异常。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-gyroscope",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-gyroscope.md"
+        }
+      ]
+    },
+    "api.follow-author": {
+      "when": "关注作者和关注弹窗接口下线说明",
+      "documents": [
+        {
+          "slug": "platform-api-follow",
+          "title": "关注作者",
+          "summary": "关注弹窗接口已下线。用户可通过小工具容器右上角的菜单关注作者。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow.md"
+        },
+        {
+          "slug": "notice-follow-popup-retirement",
+          "title": "关注作者（关注弹窗接口下线）",
+          "summary": "关注弹窗接口于北京时间 2026 年 11 月 30 日 24:00 下线。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement.md"
+        }
+      ]
+    },
+    "api.cloud-storage": {
+      "when": "查询云存储的公开说明与适用条件",
+      "documents": [
+        {
+          "slug": "platform-api-cloud-storage",
+          "title": "云存储",
+          "summary": "在同账号、跨设备场景中恢复用户数据。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage.md"
+        }
+      ]
+    },
+    "api.leaderboard": {
+      "when": "查询排行榜的公开说明与适用条件",
+      "documents": [
+        {
+          "slug": "platform-api-leaderboard",
+          "title": "排行榜",
+          "summary": "读取和维护小工具的排行榜数据。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard.md"
+        }
+      ]
+    },
+    "api.share": {
+      "when": "分享",
+      "documents": [
+        {
+          "slug": "platform-api-share",
+          "title": "share 分享",
+          "summary": "分享小工具内容并处理不同分享结果。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share.md"
+        }
+      ]
+    },
+    "api.reward": {
+      "when": "查询赞赏的公开说明与适用条件",
+      "documents": [
+        {
+          "slug": "platform-api-reward",
+          "title": "rewardAuthor 赞赏",
+          "summary": "在符合条件的场景中发起赞赏。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward.md"
+        }
+      ]
+    },
+    "api.close-retention": {
+      "when": "查询关闭挽留开关的公开说明与适用条件",
+      "documents": [
+        {
+          "slug": "platform-api-close-retention",
+          "title": "setCloseRetentionEnabled 赞赏挽留开关",
+          "summary": "配置用户关闭小工具时的赞赏挽留开关。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention.md"
+        }
+      ]
+    },
+    "perf.startup": {
+      "when": "index.html 首屏、Loading 与分阶段启动",
+      "documents": [
+        {
+          "slug": "performance-startup",
+          "title": "启动与首屏",
+          "summary": "优化首屏结构、分阶段启动、加载状态与失败回退。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-startup",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-startup.md"
+        }
+      ]
+    },
+    "perf.assets": {
+      "when": "包体、平台静态资源托管与 OSS 取舍",
+      "documents": [
+        {
+          "slug": "performance-resources",
+          "title": "资源与包体",
+          "summary": "控制主包、静态资源、平台托管与 OSS 素材成本。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-resources",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-resources.md"
+        }
+      ]
+    },
+    "perf.build": {
+      "when": "工程构建、压缩与交付产物",
+      "documents": [
+        {
+          "slug": "performance-build",
+          "title": "工程与产物",
+          "summary": "治理构建目标、按需分片、ZIP 目录和最终产物。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-build",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-build.md"
+        }
+      ]
+    },
+    "perf.frameworks": {
+      "when": "框架、组件库与游戏引擎",
+      "documents": [
+        {
+          "slug": "performance-frameworks",
+          "title": "框架与引擎",
+          "summary": "评估 React、Vue、组件库以及 2D / 3D 引擎成本。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-frameworks",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-frameworks.md"
+        }
+      ]
+    },
+    "perf.dom": {
+      "when": "DOM、CSS 渲染与交互性能",
+      "documents": [
+        {
+          "slug": "performance-rendering",
+          "title": "渲染与交互",
+          "summary": "定位长列表、动画重绘、布局和交互性能问题。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-rendering",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-rendering.md"
+        }
+      ]
+    },
+    "perf.graphics": {
+      "when": "WebGL 与游戏渲染的容器边界和优化",
+      "documents": [
+        {
+          "slug": "webgl-boundaries",
+          "title": "WebGL / 图形计算边界",
+          "summary": "了解 WebGL 可用范围、资源来源与图形计算相关限制。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/webgl-boundaries",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/webgl-boundaries.md"
+        },
+        {
+          "slug": "performance-games",
+          "title": "游戏与 WebGL",
+          "summary": "优化 CPU 提交、GPU 绘制、Shader、材质和资源回收。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-games",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-games.md"
+        }
+      ]
+    },
+    "perf.metrics": {
+      "when": "首屏、交互与游戏性能指标验收",
+      "documents": [
+        {
+          "slug": "performance-metrics",
+          "title": "指标与验收",
+          "summary": "用启动、交互、渲染和对照指标完成真机验收。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-metrics",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-metrics.md"
+        }
+      ]
+    },
+    "perf.budget": {
+      "when": "离线包体、解析成本、WebGL 初始预算和运行时降级",
+      "documents": [
+        {
+          "slug": "performance-budget",
+          "title": "性能预算与降级",
+          "summary": "区分上传门禁、资源预算和真机指标，设计 WebGL 降级路径。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-budget",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-budget.md"
+        }
+      ]
+    },
+    "doc.container-faq": {
+      "when": "整理开发与发布过程中最常见的容器限制和用法问题。",
+      "documents": [
+        {
+          "slug": "container-faq",
+          "title": "常见问题 FAQ",
+          "summary": "整理开发与发布过程中最常见的容器限制和用法问题。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-faq",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-faq.md"
+        }
+      ]
+    },
+    "doc.development": {
+      "when": "查看页面组成与开发准备。",
+      "documents": [
+        {
+          "slug": "development",
+          "title": "开发指南",
+          "summary": "查看页面组成与开发准备。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/development",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/development.md"
+        }
+      ]
+    },
+    "doc.getting-started": {
+      "when": "从一个离线 H5 页面开始，完成开发、ZIP 打包和真机验证。",
+      "documents": [
+        {
+          "slug": "getting-started",
+          "title": "开始使用",
+          "summary": "从一个离线 H5 页面开始，完成开发、ZIP 打包和真机验证。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/getting-started",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/getting-started.md"
+        }
+      ]
+    },
+    "doc.platform-api-keep-screen-on": {
+      "when": "设置当前小工具的屏幕常亮，避免持续交互期间自动熄屏。",
+      "documents": [
+        {
+          "slug": "platform-api-keep-screen-on",
+          "title": "setKeepScreenOn 屏幕常亮",
+          "summary": "设置当前小工具的屏幕常亮，避免持续交互期间自动熄屏。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-keep-screen-on",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-keep-screen-on.md"
+        }
+      ]
+    }
+  }
+}

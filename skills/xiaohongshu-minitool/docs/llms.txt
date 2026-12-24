@@ -1,0 +1,69 @@
+# 小红书小工具开发者文档
+
+> 面向小红书小工具开发者和 Agent，涵盖平台通知、离线 H5 容器规则、平台 JS API、静态资源、构建和性能验收。
+
+先定位任务专题，再读取相关 Markdown 正文。平台能力的使用条件以具体章节和当前账号、客户端及审核策略为准。
+
+## Agent 入口
+
+- [安装 MiniTool CLI 与 Skill](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/install.md): 识别环境、安装、校验及更新。
+- [按任务读取文档](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/skill.md): 说明专题选择、调用前核对和文档引用方式。
+- [专题目录](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/topics.json): 按稳定专题 ID 查找 Markdown 正文及网页引用地址。
+
+## 核心文档
+
+- [权限校验升级](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check.md): 小工具权限校验升级，请检查权限配置
+- [小工具 AI 文本生成模型下线通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement.md): 旧版模型 deepseek-v4-flash 将于北京时间 2026 年 12 月 7 日 00:00 下线。
+- [关注作者（关注弹窗接口下线）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement.md): 关注弹窗接口于北京时间 2026 年 11 月 30 日 24:00 下线。
+- [开始使用](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/getting-started.md): 从一个离线 H5 页面开始，完成开发、ZIP 打包和真机验证。
+- [离线 H5 改写规范](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-rewrite.md): 将已有页面按容器约束改写，保留核心业务流程并验收。
+- [运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime.md): 了解小工具容器的运行方式、兼容基线与开发入口。
+- [JS / CSS 兼容基线](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-compatibility.md): 了解 JavaScript、CSS 和 Chrome 61 兼容要求。
+- [资源加载规则](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-resource-loading.md): 了解脚本、样式、图片、字体、Worker 和文件类型的加载限制。
+- [不可用能力](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/unavailable-capabilities.md): 了解容器中明确禁用或不支持的 Web 能力与行为。
+- [API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list.md): 按能力域查看平台 JS API 的完整清单。
+- [saveMediaToPhotosAlbum 保存媒体到相册](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media.md): 将图片、视频与 Live Photo 保存到系统相册，支持单项或混合批量保存。
+- [启动与首屏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-startup.md): 优化首屏结构、分阶段启动、加载状态与失败回退。
+- [ZIP 打包与验收](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip.md): 核对入口、文件路径、包体上限和上传前校验。
+
+## Optional
+
+- [Agent 安装与召回](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/agent-setup.md): 安装并验证 CLI 和 Skill，按任务读取发布后的官方规范。
+- [静态资源优化](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization.md): 按加载需求组织 assets 目录，降低主包下载体积。
+- [交互](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-interaction.md): 了解原生弹窗和振动反馈等交互能力。
+- [媒体与文件](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media.md): 了解摄像头、麦克风、文件选择和音视频播放能力。
+- [页面与渲染](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-rendering.md): 了解 HTML、CSS、脚本、Canvas、WebGL 和文本选择等页面能力。
+- [数据存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage.md): 选择适合小工具的本地缓存、文件系统和云存储方案。
+- [Worker](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-worker.md): 了解 Dedicated Worker 的入口、配额、CSP 和后台回收规则。
+- [常见问题 FAQ](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-faq.md): 整理开发与发布过程中最常见的容器限制和用法问题。
+- [开发指南](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/development.md): 查看页面组成与开发准备。
+- [全屏笔记体验](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/fullscreen-experience.md): 设计笔记预览和进入后的核心操作，处理宿主按钮、安全区及分享限制。
+- [H5 兼容与跨端适配](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-compatibility.md): 处理 Chrome 61、现代 CSS、触摸、滚动和安全区差异。
+- [性能预算与降级](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-budget.md): 区分上传门禁、资源预算和真机指标，设计 WebGL 降级路径。
+- [工程与产物](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-build.md): 治理构建目标、按需分片、ZIP 目录和最终产物。
+- [框架与引擎](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-frameworks.md): 评估 React、Vue、组件库以及 2D / 3D 引擎成本。
+- [游戏与 WebGL](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-games.md): 优化 CPU 提交、GPU 绘制、Shader、材质和资源回收。
+- [指标与验收](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-metrics.md): 用启动、交互、渲染和对照指标完成真机验收。
+- [渲染与交互](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-rendering.md): 定位长列表、动画重绘、布局和交互性能问题。
+- [资源与包体](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-resources.md): 控制主包、静态资源、平台托管与 OSS 素材成本。
+- [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md): 通过平台 AI 接口完成对话和文本生成。
+- [setCloseRetentionEnabled 赞赏挽留开关](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention.md): 配置用户关闭小工具时的赞赏挽留开关。
+- [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage.md): 在同账号、跨设备场景中恢复用户数据。
+- [miniTool 调用约定](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-convention.md): 了解 window.xhs.miniTool 的调用方式、返回结构与通用约定。
+- [文件系统](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system.md): 读写持久文件和二进制数据。
+- [关注作者](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow.md): 关注弹窗接口已下线。用户可通过小工具容器右上角的菜单关注作者。
+- [陀螺仪](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-gyroscope.md): 监听设备角速度并处理采样、停止与异常。
+- [interactionOpenApi 发布评论](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction.md): 从小工具发起评论互动。
+- [setKeepScreenOn 屏幕常亮](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-keep-screen-on.md): 设置当前小工具的屏幕常亮，避免持续交互期间自动熄屏。
+- [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard.md): 读取和维护小工具的排行榜数据。
+- [getLocation 获取单次定位](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-location.md): 获取用户授权后的一次定位结果。
+- [postNote 发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note.md): 从小工具发起发布笔记流程。
+- [rewardAuthor 赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward.md): 在符合条件的场景中发起赞赏。
+- [saveImageToPhotosAlbum 保存图片到相册](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image.md): 把本地临时图片保存到用户相册，并处理授权与失败结果。
+- [share 分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share.md): 分享小工具内容并处理不同分享结果。
+- [Storage 小工具本地缓存](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage.md): 使用平台 Storage 保存小工具自己的轻量数据。
+- [客户端版本判断](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md): 在调用新能力前判断当前客户端是否满足版本要求。
+- [振动反馈](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-vibrate.md): 调用短振动或长振动反馈。
+- [getWindowInfo 获取窗口信息](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info.md): 读取窗口尺寸、安全区域和客户端环境信息。
+- [writeTempFile base64 转临时文件](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file.md): 把 base64 数据写成平台可读取的临时文件。
+- [WebGL / 图形计算边界](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/webgl-boundaries.md): 了解 WebGL 可用范围、资源来源与图形计算相关限制。
