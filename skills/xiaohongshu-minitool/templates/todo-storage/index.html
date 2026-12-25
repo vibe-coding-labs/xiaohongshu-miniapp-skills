@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>今日待办</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; --content-top: 0px; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex;
+      flex-direction: column;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: #26262b;
+      background: #f6f6f8;
+    }
+    header {
+      padding: calc(14px + var(--content-top)) 16px 12px;
+      background: #fff;
+      border-bottom: 1px solid #ececf0;
+    }
+    header h1 { margin: 0; font-size: 17px; }
+    header p { margin: 4px 0 0; font-size: 13px; color: #8a8a95; }
+    main { flex: 1; padding: 12px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .composer { display: flex; gap: 8px; }
+    .composer input {
+      flex: 1;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #e0e0e6;
+      border-radius: 10px;
+      background: #fff;
+      box-sizing: border-box;
+    }
+    .composer button {
+      min-width: 72px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: #ff2442;
+      color: #fff;
+      font-size: 15px;
+    }
+    .hint { margin: 8px 0 0; font-size: 12px; color: #8a8a95; }
+    ul.todos { list-style: none; margin: 12px 0 0; padding: 0; }
+    ul.todos li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      background: #fff;
+      border: 1px solid #ececf0;
+      border-radius: 12px;
+    }
+    ul.todos li[data-done="true"] .text { color: #9a9aa4; text-decoration: line-through; }
+    .check {
+      width: 22px;
+      height: 22px;
+      flex: none;
+      margin-top: 2px;
+      border-radius: 50%;
+      border: 1.5px solid #d4d4dc;
+      background: #fff;
+      padding: 0;
+    }
+    li[data-done="true"] .check { border-color: #ff2442; background: #ff2442; }
+    .text { flex: 1; font-size: 15px; line-height: 1.5; word-break: break-all; }
+    .del {
+      border: 0;
+      background: transparent;
+      color: #9a9aa4;
+      font-size: 13px;
+      min-height: 32px;
+    }
+    .empty {
+      margin-top: 32px;
+      padding: 24px 16px;
+      text-align: center;
+      color: #8a8a95;
+      background: #fff;
+      border: 1px dashed #e0e0e6;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    footer {
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      background: #fff;
+      border-top: 1px solid #ececf0;
+    }
+    .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #storageInfo { font-size: 12px; color: #8a8a95; }
+    .clear {
+      border: 1px solid #e0e0e6;
+      background: #fff;
+      border-radius: 10px;
+      min-height: 38px;
+      padding: 0 14px;
+      font-size: 13px;
+      color: #26262b;
+    }
+    #status { margin: 8px 0 0; font-size: 13px; color: #8a8a95; min-height: 18px; }
+    #status[data-state="error"] { color: #c02626; }
+    #status[data-state="ok"] { color: #0a7d32; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>今日待办</h1>
+    <p>数据保存在小工具容器 Storage 里，关闭再打开不会丢。</p>
+  </header>
+
+  <main>
+    <div class="composer">
+      <input id="input" type="text" maxlength="60" placeholder="写一件要完成的事" aria-label="待办内容">
+      <button id="addButton" type="button">添加</button>
+    </div>
+    <p class="hint">点圆圈切换完成状态；右侧「删除」移除条目。</p>
+    <div id="empty" class="empty" hidden>还没有待办，先添加一条吧。</div>
+    <ul id="list" class="todos"></ul>
+  </main>
+
+  <footer>
+    <div class="footer-row">
+      <span id="storageInfo"></span>
+      <button id="clearButton" class="clear" type="button">清空全部</button>
+    </div>
+    <p id="status" role="status"></p>
+  </footer>
+
+  <script defer src="./platform.js"></script>
+  <script defer src="./todo.js"></script>
+</body>
+</html>

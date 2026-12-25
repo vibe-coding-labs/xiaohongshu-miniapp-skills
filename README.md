@@ -44,33 +44,92 @@ skills/xiaohongshu-minitool/
 │   ├── llms.txt / skill.md / topics.json   # 官方 Agent 入口文件快照
 │   ├── manifest.json            # 每篇 slug/标题/摘要/专题/正文修订号 + 分组
 │   └── docs-assets/             # 官方正文引用的图片
-├── templates/starter/           # 可直接跑通的 index.html + app.js
+├── templates/                   # 开箱即用脚手架（复制即项目）
+│   ├── starter/                 # 最小骨架：版本守卫、安全区、相册保存、降级
+│   ├── canvas-poster/           # Canvas 出图 → 保存相册 / 发笔记
+│   ├── todo-storage/            # 平台 Storage 持久化列表
+│   ├── api-playground/          # 平台能力试验台（逐项版本门槛与降级）
+│   ├── vite-starter/            # Vite 6：ES2017 / Chrome 61 经典 IIFE + 入口复制
+│   └── _shared/platform.js      # 各模板共用的能力守卫（window.XhsPlatform）
 └── scripts/
     ├── check-docs.mjs           # 比对修订号 / --sync 重新抓取整站
     ├── lint-h5.mjs              # 静态约束检查（内联脚本、外联、eval、WASM、文件类型…）
-    └── pack.mjs                 # 打包 ZIP + 结构/体积/完整性检查（不依赖系统 zip）
+    ├── pack.mjs                 # 打包 ZIP + 结构/体积/完整性检查（不依赖系统 zip）
+    ├── dev-server.mjs           # 本地预览 + window.xhs Mock（只绑 127.0.0.1）
+    ├── lib/dev-mock.js          # Mock 实现（按官方 API 语义）
+    ├── new-project.mjs          # 从任一模板一键生成项目
+    ├── test-mock.mjs            # Mock 行为自测（版本门槛/参数校验/失败注入）
+    ├── test-templates.mjs       # 模板冒烟（DOM 替身里跑每个模板）
+    ├── linkcheck.mjs            # Markdown 相对链接检查
+    └── regress.mjs              # 全量回归（lint + pack + mock + 模板 + 链接）
 ```
 
-## 三个脚本
+## 快速开始
+
+```sh
+# 从模板生成一个新项目（零依赖模板直接可用；vite-starter 需 npm install）
+node skills/xiaohongshu-minitool/scripts/new-project.mjs --list
+node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster
+
+# 本地预览（平台 Mock：客户端版本、窗口/胶囊、能力失败注入，右下角调用日志）
+node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster
+node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster --client-version 9.42.0
+node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster --fail share --fail-code share=10001
+
+# 静态检查 + 打包
+node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir ./my-poster
+node skills/xiaohongshu-minitool/scripts/pack.mjs --dir ./my-poster --out ./tool.zip
+```
+
+脚本全部只用 Node 标准库（Node 18+ 即可），无需 npm install（`vite-starter` 模板本身需要 vite）。
+
+一条命令跑完全部自检（生成、lint、打包、Mock、模板冒烟、链接）：
+
+```sh
+node skills/xiaohongshu-minitool/scripts/regress.mjs          # 含官方文档漂移检查（需网络）
+node skills/xiaohongshu-minitool/scripts/regress.mjs --fast   # 离线：跳过文档漂移
+```
+
+## 脚手架一览
+
+| 模板 | 依赖 | 场景 |
+| --- | --- | --- |
+| `starter` | 无 | 最小骨架：安全区、版本守卫、相册保存 |
+| `canvas-poster` | 无 | Canvas 海报 → 保存相册 / 发笔记 |
+| `todo-storage` | 无 | 平台 Storage 持久化列表（含空串语义与不回退规则） |
+| `api-playground` | 无 | 平台能力试验台：窗口/Storage/相册/分享/发笔记/定位/振动/AI |
+| `vite-starter` | vite 6 | 现代工程链：ES2017/Chrome 61 IIFE、CSS 降级、入口复制 |
+
+`references/tech-stack.md` 给出「什么场景选什么栈」的矩阵（零构建 / Vite / webpack、React/Vue、Pixi/Three、Worker、资产策略）。
+
+## 脚本
 
 ```sh
 # 文档时效：比对 52 篇的修订号；--sync 重新下载并重写 manifest
 node scripts/check-docs.mjs
 node scripts/check-docs.mjs --sync --prune
 
-# 产物静态检查：error 必须修，warning 按 references/constraints.md 判断
-node scripts/lint-h5.mjs --dir ./dist
-node scripts/lint-h5.mjs --dir ./dist --json --strict
+# 本地预览 / Mock（只绑 127.0.0.1；注入不进产物 ZIP）
+node scripts/dev-server.mjs --dir ./dist
+node scripts/dev-server.mjs --selftest          # 预览服务自检
 
-# 打包 + 检查（等价于官方 upload --dry-run 的本地版：非空、≤10 MiB、解压 ≤30 MiB、≤2000 条、根目录唯一 index.html）
+# 自测
+node scripts/test-mock.mjs                      # Mock 行为 50 项
+node scripts/test-templates.mjs                 # 全部模板冒烟
+
+# 产物检查与打包
+node scripts/lint-h5.mjs --dir ./dist
 node scripts/pack.mjs --dir ./dist --out ./tool.zip
 node scripts/pack.mjs --check-only ./tool.zip
-```
 
-全部只用 Node 标准库（Node 18+ 即可），无需 npm install。
+# 全量回归 + 文档链接
+node scripts/regress.mjs
+node scripts/linkcheck.mjs ../..
+```
 
 ## 与官方资产的关系
 
+- **版本**：Skill 版本见 `skills/xiaohongshu-minitool/SKILL.md` 的 `metadata.version`（当前 0.2.0），变更记录见 `CHANGELOG.md`。
 - **官方文档站** `https://miniapp-sandbox.xiaohongshu.com/minitool/guide/`：`docs/official/` 是它的快照，2026-12-25 抓取，目录修订号 `fb90fca2…`（见 `docs/manifest.json`）。快照会过期，交付前先跑 `check-docs.mjs`。
 - **官方 Skill 仓库** `red-minitool/minitool-public-skill`（`minitool-cli`、`minitool-h5-builder`、`minitool-official-publish-bar`）：随官方更新、依赖 MiniTool CLI。两套可并存；创服上传页口令指定官方 Skill 版本时以口令为准，本仓库作为离线兜底与本地校验。
 - **MiniTool CLI** `@skillbuilder/minitool-cli`：有网络时可用 `redminitool docs topics/get`、`redminitool upload --dry-run` 替代本仓库脚本。
@@ -79,7 +138,7 @@ node scripts/pack.mjs --check-only ./tool.zip
 
 - 更新文档：`node scripts/check-docs.mjs --sync`（会保留 `manifest.json` 里的分组信息）。
 - 改 Skill 内容后：更新 `SKILL.md` 的 `metadata.version`，再校验格式：`python -m pip install skills-ref==0.1.1 && skills-ref validate skills/xiaohongshu-minitool`。
-- CI：`.github/workflows/ci.yml` 在 push / PR 时跑格式校验、模板静态检查、模板打包检查，并用 `check-docs.mjs` 提示官方文档是否已更新（只告警不阻断）。
+- CI：`.github/workflows/ci.yml` 在 push / PR 时跑格式校验与 `regress.mjs --fast`（模板 lint / 打包、new-project 生成、Mock、模板冒烟、链接），并用 `check-docs.mjs` 提示官方文档是否已更新（只告警不阻断）。
 
 ## 许可
 

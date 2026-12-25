@@ -25,9 +25,8 @@ jobs:
           else
             agentskills validate skills/xiaohongshu-minitool
           fi
-      - name: Lint starter template
-        run: node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir skills/xiaohongshu-minitool/templates/starter
-      - name: Pack starter template and check structure
-        run: node skills/xiaohongshu-minitool/scripts/pack.mjs --dir skills/xiaohongshu-minitool/templates/starter --out /tmp/starter.zip
+      - name: Full regression
+        # lint / pack / new-project / mock / 模板冒烟 / 链接；文档漂移需要网络，单独一步只告警
+        run: node skills/xiaohongshu-minitool/scripts/regress.mjs --fast
       - name: Official docs unchanged (informational)
         run: node skills/xiaohongshu-minitool/scripts/check-docs.mjs || echo "::warning::官方文档已更新，运行 scripts/check-docs.mjs --sync 刷新快照"

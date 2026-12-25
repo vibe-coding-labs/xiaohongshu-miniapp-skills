@@ -24,6 +24,12 @@ const LIMITS = {
 
 const ALLOWED_EXT = new Set(['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.woff', '.woff2', '.json'])
 
+// 开发态说明文件：打包时跳过（不参与上传包），避免模板目录里的 README 混进产物
+const DEV_DOCS = new Set(['README.md', 'readme.md', 'CHANGELOG.md', '.gitignore', '.npmrc'])
+function isDevDoc(name) {
+  return DEV_DOCS.has(name) || name.startsWith('docs/') || name.startsWith('.github/')
+}
+
 const args = process.argv.slice(2)
 const jsonMode = args.includes('--json')
 const onlyIdx = args.indexOf('--check-only')
@@ -172,7 +178,7 @@ function checkEntries(entries, zipBytes) {
     if (name.includes('\\')) errors.push(`路径含反斜杠：${name}`)
     if (dirs.includes(name)) continue
     const ext = extname(name).toLowerCase()
-    if (!ALLOWED_EXT.has(ext)) errors.push(`不允许的文件类型：${name}`)
+    if (!ALLOWED_EXT.has(ext) && !isDevDoc(name)) errors.push(`不允许的文件类型：${name}`)
     if (name.endsWith('.map')) errors.push(`不应包含 source map：${name}`)
   }
   for (const e of entries) {
@@ -188,6 +194,7 @@ function checkEntries(entries, zipBytes) {
 async function collectDir(root, prefix = '', out = []) {
   for (const entry of await readdir(join(root, prefix), { withFileTypes: true })) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (isDevDoc(rel)) continue
     if (entry.isDirectory()) {
       if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === '.DS_Store') continue
       await collectDir(root, rel, out)

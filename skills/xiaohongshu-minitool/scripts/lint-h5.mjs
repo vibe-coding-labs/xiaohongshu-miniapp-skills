@@ -26,10 +26,14 @@ function add(level, rule, file, line, message) {
   findings.push({ level, rule, file, line, message })
 }
 
+// 开发态文档：与 pack.mjs 保持一致，不参与上传包，也不参与约束检查
+const DEV_DOCS = new Set(['README.md', 'readme.md', 'CHANGELOG.md', '.gitignore', '.npmrc'])
+
 async function walk(dir) {
   const out = []
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name)
+    if (DEV_DOCS.has(entry.name) || entry.name.startsWith('.github')) continue
     if (entry.isDirectory()) {
       if (entry.name === '.git' || entry.name === 'node_modules') continue
       out.push(...await walk(full))

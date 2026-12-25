@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>海报生成器</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex;
+      flex-direction: column;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: #26262b;
+      background: #f6f6f8;
+    }
+    header {
+      padding: calc(14px + var(--safe-top)) 16px 10px;
+      background: #fff;
+      border-bottom: 1px solid #ececf0;
+    }
+    header h1 { margin: 0; font-size: 17px; }
+    header p { margin: 4px 0 0; font-size: 13px; color: #8a8a95; }
+    main { flex: 1; padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #ececf0;
+    }
+    canvas { width: 100%; max-width: 320px; height: auto; border-radius: 10px; }
+    .field { margin-top: 14px; }
+    .field label { display: block; font-size: 13px; color: #55555f; margin-bottom: 6px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      appearance: none;
+      border: 1px solid #e0e0e6;
+      background: #fff;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13px;
+      color: #26262b;
+      min-height: 38px;
+    }
+    .chip[aria-pressed="true"] { background: #ff2442; border-color: #ff2442; color: #fff; }
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #e0e0e6;
+      border-radius: 10px;
+      background: #fff;
+    }
+    footer {
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      background: #fff;
+      border-top: 1px solid #ececf0;
+    }
+    .actions { display: flex; gap: 8px; }
+    .primary {
+      flex: 1;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: #ff2442;
+      color: #fff;
+      font-size: 16px;
+    }
+    .secondary {
+      min-height: 48px;
+      padding: 0 16px;
+      border: 1px solid #e0e0e6;
+      border-radius: 12px;
+      background: #fff;
+      color: #26262b;
+      font-size: 14px;
+    }
+    button:disabled { opacity: .5; }
+    #status { margin-top: 10px; font-size: 13px; color: #8a8a95; min-height: 18px; }
+    #status[data-state="error"] { color: #c02626; }
+    #status[data-state="ok"] { color: #0a7d32; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>海报生成器</h1>
+    <p>选版式、写标题，生成后保存到相册或带到发布页。</p>
+  </header>
+
+  <main>
+    <div class="stage">
+      <canvas id="poster" width="640" height="960" aria-label="海报预览"></canvas>
+    </div>
+
+    <div class="field">
+      <label for="titleInput">标题</label>
+      <input id="titleInput" type="text" maxlength="20" value="今天也要好好生活" placeholder="最多 20 字">
+    </div>
+
+    <div class="field">
+      <label id="styleLabel">版式</label>
+      <div class="row" role="group" aria-labelledby="styleLabel">
+        <button class="chip" type="button" data-style="warm" aria-pressed="true">暖光</button>
+        <button class="chip" type="button" data-style="night" aria-pressed="false">夜色</button>
+        <button class="chip" type="button" data-style="paper" aria-pressed="false">纸张</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label id="ratioLabel">尺寸</label>
+      <div class="row" role="group" aria-labelledby="ratioLabel">
+        <button class="chip" type="button" data-ratio="3:4" aria-pressed="true">3:4</button>
+        <button class="chip" type="button" data-ratio="1:1" aria-pressed="false">1:1</button>
+        <button class="chip" type="button" data-ratio="9:16" aria-pressed="false">9:16</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="actions">
+      <button id="saveButton" class="primary" type="button">保存到相册</button>
+      <button id="postButton" class="secondary" type="button">发笔记</button>
+    </div>
+    <p id="status" role="status"></p>
+  </footer>
+
+  <!-- 脚本必须外置；事件统一 addEventListener -->
+  <script defer src="./platform.js"></script>
+  <script defer src="./poster.js"></script>
+</body>
+</html>

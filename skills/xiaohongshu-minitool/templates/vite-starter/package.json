@@ -1,0 +1,17 @@
+{
+  "name": "xhs-minitool-vite-starter",
+  "private": true,
+  "version": "0.1.0",
+  "description": "小红书小工具 Vite 6 模板（ES2017 / Chrome 61 经典 IIFE）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/copy-html.mjs",
+    "preview": "node ../../scripts/dev-server.mjs --dir dist",
+    "lint": "node ../../scripts/lint-h5.mjs --dir dist",
+    "pack": "node ../../scripts/pack.mjs --dir dist --out ./tool.zip"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

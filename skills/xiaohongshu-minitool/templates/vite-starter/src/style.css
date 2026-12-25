@@ -1,0 +1,23 @@
+/* 用 CSS 变量承接平台注入的安全区；保留 env() 作为真机兜底。 */
+:root {
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --content-top: 0px;
+}
+html, body { margin: 0; height: 100%; }
+body {
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: #26262b;
+  background: #f6f6f8;
+}
+.app-header {
+  padding: calc(14px + var(--content-top)) 16px 12px;
+  background: #fff;
+  border-bottom: 1px solid #ececf0;
+}
+.app-header h1 { margin: 0; font-size: 17px; }
+.app-header p { margin: 4px 0 0; font-size: 13px; color: #8a8a95; }
+main { flex: 1; padding: 16px; }
+#status { font-size: 14px; color: #55555f; }
