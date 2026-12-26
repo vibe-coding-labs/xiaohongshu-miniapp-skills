@@ -4,7 +4,7 @@
 
 [网页原文](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement)
 
-涉及能力 · [AI 文本生成（内测）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md)
+涉及能力 · [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md)
 
 > [!IMPORTANT]
 > **下线时间（北京时间）**

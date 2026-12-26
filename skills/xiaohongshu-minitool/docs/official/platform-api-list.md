@@ -18,7 +18,7 @@
 | [`setStorage` / `getStorage` / `getStorageInfo` / `removeStorage` / `clearStorage`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage.md) | 小工具本地缓存（版本要求见 [§3.6](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md)） | 替代 `localStorage` / `IndexedDB` / Cookie / Cache API | 异步 |
 | [`saveFile` / `writeFile` / `appendFile` / `readFile` / `readDir` / `statFile` / `unlink` / `mkdir` / `getFileStorageInfo`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system.md) | 小工具本地文件的保存、读写、查询与管理 | 持久文件、二进制数据和大文件分片读写（客户端 9.49+） | 异步 |
 | [`interactionOpenApi`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction.md) | 携带评论草稿打开评论编辑器 | 分享小工具生成的文本或图片（客户端 9.49+） | 异步 |
-| [`AI.createModel(...).generateText(...)`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md) | 调用平台对话模型生成文本 | AI 对话、文案生成、灵感辅助与个性化解读（内测加白） | Promise / 非流式 |
+| [`AI.createModel(...).generateText(...)`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md) | 调用平台对话模型生成文本 | AI 对话、文案生成、灵感辅助与个性化解读 | Promise / 非流式 |
 | [`rewardAuthor`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward.md) | 调起当前小工具的赞赏流程 | 用户主动点击自定义赞赏入口时使用 | 异步 |
 | [`setCloseRetentionEnabled`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention.md) | 设置关闭当前容器时是否允许拉起赞赏挽留 | 需配合赞赏使用，无法单独使用 | 异步 |
 | [`getWindowInfo`](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info.md) | 获取容器窗口尺寸、安全区和顶部按钮位置 | 页面布局与原生按钮避让（客户端 9.49+；胶囊避让信息 9.55+） | 异步 |

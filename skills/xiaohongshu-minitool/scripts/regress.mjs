@@ -6,7 +6,8 @@
 //   node scripts/regress.mjs --fast       跳过需要网络的文档漂移检查
 //   node scripts/regress.mjs --list       列出会跑哪些检查
 //
-// 覆盖：Skill 结构、模板静态检查、模板打包门禁、模板冒烟、Mock 行为、文档链接、官方文档漂移（只告警）。
+// 覆盖：Skill 结构、官方资料离线完整（入口快照 + 站内/站外链接登记）、Markdown 链接、
+//       模板静态检查、模板打包门禁、模板冒烟、Mock 行为、官方文档漂移（只告警）。
 // 退出码：0 全部通过（告警不算失败）；1 有检查失败；2 用法错误。
 
 import { readFile, stat, mkdir, rm } from 'node:fs/promises'
@@ -41,14 +42,15 @@ function lastLines(text, n = 3) {
 if (args.includes('--list')) {
   console.log('检查项:')
   console.log('  1. skill-format        SKILL.md frontmatter 与目录名（skills-ref 存在时）')
-  console.log('  2. docs-links          Markdown 相对链接可解析（linkcheck.mjs）')
-  console.log('  3. lint-templates      4 套零依赖模板静态检查 0 error')
-  console.log('  4. pack-templates      4 套零依赖模板打包门禁')
-  console.log('  5. build-templates     vite-starter 配置语法（node --check）')
-  console.log('  6. mock-behavior       Mock 行为自测（test-mock.mjs）')
-  console.log('  7. template-smoke      模板冒烟（test-templates.mjs）')
-  console.log('  8. new-project         从 5 个模板各生成一次项目并自检')
-  console.log('  9. docs-drift          官方文档修订号（需网络，只告警，--fast 跳过）')
+  console.log('  2. docs-snapshot       官方资料离线完整：4 个入口快照 + 站内链接 + 外链登记（check-docs.mjs --links，离线）')
+  console.log('  3. docs-links          Markdown 相对链接可解析（linkcheck.mjs）')
+  console.log('  4. lint-templates      4 套零依赖模板静态检查 0 error')
+  console.log('  5. pack-templates      4 套零依赖模板打包门禁')
+  console.log('  6. build-templates     vite-starter 配置语法（node --check）')
+  console.log('  7. mock-behavior       Mock 行为自测（test-mock.mjs）')
+  console.log('  8. template-smoke      模板冒烟（test-templates.mjs）')
+  console.log('  9. new-project         从 5 个模板各生成一次项目并自检')
+  console.log(' 10. docs-drift          官方文档修订号（需网络，只告警，--fast 跳过）')
   process.exit(0)
 }
 
@@ -88,13 +90,29 @@ async function checkSkillFormat() {
   return { exit: 1, summary: problems.join('；') }
 }
 
-// ---------- 2. 文档链接 ----------
+// ---------- 2. 官方资料离线完整 ----------
+function checkDocsSnapshot() {
+  const r = node('check-docs.mjs', ['--links'])
+  if (r.status === 0) {
+    const info = JSON.parse(r.stdout || '{}')
+    return { exit: 0, summary: `入口快照 ${(info.entries || []).length} 个（${(info.entries || []).join(', ')}）、站外链接 ${info.external || 0} 条均已在 references/further-reading.md 登记` }
+  }
+  let problems = []
+  try {
+    problems = JSON.parse(r.stdout || '{}').problems || []
+  } catch {
+    problems = lastLines(r.stdout || r.stderr, 4)
+  }
+  return { exit: 1, summary: Array.isArray(problems) ? problems.join('\n') : String(problems) }
+}
+
+// ---------- 3. 文档链接 ----------
 function checkDocsLinks() {
   const r = node('linkcheck.mjs', [join(REPO_DIR, 'skills')])
   return { exit: r.status, summary: lastLines(r.stdout, 2), detail: r.stderr }
 }
 
-// ---------- 3. 模板静态检查 ----------
+// ---------- 4. 模板静态检查 ----------
 async function checkLint() {
   const failed = []
   const pass = []
@@ -107,7 +125,7 @@ async function checkLint() {
   return { exit: 0, summary: `${pass.length} 套模板 lint 通过（${pass.join(', ')}）` }
 }
 
-// ---------- 4. 模板打包 ----------
+// ---------- 5. 模板打包 ----------
 async function checkPack() {
   const failed = []
   const sizes = []
@@ -125,7 +143,7 @@ async function checkPack() {
   return { exit: 0, summary: sizes.join('；') }
 }
 
-// ---------- 5. new-project 生成 ----------
+// ---------- 8. new-project 生成 ----------
 async function checkNewProject() {
   const base = join(tmpdir(), `minitool-newproject-${process.pid}`)
   await rm(base, { recursive: true, force: true })
@@ -177,7 +195,7 @@ async function checkBuildTemplates() {
   return { exit: 0, summary: `${BUILD_TEMPLATES.join(', ')} 配置语法通过（构建后用 npm run lint 校验 dist/）` }
 }
 
-// ---------- 7/8. 自测 ----------
+// ---------- 7/9. 自测 ----------
 function checkMock() {
   const r = node('test-mock.mjs')
   return { exit: r.status, summary: lastLines(r.stdout, 1), detail: lastLines(r.stderr, 6) }
@@ -187,7 +205,7 @@ function checkSmoke() {
   return { exit: r.status, summary: lastLines(r.stdout, 1), detail: lastLines(r.stderr, 6) }
 }
 
-// ---------- 8. 文档漂移（需网络，只告警） ----------
+// ---------- 10. 文档漂移（需网络，只告警） ----------
 function checkDrift() {
   if (fast) return { exit: 0, summary: '--fast 跳过文档漂移检查', skipped: true }
   const r = node('check-docs.mjs')
@@ -198,14 +216,15 @@ function checkDrift() {
 
 const tasks = [
   ['1. skill-format', await checkSkillFormat()],
-  ['2. docs-links', await checkDocsLinks()],
-  ['3. lint-templates', await checkLint()],
-  ['4. pack-templates', await checkPack()],
-  ['5. build-templates', await checkBuildTemplates()],
-  ['6. new-project', await checkNewProject()],
-  ['7. mock-behavior', await checkMock()],
-  ['8. template-smoke', await checkSmoke()],
-  ['9. docs-drift', await checkDrift()]
+  ['2. docs-snapshot', checkDocsSnapshot()],
+  ['3. docs-links', await checkDocsLinks()],
+  ['4. lint-templates', await checkLint()],
+  ['5. pack-templates', await checkPack()],
+  ['6. build-templates', await checkBuildTemplates()],
+  ['7. mock-behavior', checkMock()],
+  ['8. template-smoke', checkSmoke()],
+  ['9. new-project', await checkNewProject()],
+  ['10. docs-drift', checkDrift()]
 ]
 
 const failed = tasks.filter(([, r]) => r.exit !== 0 && !r.warnOnly)

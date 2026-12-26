@@ -66,7 +66,7 @@
 | `setCloseRetentionEnabled` | 9.53.3+ | `9533` | 必须配合赞赏 |
 | `setKeepScreenOn` | 9.55+ | `9550` | |
 | `saveMediaToPhotosAlbum` | 9.56（Live Photo） | `9560` | 统一媒体保存 |
-| `window.xhs.AI` 文本生成 | 内测加白 | — | 未加白返回 `AI_NOT_ALLOWED` |
+| `window.xhs.AI` 文本生成 | 需发布时勾选「AI 对话」 | — | 未勾选「AI 对话」返回 `AI_NOT_ALLOWED` |
 
 完整的字段、错误码、示例在 `docs/official/` 对应文件；没有列出的原生能力一律视为不支持。
 

@@ -778,7 +778,7 @@
     });
   });
 
-  // ---- AI（内测能力，按 window.xhs.AI 提供） ----
+  // ---- AI（按 window.xhs.AI 提供；失败注入用 AI_NOT_ALLOWED 模拟未勾选「AI 对话」） ----
   function buildAI() {
     return {
       createModel: function (modelName) {

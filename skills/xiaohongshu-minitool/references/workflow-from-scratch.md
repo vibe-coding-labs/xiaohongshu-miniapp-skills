@@ -5,7 +5,7 @@
 ## 0. 先确认三件事
 
 1. **目标客户端与最低版本**：默认 Android 10+ / iOS 18.4+，Android 内核按 Chrome 61。用到平台 API 时逐项核对 `references/platform-basics.md` 的版本门槛速查表。
-2. **是否需要内测能力**（AI 文本生成、云存储、排行榜、赞赏等）：内测能力可能无法通过第三方 Agent 上传，先读对应 `docs/official/` 篇确认。
+2. **是否需要「AI 对话」能力**（AI 文本生成等）：AI 文本生成已全量开放，但发布时必须在「高级能力」勾选「AI 对话」；第三方 Agent 无法勾选时改在创作者平台上传。先读 `docs/official/platform-api-ai.md` 确认。
 3. **交付形态**：只要源码目录，还是要 ZIP？要 ZIP 才需要做打包验收。
 
 ## 1. 搭目录

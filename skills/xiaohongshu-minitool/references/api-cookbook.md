@@ -64,7 +64,7 @@ try {
 | `share` | ≥ 9.53；仅全屏容器；每人每天每工具最多 10 次 | `platform-api-share.md` |
 | `interactionOpenApi` | ≥ 9.49；仅图片；媒体必须是本地文件句柄 | `platform-api-interaction.md` |
 | `getWindowInfo` | ≥ 9.49；胶囊 `capsule` 需 9.55+；优先用实测矩形避让 | `platform-api-window-info.md` |
-| AI 文本生成 | 内测加白；`AI_NOT_ALLOWED` / `AI_QUOTA_EXCEEDED`（每天 100 次）/ `AI_CONTENT_BLOCKED`；`choices` 可能为空 | `platform-api-ai.md` |
+| AI 文本生成 | 发布时勾选「AI 对话」（全量开放，无需申请）；`AI_NOT_ALLOWED` / `AI_QUOTA_EXCEEDED`（每日额度有限）/ `AI_CONTENT_BLOCKED`；`choices` 可能为空 | `platform-api-ai.md` |
 | 陀螺仪 | ≥ 9.50；先监听后采集；后台自动暂停、回前台续采；卸载时主动 stop + off | `platform-api-gyroscope.md` |
 | 屏幕常亮 | ≥ 9.55；只在持续交互（游戏）期间 `true`，结束 `false` | `platform-api-keep-screen-on.md` |
 | 赞赏/挽留 | ≥ 9.53.3；挽留必须配合赞赏，开关是布尔值且只在当前容器有效 | `platform-api-reward.md`、`platform-api-close-retention.md` |

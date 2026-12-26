@@ -51,7 +51,7 @@
 ### 小工具能不能直接做 AI 对话、文案生成或灵感助手？
 
 可以。使用 `window.xhs.AI` 调用平台对话模型，无需 API key 或自建服务。
-当前是非流式文本生成，内测阶段需先完成 appId 加白；接入与限制见 §3.10。
+AI 文本生成已全量开放，无需申请。发布小工具时勾选「AI 对话」即可。目前仅支持非流式文本生成，接入与限制见 [§3.10](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md)。
 
 ## JS API 排查
 

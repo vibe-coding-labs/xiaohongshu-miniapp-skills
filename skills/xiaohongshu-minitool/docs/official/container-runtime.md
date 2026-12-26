@@ -34,4 +34,4 @@
 3. 勾选弹窗中的“**让agent帮我管理小工具**”，复制开发口令并发送给自己的 Agent， 按照 Agent 的提示完成后续操作即可。
 
 > [!WARNING]
-> **注意事项：若小工具需要使用正在内测的 AI 接口能力，尚无法通过第三方 Agent 上传。**
+> 使用 [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md) 无需申请。通过第三方 Agent 发布时，请确认发布配置中已选中「AI 对话」。如果 Agent 不支持设置该能力，请在小红书创作服务平台上传并勾选「AI 对话」。

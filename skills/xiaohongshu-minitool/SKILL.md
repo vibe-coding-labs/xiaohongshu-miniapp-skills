@@ -69,16 +69,17 @@ node scripts/dev-server.mjs --dir ./dist --client-version unknown         # 版�
 node scripts/dev-server.mjs --dir ./dist --client-version none            # 完全没有 window.xhs
 node scripts/dev-server.mjs --dir ./dist --no-minitool                    # 有 launchOptions 无 miniTool
 node scripts/dev-server.mjs --dir ./dist --fail share --fail-code share=10001   # 失败注入
-node scripts/dev-server.mjs --dir ./dist --fail AI                        # AI 未加白 AI_NOT_ALLOWED
+node scripts/dev-server.mjs --dir ./dist --fail AI                        # AI 失败注入 AI_NOT_ALLOWED
 ```
 
 Mock 按官方 §3.1/§3.6/§3.7 语义实现：Promise/回调双形态、`errMsg: "<api>:ok"`、失败纯对象 `{errMsg, errCode}`、版本未知时方法仍在但业务必须拒绝。右下角有调用日志面板（`--no-panel` 关闭）。
 
 ## 已有资产
 
-- `docs/official/`：官方文档站 52 篇 Markdown 全文快照（2026-12-25 抓取），保留原文章节号与 `[网页原文]` 链接；`docs/manifest.json` 记录 slug、标题、摘要、专题、正文修订号。
-- `docs/llms.txt`、`docs/skill.md`、`docs/topics.json`：官方 Agent 入口文件快照。
-- `references/`：`platform-basics.md`（离线速查）、`docs-index.md`（52 篇→该读哪篇）、`workflow-from-scratch.md`、`workflow-rewrite.md`、`api-cookbook.md`、`zip-acceptance.md`、`constraints.md`、`doc-sync.md`、`tech-stack.md`（技术栈/脚手架选型）。
+- `docs/official/`：官方文档站 52 篇 Markdown 全文快照（2026-12-27 刷新），保留原文章节号与 `[网页原文]` 链接；`docs/manifest.json` 记录 slug、标题、摘要、专题、正文修订号。
+- `docs/llms.txt`、`docs/skill.md`、`docs/topics.json`、`docs/install.md`：官方 Agent 入口文件快照（4 个入口全部离线化，`manifest.json` 的 `entries` 记录各自 etag/修订号）。
+- `references/further-reading.md`：官方正文引用的 23 条站外链接，按主题登记并写明「为什么读」与对应官方章节。
+- `references/`：`platform-basics.md`（离线速查）、`docs-index.md`（52 篇→该读哪篇）、`further-reading.md`（站外外链清单）、`workflow-from-scratch.md`、`workflow-rewrite.md`、`api-cookbook.md`、`zip-acceptance.md`、`constraints.md`、`doc-sync.md`、`tech-stack.md`（技术栈/脚手架选型）。
 - `templates/`：`starter`（最小骨架）、`canvas-poster`（Canvas 出图）、`todo-storage`（Storage 列表）、`api-playground`（能力试验台）、`vite-starter`（Vite 6 构建）、`_shared/platform.js`（共用能力守卫）。
 - `scripts/`：`check-docs.mjs`（文档比对/同步）、`lint-h5.mjs`（静态约束检查）、`pack.mjs`（打包 + 门禁）、`dev-server.mjs` + `lib/dev-mock.js`（本地预览与平台 Mock）、`test-mock.mjs`（Mock 行为自测）、`test-templates.mjs`（模板冒烟）、`linkcheck.mjs`（文档链接检查）、`new-project.mjs`（从模板生成项目）、`regress.mjs`（全量回归）。全部只用 Node 标准库。
 

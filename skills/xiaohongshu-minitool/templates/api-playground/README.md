@@ -19,7 +19,7 @@
 | 发布笔记 | `postNote` | 9.42 保守门槛（文档未注明，仍逐项判方法存在） |
 | 单次定位 | `getLocation` | 9.49（`9490`） |
 | 短振动 | `vibrateShort` | 9.50（`9500`） |
-| AI 文本生成（内测） | `window.xhs.AI.createModel().generateText()` | 需内测加白；未加白返回 `AI_NOT_ALLOWED` |
+| AI 文本生成 | `window.xhs.AI.createModel().generateText()` | 发布时勾选「AI 对话」；未勾选返回 `AI_NOT_ALLOWED` |
 
 页面顶部会显示当前客户端版本、容器尺寸、安全区；每张卡的徽标会变成「需 9.49 · 当前 9.42」「方法缺失」「版本未知 · 不可用」等具体原因，按钮随之禁用或启用。
 
@@ -31,7 +31,7 @@ node scripts/dev-server.mjs --dir templates/api-playground
 # 看低版本降级：--client-version 9.42.0（窗口/Storage/分享/定位/振动 应禁用）
 # 看版本未知：  --client-version unknown（全部禁用，提示版本未知）
 # 看失败注入：  --fail share --fail-code share=10001
-# 看内测未加白：--fail AI
+# 看 AI 失败注入：--fail AI
 ```
 
 ## 改配置
@@ -49,5 +49,5 @@ node scripts/pack.mjs --dir templates/api-playground --out ./playground.zip
 
 ## 说明
 
-- 这个模板本身可以上线，但注意：**AI 能力仅内测白名单可用**，对外发布的版本里请把 AI 卡片按可用性隐藏或做好降级提示。
+- 这个模板本身可以上线，但注意：**AI 文本生成要在发布时勾选「AI 对话」**，对外发布的版本里请把 AI 卡片按可用性隐藏或做好降级提示。
 - 「运行」按钮里的调用都由用户点击触发，符合媒体保存 / 分享等能力的手势要求。

@@ -4,11 +4,11 @@
 
 [网页原文](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai)
 
-## 3.10 AI 文本生成（内测）
+## 3.10 AI 文本生成
 
 > **平台已提供对话模型。** 无需 API key、自定义模型服务地址或 token 费用。
-> AI 能力仅在小红书 App 小工具容器中有效；内测阶段需先在群内提交 uid，由平台为对应 appId 加白。
-> 未加白时调用会返回 `AI_NOT_ALLOWED`。
+> AI 文本生成已向所有小工具开放，无需申请。发布小工具时，请在「高级能力」中勾选「AI 对话」。
+> 此能力仅在小红书 App 小工具容器中有效。若调用时返回 `AI_NOT_ALLOWED`，请检查已发布版本是否勾选了「AI 对话」。
 
 经典脚本通过 `window.xhs.AI` 创建模型，再调用
 `generateText()`。本期仅支持非流式文本生成，回复会整段一次性返回。
@@ -89,7 +89,7 @@ async function sendMessage(content) {
 }
 ```
 
-> **配额与内容安全：** 内测期每个用户每天最多调用 100 次；次数用完返回
+> **配额与内容安全：** 每个用户的每日调用次数有限，达到上限时返回
 > `AI_QUOTA_EXCEEDED`。system prompt、用户输入和模型输出都会经过内容审核，命中时返回
 > `AI_CONTENT_BLOCKED`。成功响应包含 `request_id`，排查问题时请一并提供。
 > `choices` 可能为空，业务必须处理空结果。

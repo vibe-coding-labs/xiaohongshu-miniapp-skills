@@ -42,11 +42,12 @@ skills/xiaohongshu-minitool/
 │   ├── api-cookbook.md          # window.xhs API 接入：三级守卫、按能力族注意事项、错误处理
 │   ├── zip-acceptance.md        # ZIP 结构、门禁、检查命令、交付说明模板
 │   ├── constraints.md           # 静态约束（error/warning 分级）与兼容提醒
-│   └── doc-sync.md              # 离线快照的时效策略与重新同步方式
+│   ├── doc-sync.md              # 离线快照的时效策略与重新同步方式
+│   └── further-reading.md       # 官方正文引用的 23 条站外链接，按主题分组
 ├── docs/
 │   ├── official/                # 52 篇官方 Markdown 全文（保留章节号与网页原文链接）
-│   ├── llms.txt / skill.md / topics.json   # 官方 Agent 入口文件快照
-│   ├── manifest.json            # 每篇 slug/标题/摘要/专题/正文修订号 + 分组
+│   ├── llms.txt / skill.md / install.md / topics.json   # 官方四个 Agent 入口文件全部离线
+│   ├── manifest.json            # 每篇 slug/标题/摘要/专题/正文修订号 + 入口 etag + 分组
 │   └── docs-assets/             # 官方正文引用的图片
 ├── templates/                   # 开箱即用脚手架（复制即项目）
 │   ├── starter/                 # 最小骨架：版本守卫、安全区、相册保存、降级
@@ -134,7 +135,7 @@ node scripts/linkcheck.mjs ../..
 ## 与官方资产的关系
 
 - **版本**：Skill 版本见 `skills/xiaohongshu-minitool/SKILL.md` 的 `metadata.version`（当前 0.2.0），变更记录见 `CHANGELOG.md`。
-- **官方文档站** `https://miniapp-sandbox.xiaohongshu.com/minitool/guide/`：`docs/official/` 是它的快照，2026-12-25 抓取，目录修订号 `fb90fca2…`（见 `docs/manifest.json`）。快照会过期，交付前先跑 `check-docs.mjs`。
+- **官方文档站** `https://miniapp-sandbox.xiaohongshu.com/minitool/guide/`：`docs/official/` 是它的快照，2026-12-27 抓取，目录修订号 `fb90fca2…`（见 `docs/manifest.json`）。快照会过期，交付前先跑 `check-docs.mjs`。
 - **官方 Skill 仓库** `red-minitool/minitool-public-skill`（`minitool-cli`、`minitool-h5-builder`、`minitool-official-publish-bar`）：随官方更新、依赖 MiniTool CLI。两套可并存；创服上传页口令指定官方 Skill 版本时以口令为准，本仓库作为离线兜底与本地校验。
 - **MiniTool CLI** `@skillbuilder/minitool-cli`：有网络时可用 `redminitool docs topics/get`、`redminitool upload --dry-run` 替代本仓库脚本。
 

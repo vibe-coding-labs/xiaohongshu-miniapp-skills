@@ -53,11 +53,12 @@ skills/xiaohongshu-minitool/
 │   ├── zip-acceptance.md        # ZIP layout, gates, check commands, hand-off template
 │   ├── constraints.md           # Static constraints (error/warning) and compatibility reminders
 │   ├── doc-sync.md              # Snapshot freshness policy and re-sync
+│   ├── further-reading.md       # 23 external links cited by the official docs, grouped by topic
 │   └── tech-stack.md            # Scenario -> stack matrix (zero-build / Vite / webpack, React/Vue, Pixi/Three)
 ├── docs/
 │   ├── official/                # Full text of 52 official Markdown docs (section numbers kept)
-│   ├── llms.txt / skill.md / topics.json   # Official agent entry files
-│   ├── manifest.json            # slug/title/summary/topics/revision per doc
+│   ├── llms.txt / skill.md / install.md / topics.json   # All four official agent entry files
+│   ├── manifest.json            # slug/title/summary/topics/revision per doc + entries etags
 │   └── docs-assets/             # Images referenced by official docs
 ├── templates/                   # Copy-and-go scaffolds
 │   ├── starter/                 # Minimal skeleton: version guard, safe area, album save, graceful degrade
@@ -147,7 +148,7 @@ node scripts/linkcheck.mjs ../..
 
 - **Version**: see `metadata.version` in `skills/xiaohongshu-minitool/SKILL.md` (currently 0.2.0); changes in `CHANGELOG.md`.
 - **Official doc site** `https://miniapp-sandbox.xiaohongshu.com/minitool/guide/`: `docs/official/` is a snapshot
-  taken 2026-12-25, catalog revision `fb90fca2…` (see `docs/manifest.json`). Snapshots age; run `check-docs.mjs` before delivery.
+  refreshed 2026-12-27, catalog revision `fb90fca2…` (see `docs/manifest.json`). Snapshots age; run `check-docs.mjs` before delivery.
 - **Official Skill repo** `red-minitool/minitool-public-skill` (`minitool-cli`, `minitool-h5-builder`,
   `minitool-official-publish-bar`): tracks the official releases and depends on MiniTool CLI. Both can coexist;
   when the upload page passphrase pins an official Skill version, that wins; this repo is the offline fallback and local checker.

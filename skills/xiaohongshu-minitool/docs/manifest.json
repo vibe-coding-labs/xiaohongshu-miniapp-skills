@@ -1,8 +1,34 @@
 {
   "catalog_revision": "fb90fca2f1f35d9b17682a744ea0ddb504053baa2b4015d79e037926544bb100",
-  "fetched_at": "2026-12-24T20:31:12.839Z",
+  "fetched_at": "2026-12-26T18:52:53.841Z",
   "docs_origin": "https://miniapp-sandbox.xiaohongshu.com",
   "docs_base": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/",
+  "entries": {
+    "llms": {
+      "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt",
+      "etag": "W/\"707844d201c87b20d6d630b664743764b060bfb4d1aa0b566c02f2046bf11e9e\"",
+      "revision": null,
+      "fetched_at": "2026-12-26T18:52:53.841Z"
+    },
+    "skill": {
+      "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/skill.md",
+      "etag": "\"9ec36aa65261a8b6c5317f77ab4c6c00602fa6fda6ddbd02ed5314727d8d4fe0\"",
+      "revision": null,
+      "fetched_at": "2026-12-26T18:52:53.841Z"
+    },
+    "topics": {
+      "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/topics.json",
+      "etag": "W/\"588c6a68875b8eb40c58f754612df8a1b684d50042ac7f6a2d48dc4ea3d63260\"",
+      "revision": null,
+      "fetched_at": "2026-12-26T18:52:53.841Z"
+    },
+    "install": {
+      "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/install.md",
+      "etag": "\"af1fd9eba0ad1a790a11073e3838b99ecc902571032b27727824786d7ad1371a\"",
+      "revision": "static-8e4460054b7274f8ba298e0f620f723627a4caf401cad27d8fd93d93c26ab3a1",
+      "fetched_at": "2026-12-26T18:52:53.841Z"
+    }
+  },
   "docs": {
     "container-runtime": {
       "title": "运行环境",
@@ -12,8 +38,8 @@
         "container",
         "agent-workflow"
       ],
-      "revision": "static-7eaec55cac680c255488c61b008a395ca1630126b76b6add10c8d228e2eed768",
-      "etag": "\"6bff15aca60b2e09724c128c103d03660308e39203c6e4c3914c2694897e04b8\""
+      "revision": "static-7e887d7f703f4a070e1a13058bbf40853b8ef3434e77f39838c3ae101d6abb4f",
+      "etag": "\"5873ad79b73b230e38a7c5e526714c1cfc8a87cec32e0ed4b3cf6047f1d6afbe\""
     },
     "agent-setup": {
       "title": "Agent 安装与召回",
@@ -182,8 +208,8 @@
       "topics": [
         "api.index"
       ],
-      "revision": "static-5032e00dc6569e38085bdca9ec642e9c285669aca739dd7cd59053a9fd1ad35b",
-      "etag": "\"c40f2c3f5f48dc34fa815f9efe2eaafd8adf5623e5e6c7ff8525917aca80ada6\""
+      "revision": "static-107faf89b5f3abded078dc8e37d1c0f673870003b5e8925071c66ee6dd1841ce",
+      "etag": "\"acd1564a22d05ba44f598c3ad4b32725c20afe0340aff64529c90e3a97e864a0\""
     },
     "platform-api-post-note": {
       "title": "postNote 发布笔记",
@@ -272,8 +298,8 @@
       "topics": [
         "api.ai-text"
       ],
-      "revision": "static-74922003bb14298dee1a6b76ac33259b1488669e4784a01fdf90b370b6695f34",
-      "etag": "\"aa4015e501fe3e51ded49fd57e1776c5e6100fb3fea45aecb305bbf61319db1e\""
+      "revision": "static-2eae787ee40d2ad9311126440491fda62e2b4dcbf1ca387ad9006f5935f0555d",
+      "etag": "\"6850219653625485eef45d3cdb7db966d72fa7769c3c1018cf30fa5ec71ac21b\""
     },
     "notice-ai-text-model-retirement": {
       "title": "小工具 AI 文本生成模型下线通知",
@@ -282,8 +308,8 @@
       "topics": [
         "api.ai-text"
       ],
-      "revision": "static-78c707976846290433849b9d513ce34437cf963b3fca62c5348aa5894305bc58",
-      "etag": "\"9d8e6f1cfc6a353a7a8115b44cfa058beec094165ac7f749bf2cd175705e2562\""
+      "revision": "static-b405ee62bd4385e915acfefe31289041806aed19776725b13b1f80581f5d1162",
+      "etag": "\"a61c34df0d092807bf09cec8d1de595b89efb926f123df1fec3d61e1180a1041\""
     },
     "platform-api-window-info": {
       "title": "getWindowInfo 获取窗口信息",
@@ -492,8 +518,8 @@
       "topics": [
         "doc.container-faq"
       ],
-      "revision": "static-d9484932a2a139c8af849d1440b88941461fb1c0f03893d560716a198b750b19",
-      "etag": "\"bbed07c5a7093caf2efcc8ade83c9dc75d99c8b38a4c304fee802018b2de893e\""
+      "revision": "static-191c9f9855b725ecceffdb0f94265a77445a0399b69baacd9477ce335ef11776",
+      "etag": "\"a9e0d6d334a1e70fef16f74edb94e70520b972925c59533ca04a574966ebf824\""
     },
     "development": {
       "title": "开发指南",

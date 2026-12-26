@@ -134,10 +134,10 @@
     },
     {
       id: "ai",
-      title: "AI 文本生成（内测）",
+      title: "AI 文本生成",
       minVersion: 9420,
       methods: [],
-      note: "检查 window.xhs.AI；未加白会返回 AI_NOT_ALLOWED。本期只支持非流式整段返回。",
+      note: "检查 window.xhs.AI；发布时未勾选「AI 对话」会返回 AI_NOT_ALLOWED。本期只支持非流式整段返回。",
       async run() {
         var ai = window.xhs && window.xhs.AI;
         if (!ai || typeof ai.createModel !== "function") throw new Error("window.xhs.AI 不存在");
