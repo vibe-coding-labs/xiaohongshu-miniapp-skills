@@ -169,15 +169,17 @@ function renderGallery(entries, opts) {
     { key: 'demo', title: '快速 demo templates/demos/' }
   ]
   const card = (e) => {
-    const link = e.ready
-      ? `<a class="go" href="./preview/${encodeURIComponent(e.name)}/">预览 →</a>`
-      : `<span class="pending">${escapeHtml(e.note)}</span>`
+    // 未构建的构建型模板也给预览链接：点开由 503 页面说明要先 npm run build，
+    // 这样干净 checkout（CI）下画廊仍是完整可点的清单。
+    const link = `<a class="go" href="./preview/${encodeURIComponent(e.name)}/">预览 →</a>`
+    const pending = e.ready ? '' : `<span class="pending">${escapeHtml(e.note)}</span>`
     const layers = (e.layers || []).map((l) => `<i>${escapeHtml(l)}</i>`).join('')
     return `<li class="card${e.ready ? '' : ' off'}">
       <h3>${escapeHtml(e.name)}</h3>
       <p>${escapeHtml(e.use || '')}</p>
       <p class="meta"><b>${e.kind === 'build' ? '构建型' : '零依赖'}</b> · ${escapeHtml(e.bundle || '')} · ${escapeHtml(e.deps || '')}</p>
       <p class="layers">${layers}</p>
+      ${pending}
       ${link}
     </li>`
   }
