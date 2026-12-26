@@ -1,145 +1,170 @@
-# 小红书小工具 Skills
+# Xiaohongshu MiniTool Skills
 
-给 Agent 用的小红书小工具（MiniTool）开发知识库：**官方文档整站离线快照 + 压缩速查 + 开发/改写/API/打包流程 + 三个只依赖 Node 标准库的检查脚本**。目标是让任何 Agent（Claude Code、Cursor、Codex…）在**没有网络、没有官方 CLI** 的情况下，也能写出符合容器约束、能过上传预检的小工具。
+**English** · [简体中文](README.zh-CN.md)
 
-## 这是什么
+Website: https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/
 
-小红书小工具是运行在小红书 App 内受限沙箱容器里的离线 H5（HTML/CSS/JS），打包成 ZIP 上传、从 `index.html` 启动。它**不是微信小程序**：没有 WXML、自定义组件、`wx.*` API。容器禁止页面联网、内联脚本、动态执行与 WASM，Android 产物最低兼容 Chrome / WebView 61。
+Agent-facing knowledge base for building **Xiaohongshu MiniTool (RedNote MiniTool)**: an offline H5 app
+(HTML/CSS/JS) that runs inside a restricted sandbox WebView of the Xiaohongshu app.
+The repository ships an **offline snapshot of the entire official doc site**, condensed cheat sheets,
+workflows for greenfield / rewrite / API / packaging, **five ready-to-run scaffolds**, a **platform API mock +
+local preview server**, and **static check / packaging / regression scripts** that need nothing but Node.
 
-## 装它
+## What MiniTool is
 
-Claude Code（作为项目内 Skill）：
+MiniTool is **not** a WeChat Mini Program: no WXML, no custom components, no `wx.*` APIs.
+You ship a ZIP whose root contains exactly one `index.html`; the container boots from it.
+The runtime is an offline sandbox: **no networking** (`fetch`/`XHR`/WebSocket/SSE are blocked),
+no inline `<script>`, no inline event handlers, no `eval`/`new Function`/WebAssembly,
+no iframes, no external CDN or fonts. Android devices must be compatible with **Chrome / WebView 61**
+(ES2017). Platform capabilities are exposed through `window.xhs` (`miniTool`) behind client-version gates.
+
+## Install
+
+As a project-local Skill in Claude Code:
 
 ```sh
 mkdir -p .claude/skills
 git clone https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills.git /tmp/xhs-minitool-skills
 cp -R /tmp/xhs-minitool-skills/skills/xiaohongshu-minitool .claude/skills/
-# 或者只保留 skill 目录所在位置，按你的 Agent 的 skill 目录约定放置
 ```
 
-或只把 `skills/xiaohongshu-minitool/` 整个目录复制到你的 Agent 的 skills 目录；`SKILL.md` 是入口，`docs/official/` 和 `references/` 是随附资料，`scripts/` 与 `templates/` 可直接用。
+Or copy `skills/xiaohongshu-minitool/` into whatever directory your agent uses for skills.
+`SKILL.md` is the entry point; `docs/official/` and `references/` are bundled references;
+`scripts/` and `templates/` are directly runnable.
 
-用 Vercel Skills 链路安装（`skills` CLI 支持 GitHub 来源）：
+Via the Vercel Skills CLI (GitHub source supported):
 
 ```sh
 npx skills add 'vibe-coding-labs/xiaohongshu-miniapp-skills#main' --skill xiaohongshu-minitool --agent claude
 ```
 
-## 包里有什么
+## What's inside
 
 ```text
 skills/xiaohongshu-minitool/
-├── SKILL.md                     # Agent 入口：任务开场、按任务加载表、铁律、三件事
+├── SKILL.md                     # Agent entry: task router, hard rules, load-on-demand chart
 ├── references/
-│   ├── platform-basics.md       # 离线速查：兼容基线、禁用清单、客户端版本门槛表、包体门禁
-│   ├── docs-index.md            # 52 篇官方文档 → 该读哪篇（按任务 / 通知 / 章节）
-│   ├── workflow-from-scratch.md # 从零开发：目录、入口、脚本、预览、打包、验收
-│   ├── workflow-rewrite.md      # 改写 H5 / 小程序：能力替换表、固定动作、验收
-│   ├── api-cookbook.md          # window.xhs API 接入：三级守卫、按能力族注意事项、错误处理
-│   ├── zip-acceptance.md        # ZIP 结构、门禁、检查命令、交付说明模板
-│   ├── constraints.md           # 静态约束（error/warning 分级）与兼容提醒
-│   └── doc-sync.md              # 离线快照的时效策略与重新同步方式
+│   ├── platform-basics.md       # Cheat sheet: baseline, banned list, client-version gates, ZIP limits
+│   ├── docs-index.md            # 52 official docs -> which one to read (by task / notice / section)
+│   ├── workflow-from-scratch.md # Greenfield: layout, entry, scripts, preview, packaging, acceptance
+│   ├── workflow-rewrite.md      # Rewrite H5 / mini program: capability replacement, checklist
+│   ├── api-cookbook.md          # window.xhs: three-level guard, per-family notes, error handling
+│   ├── zip-acceptance.md        # ZIP layout, gates, check commands, hand-off template
+│   ├── constraints.md           # Static constraints (error/warning) and compatibility reminders
+│   ├── doc-sync.md              # Snapshot freshness policy and re-sync
+│   └── tech-stack.md            # Scenario -> stack matrix (zero-build / Vite / webpack, React/Vue, Pixi/Three)
 ├── docs/
-│   ├── official/                # 52 篇官方 Markdown 全文（保留章节号与网页原文链接）
-│   ├── llms.txt / skill.md / topics.json   # 官方 Agent 入口文件快照
-│   ├── manifest.json            # 每篇 slug/标题/摘要/专题/正文修订号 + 分组
-│   └── docs-assets/             # 官方正文引用的图片
-├── templates/                   # 开箱即用脚手架（复制即项目）
-│   ├── starter/                 # 最小骨架：版本守卫、安全区、相册保存、降级
-│   ├── canvas-poster/           # Canvas 出图 → 保存相册 / 发笔记
-│   ├── todo-storage/            # 平台 Storage 持久化列表
-│   ├── api-playground/          # 平台能力试验台（逐项版本门槛与降级）
-│   ├── vite-starter/            # Vite 6：ES2017 / Chrome 61 经典 IIFE + 入口复制
-│   └── _shared/platform.js      # 各模板共用的能力守卫（window.XhsPlatform）
+│   ├── official/                # Full text of 52 official Markdown docs (section numbers kept)
+│   ├── llms.txt / skill.md / topics.json   # Official agent entry files
+│   ├── manifest.json            # slug/title/summary/topics/revision per doc
+│   └── docs-assets/             # Images referenced by official docs
+├── templates/                   # Copy-and-go scaffolds
+│   ├── starter/                 # Minimal skeleton: version guard, safe area, album save, graceful degrade
+│   ├── canvas-poster/           # Canvas render -> save to album / post note
+│   ├── todo-storage/            # Platform Storage persisted list
+│   ├── api-playground/          # Capability lab with per-API version gate and fallback
+│   ├── vite-starter/            # Vite 6: ES2017 / Chrome 61 classic IIFE + entry copy
+│   └── _shared/platform.js      # Shared capability guard (window.XhsPlatform)
 └── scripts/
-    ├── check-docs.mjs           # 比对修订号 / --sync 重新抓取整站
-    ├── lint-h5.mjs              # 静态约束检查（内联脚本、外联、eval、WASM、文件类型…）
-    ├── pack.mjs                 # 打包 ZIP + 结构/体积/完整性检查（不依赖系统 zip）
-    ├── dev-server.mjs           # 本地预览 + window.xhs Mock（只绑 127.0.0.1）
-    ├── lib/dev-mock.js          # Mock 实现（按官方 API 语义）
-    ├── new-project.mjs          # 从任一模板一键生成项目
-    ├── test-mock.mjs            # Mock 行为自测（版本门槛/参数校验/失败注入）
-    ├── test-templates.mjs       # 模板冒烟（DOM 替身里跑每个模板）
-    ├── linkcheck.mjs            # Markdown 相对链接检查
-    └── regress.mjs              # 全量回归（lint + pack + mock + 模板 + 链接）
+    ├── check-docs.mjs           # Compare revisions / --sync re-download the whole site
+    ├── lint-h5.mjs              # Static constraint linter (inline scripts, external URLs, eval, WASM, ...)
+    ├── pack.mjs                 # Build ZIP + structure/size/integrity checks (no system zip needed)
+    ├── dev-server.mjs           # Local preview + window.xhs mock (binds 127.0.0.1 only)
+    ├── lib/dev-mock.js          # Mock implementation following official API semantics
+    ├── new-project.mjs          # Generate a project from any template
+    ├── test-mock.mjs            # Mock self-test (version gates / argument validation / failure injection)
+    ├── test-templates.mjs       # Template smoke test (each template runs against a DOM stub)
+    ├── linkcheck.mjs            # Markdown relative link checker
+    └── regress.mjs              # Full regression (lint + pack + mock + templates + links)
 ```
 
-## 快速开始
+## Quick start
 
 ```sh
-# 从模板生成一个新项目（零依赖模板直接可用；vite-starter 需 npm install）
+# Generate a project from a template (zero-dependency templates work as-is; vite-starter needs npm install)
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --list
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster
 
-# 本地预览（平台 Mock：客户端版本、窗口/胶囊、能力失败注入，右下角调用日志）
+# Local preview (platform mock: client version, window/capsule, failure injection, call log panel)
 node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster
 node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster --client-version 9.42.0
 node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster --fail share --fail-code share=10001
 
-# 静态检查 + 打包
+# Static check + package
 node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir ./my-poster
 node skills/xiaohongshu-minitool/scripts/pack.mjs --dir ./my-poster --out ./tool.zip
 ```
 
-脚本全部只用 Node 标准库（Node 18+ 即可），无需 npm install（`vite-starter` 模板本身需要 vite）。
+All scripts use Node built-ins only (Node 18+), no `npm install` needed (the `vite-starter` template itself needs Vite).
 
-一条命令跑完全部自检（生成、lint、打包、Mock、模板冒烟、链接）：
+One command for every self-check (generation, lint, pack, mock, template smoke, links):
 
 ```sh
-node skills/xiaohongshu-minitool/scripts/regress.mjs          # 含官方文档漂移检查（需网络）
-node skills/xiaohongshu-minitool/scripts/regress.mjs --fast   # 离线：跳过文档漂移
+node skills/xiaohongshu-minitool/scripts/regress.mjs          # includes official-doc drift check (needs network)
+node skills/xiaohongshu-minitool/scripts/regress.mjs --fast   # offline: skips the drift check
 ```
 
-## 脚手架一览
+## Scaffolds
 
-| 模板 | 依赖 | 场景 |
+| Template | Dependency | Scenario |
 | --- | --- | --- |
-| `starter` | 无 | 最小骨架：安全区、版本守卫、相册保存 |
-| `canvas-poster` | 无 | Canvas 海报 → 保存相册 / 发笔记 |
-| `todo-storage` | 无 | 平台 Storage 持久化列表（含空串语义与不回退规则） |
-| `api-playground` | 无 | 平台能力试验台：窗口/Storage/相册/分享/发笔记/定位/振动/AI |
-| `vite-starter` | vite 6 | 现代工程链：ES2017/Chrome 61 IIFE、CSS 降级、入口复制 |
+| `starter` | none | Minimal skeleton: safe area, version guard, album save |
+| `canvas-poster` | none | Canvas poster -> save to album / post note |
+| `todo-storage` | none | Platform Storage list (empty-string semantics, no browser-storage fallback) |
+| `api-playground` | none | Capability lab: window / Storage / album / share / post note / location / vibrate / AI |
+| `vite-starter` | vite 6 | Modern toolchain: ES2017 / Chrome 61 IIFE, CSS down-leveling, entry copy |
 
-`references/tech-stack.md` 给出「什么场景选什么栈」的矩阵（零构建 / Vite / webpack、React/Vue、Pixi/Three、Worker、资产策略）。
+`references/tech-stack.md` gives the "which stack for which job" matrix (zero-build / Vite / webpack,
+React/Vue, Pixi/Three, Worker, asset strategy).
 
-## 脚本
+## Scripts
 
 ```sh
-# 文档时效：比对 52 篇的修订号；--sync 重新下载并重写 manifest
+# Doc freshness: compare the 52 revisions; --sync re-downloads and rewrites the manifest
 node scripts/check-docs.mjs
 node scripts/check-docs.mjs --sync --prune
 
-# 本地预览 / Mock（只绑 127.0.0.1；注入不进产物 ZIP）
+# Local preview / mock (binds 127.0.0.1 only; injection never lands in the ZIP)
 node scripts/dev-server.mjs --dir ./dist
-node scripts/dev-server.mjs --selftest          # 预览服务自检
+node scripts/dev-server.mjs --selftest          # preview server self-test
 
-# 自测
-node scripts/test-mock.mjs                      # Mock 行为 50 项
-node scripts/test-templates.mjs                 # 全部模板冒烟
+# Self-tests
+node scripts/test-mock.mjs                      # mock behavior, 50 assertions
+node scripts/test-templates.mjs                 # template smoke
 
-# 产物检查与打包
+# Product checks and packaging
 node scripts/lint-h5.mjs --dir ./dist
 node scripts/pack.mjs --dir ./dist --out ./tool.zip
 node scripts/pack.mjs --check-only ./tool.zip
 
-# 全量回归 + 文档链接
+# Full regression + doc links
 node scripts/regress.mjs
 node scripts/linkcheck.mjs ../..
 ```
 
-## 与官方资产的关系
+## Relationship to official assets
 
-- **版本**：Skill 版本见 `skills/xiaohongshu-minitool/SKILL.md` 的 `metadata.version`（当前 0.2.0），变更记录见 `CHANGELOG.md`。
-- **官方文档站** `https://miniapp-sandbox.xiaohongshu.com/minitool/guide/`：`docs/official/` 是它的快照，2026-12-25 抓取，目录修订号 `fb90fca2…`（见 `docs/manifest.json`）。快照会过期，交付前先跑 `check-docs.mjs`。
-- **官方 Skill 仓库** `red-minitool/minitool-public-skill`（`minitool-cli`、`minitool-h5-builder`、`minitool-official-publish-bar`）：随官方更新、依赖 MiniTool CLI。两套可并存；创服上传页口令指定官方 Skill 版本时以口令为准，本仓库作为离线兜底与本地校验。
-- **MiniTool CLI** `@skillbuilder/minitool-cli`：有网络时可用 `redminitool docs topics/get`、`redminitool upload --dry-run` 替代本仓库脚本。
+- **Version**: see `metadata.version` in `skills/xiaohongshu-minitool/SKILL.md` (currently 0.2.0); changes in `CHANGELOG.md`.
+- **Official doc site** `https://miniapp-sandbox.xiaohongshu.com/minitool/guide/`: `docs/official/` is a snapshot
+  taken 2026-12-25, catalog revision `fb90fca2…` (see `docs/manifest.json`). Snapshots age; run `check-docs.mjs` before delivery.
+- **Official Skill repo** `red-minitool/minitool-public-skill` (`minitool-cli`, `minitool-h5-builder`,
+  `minitool-official-publish-bar`): tracks the official releases and depends on MiniTool CLI. Both can coexist;
+  when the upload page passphrase pins an official Skill version, that wins; this repo is the offline fallback and local checker.
+- **MiniTool CLI** `@skillbuilder/minitool-cli`: with network you can use `redminitool docs topics/get`
+  and `redminitool upload --dry-run` instead of the scripts here.
 
-## 维护
+## Maintenance
 
-- 更新文档：`node scripts/check-docs.mjs --sync`（会保留 `manifest.json` 里的分组信息）。
-- 改 Skill 内容后：更新 `SKILL.md` 的 `metadata.version`，再校验格式：`python -m pip install skills-ref==0.1.1 && skills-ref validate skills/xiaohongshu-minitool`。
-- CI：`.github/workflows/ci.yml` 在 push / PR 时跑格式校验与 `regress.mjs --fast`（模板 lint / 打包、new-project 生成、Mock、模板冒烟、链接），并用 `check-docs.mjs` 提示官方文档是否已更新（只告警不阻断）。
+- Update docs: `node scripts/check-docs.mjs --sync` (keeps the grouping info in `manifest.json`).
+- After changing skill content: bump `metadata.version` in `SKILL.md`, then validate the format:
+  `python -m pip install skills-ref==0.1.1 && skills-ref validate skills/xiaohongshu-minitool`.
+- CI: `.github/workflows/ci.yml` runs format validation and `regress.mjs --fast` on push / PR
+  (template lint / pack, new-project generation, mock, template smoke, links), and warns when official docs moved.
+- Website: `website/` (TypeScript + React + Vite) is deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
-## 许可
+## License
 
-本仓库代码与文档整理以 Apache-2.0 发布（见 `LICENSE`）。`docs/official/` 是小红书官方文档内容，版权归小红书，此处仅作开发参考的离线副本，请以官方站点最新内容为准。
+Code and curated content in this repository are released under Apache-2.0 (see `LICENSE`).
+`docs/official/` is Xiaohongshu official documentation; copyright belongs to Xiaohongshu.
+It is bundled only as an offline development reference; always defer to the official site.
