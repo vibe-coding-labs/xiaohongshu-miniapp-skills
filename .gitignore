@@ -2,4 +2,7 @@
 node_modules/
 .claude/settings.local.json
 *.zip
+
+# 视觉自检截图（本机产物，不提交）
+skills/xiaohongshu-minitool/.visual-shots/
 website/tsconfig.tsbuildinfo

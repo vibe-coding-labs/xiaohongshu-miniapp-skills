@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>今日记账</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f7fb; color: #1f2028; }
+    .app { padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom)); display: grid; gap: 14px; }
+    h1 { font-size: 19px; margin: 0; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat { background: #fff; border-radius: 14px; padding: 12px; display: grid; gap: 4px; }
+    .stat b { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 12px; color: #757684; }
+    .card { background: #fff; border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+    .row { display: flex; gap: 8px; }
+    input, select { min-height: 44px; padding: 0 12px; border: 1px solid #e3e4ec; border-radius: 12px; font-size: 15px; background: #fff; }
+    input[type="number"] { width: 110px; }
+    input#note { flex: 1; }
+    button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font-size: 15px; background: #1f2028; color: #fff; }
+    button.ghost { background: #fff; color: #1f2028; border: 1px solid #e3e4ec; }
+    canvas { width: 100%; height: 150px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    li { display: flex; align-items: center; gap: 10px; font-size: 14px; border-bottom: 1px solid #f1f1f6; padding-bottom: 8px; }
+    li .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+    li .cat { font-size: 12px; color: #757684; }
+    li button { margin-left: auto; min-height: 34px; padding: 0 12px; font-size: 13px; background: #f1f1f6; color: #1f2028; }
+    #status { font-size: 13px; color: #757684; margin: 0; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>今日记账</h1>
+
+    <div class="summary">
+      <div class="stat"><b id="sumAll">0</b><span>今日合计（元）</span></div>
+      <div class="stat"><b id="sumCount">0</b><span>笔数</span></div>
+      <div class="stat"><b id="sumTop">—</b><span>最大一笔</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input id="amount" type="number" inputmode="decimal" placeholder="金额" min="0" step="0.01">
+        <select id="category">
+          <option>餐饮</option>
+          <option>交通</option>
+          <option>购物</option>
+          <option>娱乐</option>
+          <option>其它</option>
+        </select>
+      </div>
+      <div class="row">
+        <input id="note" type="text" placeholder="备注（可选）" maxlength="20">
+        <button id="addBtn" type="button">记一笔</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <canvas id="chart" width="640" height="300"></canvas>
+    </div>
+
+    <div class="card">
+      <ul id="list"></ul>
+      <button id="clearBtn" class="ghost" type="button">清空今日记录</button>
+    </div>
+
+    <p id="status" role="status"></p>
+  </div>
+
+  <script src="./platform.js"></script>
+  <script src="./storage-lite.js"></script>
+  <script src="./date-lite.js"></script>
+  <script src="./chart-mini.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

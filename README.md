@@ -7,8 +7,10 @@ Website: https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/
 Agent-facing knowledge base for building **Xiaohongshu MiniTool (RedNote MiniTool)**: an offline H5 app
 (HTML/CSS/JS) that runs inside a restricted sandbox WebView of the Xiaohongshu app.
 The repository ships an **offline snapshot of the entire official doc site**, condensed cheat sheets,
-workflows for greenfield / rewrite / API / packaging, **five ready-to-run scaffolds**, a **platform API mock +
-local preview server**, and **static check / packaging / regression scripts** that need nothing but Node.
+workflows for greenfield / rewrite / API / packaging, **nine ready-to-run scaffolds** (zero-build, Vite, Vue, React,
+WebGL, Three.js), **four runnable demos**, **six copy-in libraries** (QR, charts, tween, date, text layout, storage),
+a **platform API mock + preview server + gallery**, a **headless-browser visual check**, and **static check /
+packaging / regression scripts** that need nothing but Node.
 
 ## What MiniTool is
 
@@ -54,7 +56,8 @@ skills/xiaohongshu-minitool/
 │   ├── constraints.md           # Static constraints (error/warning) and compatibility reminders
 │   ├── doc-sync.md              # Snapshot freshness policy and re-sync
 │   ├── further-reading.md       # 23 external links cited by the official docs, grouped by topic
-│   └── tech-stack.md            # Scenario -> stack matrix (zero-build / Vite / webpack, React/Vue, Pixi/Three)
+│   ├── tech-stack.md            # Scenario -> stack matrix (zero-build / Vite / Vue / React / WebGL / Three)
+│   └── library-catalog.md       # All templates / demos / libraries with sizes, budgets and "which one" table
 ├── docs/
 │   ├── official/                # Full text of 52 official Markdown docs (section numbers kept)
 │   ├── llms.txt / skill.md / install.md / topics.json   # All four official agent entry files
@@ -65,27 +68,42 @@ skills/xiaohongshu-minitool/
 │   ├── canvas-poster/           # Canvas render -> save to album / post note
 │   ├── todo-storage/            # Platform Storage persisted list
 │   ├── api-playground/          # Capability lab with per-API version gate and fallback
-│   ├── vite-starter/            # Vite 6: ES2017 / Chrome 61 classic IIFE + entry copy
+│   ├── webgl-lite/              # Hand-written WebGL1 scene (PixiJS replacement, ~6 KiB ZIP)
+│   ├── vite-starter/            # Vite 6 zero-framework: ES2017 / Chrome 61 classic IIFE + entry copy
+│   ├── vue-starter/             # Vue 3 + Vite 6 (runtime-only), ZIP ~29 KiB
+│   ├── react-starter/           # React 18 + Vite 6, ZIP ~48 KiB
+│   ├── three-scene/             # Three.js r160 (last WebGL1 release), ZIP ~113 KiB
+│   ├── demos/                   # lucky-wheel / qr-card / spend-track / pomodoro
+│   ├── manifest.json            # Single source of truth for templates / demos / libraries
 │   └── _shared/platform.js      # Shared capability guard (window.XhsPlatform)
+├── libraries/                   # Copy-in zero-dependency libraries (see library-catalog.md)
+│   ├── qr-lite/  chart-mini/    # QR encoder (L/M/Q/H, v1-40) / canvas charts
+│   ├── anim-lite/  date-lite/   # Tween + easing / date formatting + countdown
+│   └── layout-lite/ storage-lite/  # CJK-aware text layout / platform Storage wrapper
 └── scripts/
     ├── check-docs.mjs           # Compare revisions / --sync re-download the whole site
     ├── lint-h5.mjs              # Static constraint linter (inline scripts, external URLs, eval, WASM, ...)
     ├── pack.mjs                 # Build ZIP + structure/size/integrity checks (no system zip needed)
-    ├── dev-server.mjs           # Local preview + window.xhs mock (binds 127.0.0.1 only)
+    ├── dev-server.mjs           # Local preview + window.xhs mock (binds 127.0.0.1 only; --gallery lists all templates)
     ├── lib/dev-mock.js          # Mock implementation following official API semantics
     ├── new-project.mjs          # Generate a project from any template
     ├── test-mock.mjs            # Mock self-test (version gates / argument validation / failure injection)
     ├── test-templates.mjs       # Template smoke test (each template runs against a DOM stub)
     ├── linkcheck.mjs            # Markdown relative link checker
-    └── regress.mjs              # Full regression (lint + pack + mock + templates + links)
+    ├── visual-check.mjs         # Headless-Chrome check: every template/demo, zero console errors, --shots
+    └── regress.mjs              # Full regression, 13 checks (lint + pack + libraries + mock + templates + links + browser)
 ```
 
 ## Quick start
 
 ```sh
-# Generate a project from a template (zero-dependency templates work as-is; vite-starter needs npm install)
+# List / scaffold from any of the 9 templates or 4 demos
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --list
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster
+node skills/xiaohongshu-minitool/scripts/new-project.mjs --template demos/pomodoro --dir ./my-timer
+
+# Gallery: one page listing every template and demo, each clickable for a live preview
+node skills/xiaohongshu-minitool/scripts/dev-server.mjs --gallery
 
 # Local preview (platform mock: client version, window/capsule, failure injection, call log panel)
 node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster
@@ -128,11 +146,16 @@ node scripts/check-docs.mjs --sync --prune
 
 # Local preview / mock (binds 127.0.0.1 only; injection never lands in the ZIP)
 node scripts/dev-server.mjs --dir ./dist
-node scripts/dev-server.mjs --selftest          # preview server self-test
+node scripts/dev-server.mjs --gallery           # gallery of all 9 templates + 4 demos
+node scripts/dev-server.mjs --selftest          # preview server self-test (17 assertions)
+
+# Headless browser check (0 console errors required; --shots writes .visual-shots/, gitignored)
+node scripts/visual-check.mjs
+node scripts/visual-check.mjs --shots
 
 # Self-tests
 node scripts/test-mock.mjs                      # mock behavior, 50 assertions
-node scripts/test-templates.mjs                 # template smoke
+node scripts/test-templates.mjs                 # template + demo smoke, 209 assertions
 
 # Product checks and packaging
 node scripts/lint-h5.mjs --dir ./dist
@@ -161,7 +184,8 @@ node scripts/linkcheck.mjs ../..
 - After changing skill content: bump `metadata.version` in `SKILL.md`, then validate the format:
   `python -m pip install skills-ref==0.1.1 && skills-ref validate skills/xiaohongshu-minitool`.
 - CI: `.github/workflows/ci.yml` runs format validation and `regress.mjs --fast` on push / PR
-  (template lint / pack, new-project generation, mock, template smoke, links), and warns when official docs moved.
+  (template lint / pack, libraries, mock, template smoke, headless browser check when Chrome exists, links), and warns
+  when official docs moved.
 - Website: `website/` (TypeScript + React + Vite) is deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
 ## License

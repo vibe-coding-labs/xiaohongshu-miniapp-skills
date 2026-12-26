@@ -11,13 +11,14 @@
 | 列表、打卡、记录类（持久化） | 平台 Storage + 原生 DOM | localStorage / IndexedDB | `templates/todo-storage` | §3.7 Storage |
 | 能力联调 / 真机摸底 | 试验台逐项调用 | 一上来就写业务 | `templates/api-playground` | §3.2 API 一览 |
 | 中大型 SPA、多模块 | Vite 6 构建（ES2017 + Chrome 61，IIFE 单入口） | 直接交付 ESM / 现代语法 | `templates/vite-starter` | §7.3 工程构建 |
-| 组件开发、需要框架 | Vue（构建期模板编译、按需导入） | 全量引入组件库/主题 | 在 Vite 模板上加 Vue | §7.4 框架与引擎 |
-| 更重度的 React 项目 | React + 构建期预渲染 + `hydrateRoot` | 挂载时清空静态首屏 | 在 Vite 模板上加 React | §7.4 |
-| 2D 游戏 / 粒子 | PixiJS（图集、批处理） | 多滤镜、频繁切混合状态 | 看 `docs/official/performance-games.md` | §7.4 |
-| 3D | Three.js（注意 r163+ 仅 WebGL2） | 依赖 WASM 解码器 | 看 `docs/official/webgl-boundaries.md` | §5 图形能力 |
+| 组件开发、需要框架 | Vue 3（构建期模板编译、runtime-only） | 全量引入组件库/主题 | `templates/vue-starter` | §7.4 框架与引擎 |
+| 更重度的 React 项目 | React 18 + 构建期预渲染 | 挂载时清空静态首屏 | `templates/react-starter` | §7.4 |
+| 2D 游戏 / 粒子 / 自定义着色器 | 手写 WebGL1（`templates/webgl-lite`，6 KiB） | **PixiJS 7/8**（产物含 `new Function` + `fetch`，预检会拦） | `templates/webgl-lite` | §7.4、`docs/official/webgl-boundaries.md` |
+| 3D 场景 / 模型动手 | Three.js r160（**r163+ 仅 WebGL2 会挂**） | 依赖 WASM 解码器、外部贴图 | `templates/three-scene` | §5 图形能力 |
 | 后台计算（解析、加密、编码） | Dedicated Worker（9.53+） | module Worker / blob 入口 | 看 `docs/official/capability-worker.md` | §2.8 Worker |
 | 跨设备存档 | 云存储（9.51+） | 自建网络同步 | 在 todo-storage 上加云存储 | §3.16 云存储 |
 | 成绩排名 | 排行榜（9.51+） | 自存昵称 | api-playground 里加卡片 | §3.17 排行榜 |
+| 要图表 / 二维码 / 补间 / 日期 / 排版 | `libraries/` 里现成的小库 | ECharts（WebGL 渲染器要 Worker）、dayjs 全量、qrcode | `references/library-catalog.md` | — |
 
 ## 框架什么时候值得
 

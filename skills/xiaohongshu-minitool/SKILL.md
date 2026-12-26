@@ -8,7 +8,7 @@ description: >-
   「小工具打包 ZIP」「window.xhs API 怎么调」「小工具为什么报错白屏」「核对小工具能不能用某个 Web 能力」。
 compatibility: 内置 docs/official 离线快照（无网络可用）；联网或装了 redminitool 时可同步最新官方文档。
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # 小红书小工具开发
@@ -34,34 +34,58 @@ metadata:
 | 首屏慢、包体大、WebGL/Worker 性能 | `docs/official/performance-startup.md`、`docs/official/performance-budget.md`、`docs/official/webgl-boundaries.md` | `docs/official/performance-build.md`、`docs/official/capability-asset-optimization.md` |
 | 文档是否过期 / 要同步最新 | `references/doc-sync.md` | 运行 `scripts/check-docs.mjs` |
 | 找某篇文档 / 排查报错 | `references/docs-index.md`、`docs/official/container-faq.md` | `docs/official/unavailable-capabilities.md` |
-| 选技术栈 / 脚手架（要不要 React/Vue、Vite 还是零构建、Canvas/Pixi/Three） | `references/tech-stack.md` | `docs/official/performance-frameworks.md`、`docs/official/performance-build.md` |
-| 本地预览 / 模拟平台环境（客户端版本、能力失败、胶囊按钮） | 下方「本地预览」段 | `scripts/dev-server.mjs`、`scripts/lib/dev-mock.js` |
+| 选技术栈 / 脚手架（要不要 React/Vue、Vite 还是零构建、Canvas/WebGL/Three） | `references/tech-stack.md`、`references/library-catalog.md` | `docs/official/performance-frameworks.md`、`docs/official/performance-build.md` |
+| 要现成的小库（图表/动画/二维码/日期/排版/Storage）或照抄一个完整 demo | `references/library-catalog.md` | `libraries/`、`templates/demos/` |
+| 本地预览 / 模拟平台环境（客户端版本、能力失败、胶囊按钮） | 下方「本地预览与调试」段 | `scripts/dev-server.mjs`（含 `--gallery`）、`scripts/lib/dev-mock.js` |
+| 想看全部模板长什么样 / 要截图验收 / 查控制台报错 | 下方「无头浏览器自检」 | `scripts/visual-check.mjs`（`--shots`） |
 
 ## 脚手架（开箱即用）
 
 复制一个模板目录到新位置就是项目；全部满足容器约束，可直接 `pack.mjs` 打包上传。
+完整索引（含体积、预算、选型建议）见 `references/library-catalog.md`。
 
 ```sh
-node scripts/new-project.mjs --list                       # 看可用模板
+node scripts/new-project.mjs --list                       # 看模板 / demo / 库（含体积）
 node scripts/new-project.mjs --template canvas-poster --dir ../my-poster --name "我的海报"
-node scripts/new-project.mjs --template vite-starter --dir ../my-app   # 需 npm install
+node scripts/new-project.mjs --template vue-starter --dir ../my-app     # 需 npm install
+node scripts/new-project.mjs --template lucky-wheel --dir ../my-wheel   # 直接复制一个 demo
 ```
 
-生成后零依赖模板会立刻 lint；vite-starter 只做配置语法自检，`npm install && npm run build` 后再 `npm run lint` / `npm run pack`。
+生成后零依赖模板/demo 会立刻 lint；构建型模板只做配置语法自检，`npm install && npm run build` 后再 `npm run lint` / `npm run pack`。
 
-| 模板 | 依赖 | 适合 | 关键演示 |
+| 模板 | 依赖 | 体积（ZIP） | 适合 |
 | --- | --- | --- | --- |
-| `templates/starter` | 无 | 最小起步骨架 | 版本守卫、安全区、相册保存 |
-| `templates/canvas-poster` | 无 | Canvas 出图 → 相册 / 发笔记 | `toDataURL`、`writeTempFile` 换路径 |
-| `templates/todo-storage` | 无 | 持久化列表 | Storage 读写、空串语义、失败不回退 |
-| `templates/api-playground` | 无 | 平台能力联调 | 每项能力的版本门槛与降级 |
-| `templates/vite-starter` | vite 6 | 现代工程链 | ES2017/Chrome 61 IIFE、CSS 降级、复制入口 |
+| `starter` | 无 | 3.2 KiB | 最小起步骨架：版本守卫、安全区、相册保存 |
+| `canvas-poster` | 无 | 7.4 KiB | Canvas 出图 → 相册 / 发笔记 |
+| `todo-storage` | 无 | 6.8 KiB | 持久化列表，Storage 空串语义与失败降级 |
+| `api-playground` | 无 | 8.1 KiB | 平台能力联调，逐项版本门槛与降级 |
+| `webgl-lite` | 无 | 6.0 KiB | 手写 WebGL1（顶点 + 着色器），**不用 Pixi/Three 也能做 WebGL** |
+| `vite-starter` | vite ^6 | 2.3 KiB | 现代工程链：ES2017 / Chrome 61 IIFE |
+| `vue-starter` | vue ^3.5 + vite ^6 | 29.2 KiB | Vue 3 runtime-only，组件多的业务 |
+| `react-starter` | react ^18.3 + vite ^6 | 47.9 KiB | React 18（已钉 production NODE_ENV） |
+| `three-scene` | three ^0.160 + vite ^6 | 113.1 KiB | Three.js r160（最后支持 WebGL1 的版本） |
+
+**四套快速 demo**（`templates/demos/`，独立小工具，可直接复制/打包）：`lucky-wheel`（抽奖轮盘）、
+`qr-card`（二维码名片）、`spend-track`（记账 + 柱状图）、`pomodoro`（番茄钟）。
+
+**六个可直接复制的库**（`libraries/`，经典脚本 IIFE，合计 51.8 KiB）：
+`anim-lite`（补间/缓动）、`chart-mini`（柱状/折线/环形图）、`date-lite`（日期/倒计时）、
+`layout-lite`（Canvas 文字折行/排版）、`qr-lite`（离线二维码编码，已对拍 Python qrcode 逐模块一致）、
+`storage-lite`（平台 Storage 安全封装）。
 
 三套零依赖模板共用的能力守卫在 `templates/_shared/platform.js`（复制到每个项目根，`window.XhsPlatform`）。
 
-## 本地预览（平台 Mock）
+### 构建期必须显式设置的两项（踩过坑）
+
+库模式（`build.lib`）下 Vite 不会自动压缩、也不替换 `process.env.NODE_ENV`：
+产物是最终 ZIP，必须自己 `minify: 'esbuild'` 并 `define` 钉死 `'process.env.NODE_ENV': JSON.stringify('production')`，
+否则 React 会把开发版打进去（实测 478 KiB → 147.9 KiB）。另外**不要用 PixiJS**：其产物含
+`new Function` 与 `fetch`，官方预检会拦；需要 2D 引擎能力时用 `webgl-lite`。
+
+## 本地预览与调试（平台 Mock + 画廊 + 无头自检）
 
 ```sh
+node scripts/dev-server.mjs --gallery          # 画廊：一个页面列出全部 9 模板 + 4 demo，逐个可点开
 node scripts/dev-server.mjs --dir templates/canvas-poster
 # 打开 http://127.0.0.1:8787/ ；只绑 127.0.0.1，Mock 只注入预览响应，不进产物
 node scripts/dev-server.mjs --dir ./dist --client-version 9.42.0          # 低版本：9.49+ 能力消失
@@ -72,16 +96,34 @@ node scripts/dev-server.mjs --dir ./dist --fail share --fail-code share=10001   
 node scripts/dev-server.mjs --dir ./dist --fail AI                        # AI 失败注入 AI_NOT_ALLOWED
 ```
 
+`--gallery` 模式把 `/` 渲染成零外链的画廊页，每个条目走 `/preview/<名字>/`（同样注入 Mock）；
+构建型模板预览 `dist/`，没构建就标「先 npm run build」而不是 404。加 `--client-version`/`--fail`
+等参数时，画廊里所有条目共用同一套注入配置，适合一次性给甲方演示全部模板与降级路径。
+
 Mock 按官方 §3.1/§3.6/§3.7 语义实现：Promise/回调双形态、`errMsg: "<api>:ok"`、失败纯对象 `{errMsg, errCode}`、版本未知时方法仍在但业务必须拒绝。右下角有调用日志面板（`--no-panel` 关闭）。
+
+无头浏览器自检（真浏览器跑一遍，抓控制台错误与未捕获异常，可出截图）：
+
+```sh
+node scripts/visual-check.mjs                  # 全部条目，0 错误才算过；找不到 Chrome 自动 skip（退出码 0）
+node scripts/visual-check.mjs --shots          # 同时存截图到 .visual-shots/（已 gitignore）
+node scripts/visual-check.mjs --only=pomodoro,webgl-lite
+MINITOOL_CHROME=none node scripts/visual-check.mjs   # 显式禁用浏览器（CI 不想装浏览器时）
+```
+
+无显存机器上脚本会给 Chrome 加 `--enable-unsafe-swiftshader --use-angle=swiftshader`，Three/WebGL 才拿得到
+WebGL1 上下文。`scripts/regress.mjs` 的 `10. visual-check` 已覆盖它：没浏览器记 SKIP（告警不算失败），
+`--no-visual` 可跳过。
 
 ## 已有资产
 
 - `docs/official/`：官方文档站 52 篇 Markdown 全文快照（2026-12-27 刷新），保留原文章节号与 `[网页原文]` 链接；`docs/manifest.json` 记录 slug、标题、摘要、专题、正文修订号。
 - `docs/llms.txt`、`docs/skill.md`、`docs/topics.json`、`docs/install.md`：官方 Agent 入口文件快照（4 个入口全部离线化，`manifest.json` 的 `entries` 记录各自 etag/修订号）。
 - `references/further-reading.md`：官方正文引用的 23 条站外链接，按主题登记并写明「为什么读」与对应官方章节。
-- `references/`：`platform-basics.md`（离线速查）、`docs-index.md`（52 篇→该读哪篇）、`further-reading.md`（站外外链清单）、`workflow-from-scratch.md`、`workflow-rewrite.md`、`api-cookbook.md`、`zip-acceptance.md`、`constraints.md`、`doc-sync.md`、`tech-stack.md`（技术栈/脚手架选型）。
-- `templates/`：`starter`（最小骨架）、`canvas-poster`（Canvas 出图）、`todo-storage`（Storage 列表）、`api-playground`（能力试验台）、`vite-starter`（Vite 6 构建）、`_shared/platform.js`（共用能力守卫）。
-- `scripts/`：`check-docs.mjs`（文档比对/同步）、`lint-h5.mjs`（静态约束检查）、`pack.mjs`（打包 + 门禁）、`dev-server.mjs` + `lib/dev-mock.js`（本地预览与平台 Mock）、`test-mock.mjs`（Mock 行为自测）、`test-templates.mjs`（模板冒烟）、`linkcheck.mjs`（文档链接检查）、`new-project.mjs`（从模板生成项目）、`regress.mjs`（全量回归）。全部只用 Node 标准库。
+- `references/`：`platform-basics.md`（离线速查）、`docs-index.md`（52 篇→该读哪篇）、`further-reading.md`（站外外链清单）、`workflow-from-scratch.md`、`workflow-rewrite.md`、`api-cookbook.md`、`zip-acceptance.md`、`constraints.md`、`doc-sync.md`、`tech-stack.md`（技术栈选型）、`library-catalog.md`（模板/库/demo 总索引 + 体积预算 + 选型表）。
+- `templates/`：9 套模板（`starter`、`canvas-poster`、`todo-storage`、`api-playground`、`webgl-lite`、`vite-starter`、`vue-starter`、`react-starter`、`three-scene`）、4 套 demo（`demos/lucky-wheel`、`demos/qr-card`、`demos/spend-track`、`demos/pomodoro`）、`_shared/platform.js`（共用能力守卫）、`manifest.json`（全量元数据，脚本的唯一事实来源）。
+- `libraries/`：6 个可直接复制的零依赖小库（`anim-lite`、`chart-mini`、`date-lite`、`layout-lite`、`qr-lite`、`storage-lite`），体积 5.0~16.8 KiB，均已 lint 通过。
+- `scripts/`：`check-docs.mjs`（文档比对/同步）、`lint-h5.mjs`（静态约束检查）、`pack.mjs`（打包 + 门禁）、`dev-server.mjs` + `lib/dev-mock.js`（本地预览与平台 Mock）、`test-mock.mjs`（Mock 行为自测）、`test-templates.mjs`（模板与 demo 冒烟，当前 209 项）、`linkcheck.mjs`（文档链接检查）、`new-project.mjs`（从模板/demo 生成项目）、`visual-check.mjs`（无头 Chrome 视觉/运行时自检，自带 CDP 客户端不依赖 puppeteer）、`regress.mjs`（全量回归 13 项，含 `libraries/` 逐个语法+lint+全局名检查、`dev-server` 自测与画廊模式、`visual-check`）。除 `visual-check` 需要本机浏览器外全部只用 Node 标准库。
 
 ## 铁律（写代码前记住）
 

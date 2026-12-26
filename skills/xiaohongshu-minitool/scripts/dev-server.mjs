@@ -16,11 +16,13 @@
 // Mock 只存在于预览响应里，不会写进任何产物目录或 ZIP。
 
 import { createServer } from 'node:http'
-import { readFile, stat, readdir } from 'node:fs/promises'
+import { readFile, stat, readdir, access } from 'node:fs/promises'
 import { join, extname, resolve, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
+const SKILL_DIR = resolve(HERE, '..')
+const TEMPLATES_DIR = join(SKILL_DIR, 'templates')
 const MOCK_PATH = join(HERE, 'lib', 'dev-mock.js')
 const HOST = '127.0.0.1'
 
@@ -49,6 +51,7 @@ function parseArgs(argv) {
     failCode: {},
     latencyMs: 0,
     panel: true,
+    gallery: false,
     selftest: false
   }
   for (let i = 0; i < argv.length; i += 1) {
@@ -75,9 +78,10 @@ function parseArgs(argv) {
       opts.failCode[pair.slice(0, eq)] = Number(pair.slice(eq + 1))
     } else if (arg === '--latency') opts.latencyMs = Number(next())
     else if (arg === '--no-panel') opts.panel = false
+    else if (arg === '--gallery') opts.gallery = true
     else if (arg === '--selftest') opts.selftest = true
     else if (arg === '--help' || arg === '-h') {
-      console.log('用法: node scripts/dev-server.mjs --dir <产物目录> [--port 8787] [--client-version 9.55.0|current|unknown|none] [--fail api] [--fail-code api=code] [--no-minitool] [--latency ms] [--no-panel] [--selftest]')
+      console.log('用法: node scripts/dev-server.mjs [--dir <产物目录> | --gallery] [--port 8787] [--client-version 9.55.0|current|unknown|none] [--fail api] [--fail-code api=code] [--no-minitool] [--latency ms] [--no-panel] [--selftest]')
       process.exit(0)
     } else {
       console.error(`未知参数: ${arg}`)
@@ -130,11 +134,100 @@ function inject(html, opts) {
   return boot + html
 }
 
+// ---------- 画廊（--gallery）----------
+// 一个页面列出 templates/ 与 templates/demos/ 的全部条目，逐个可点开预览。
+// 构建型模板预览 dist/（还没构建就标明「先 npm run build」）。
+// 页面零外链、零脚本：只用内联样式 + 相对链接，离线可用。
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+async function galleryEntries() {
+  const manifest = JSON.parse(await readFile(join(TEMPLATES_DIR, 'manifest.json'), 'utf8'))
+  const rows = []
+  for (const t of [...manifest.templates, ...manifest.demos]) {
+    const dir = join(TEMPLATES_DIR, t.group === 'demo' ? 'demos' : '', t.name)
+    let previewDir = dir
+    let note = ''
+    if (t.kind === 'build') {
+      previewDir = join(dir, 'dist')
+      try {
+        await access(join(previewDir, 'index.html'))
+      } catch {
+        note = '先在该目录执行 npm install && npm run build'
+      }
+    }
+    rows.push({ ...t, dir: previewDir, ready: !note, note })
+  }
+  return rows
+}
+
+function renderGallery(entries, opts) {
+  const groups = [
+    { key: 'template', title: '模板 templates/' },
+    { key: 'demo', title: '快速 demo templates/demos/' }
+  ]
+  const card = (e) => {
+    const link = e.ready
+      ? `<a class="go" href="./preview/${encodeURIComponent(e.name)}/">预览 →</a>`
+      : `<span class="pending">${escapeHtml(e.note)}</span>`
+    const layers = (e.layers || []).map((l) => `<i>${escapeHtml(l)}</i>`).join('')
+    return `<li class="card${e.ready ? '' : ' off'}">
+      <h3>${escapeHtml(e.name)}</h3>
+      <p>${escapeHtml(e.use || '')}</p>
+      <p class="meta"><b>${e.kind === 'build' ? '构建型' : '零依赖'}</b> · ${escapeHtml(e.bundle || '')} · ${escapeHtml(e.deps || '')}</p>
+      <p class="layers">${layers}</p>
+      ${link}
+    </li>`
+  }
+  const sections = groups.map((g) => {
+    const list = entries.filter((e) => e.group === g.key)
+    return `<section><h2>${g.title} <small>${list.length}</small></h2><ul>${list.map(card).join('')}</ul></section>`
+  }).join('')
+  return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小红书小工具模板画廊</title>
+<style>
+  :root{color-scheme:light dark}
+  body{margin:0;padding:24px 16px 48px;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;background:#faf7f5;color:#1d1b1a}
+  @media (prefers-color-scheme:dark){body{background:#171412;color:#ece7e3}}
+  main{max-width:1000px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 6px}
+  .hint{opacity:.7;margin:0 0 24px;font-size:13px}
+  section{margin-bottom:32px}
+  h2{font-size:16px;margin:0 0 12px}
+  h2 small{opacity:.6;font-weight:400}
+  ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .card{border:1px solid #e3dcd7;border-radius:12px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:8px}
+  @media (prefers-color-scheme:dark){.card{background:#221e1b;border-color:#3a332e}}
+  .card h3{margin:0;font-size:15px}
+  .card p{margin:0;font-size:13px;opacity:.85}
+  .meta b{color:#ff2e4d}
+  .layers i{display:inline-block;font-style:normal;font-size:11px;padding:1px 7px;margin:2px 4px 0 0;border-radius:999px;background:#ffe8ec;color:#c31836}
+  @media (prefers-color-scheme:dark){.layers i{background:#3a1d22;color:#ff9aab}}
+  .go{align-self:flex-start;margin-top:auto;font-size:13px;color:#fff;background:#ff2e4d;padding:6px 12px;border-radius:8px;text-decoration:none}
+  .pending{font-size:12px;opacity:.6}
+  .off{opacity:.6}
+</style></head>
+<body><main>
+<h1>小红书小工具 · 模板画廊</h1>
+<p class="hint">共 ${entries.length} 个条目，均带 window.xhs Mock（客户端版本 ${escapeHtml(opts.clientVersion)}）。构建型模板预览 dist/，改完源码先 npm run build。</p>
+${sections}
+</main></body></html>`
+}
+
 async function makeServer(opts, root) {
   const mockSource = await readFile(MOCK_PATH, 'utf8')
+  const galleryEntriesCache = opts.gallery ? await galleryEntries() : null
 
   async function handle(req, res) {
     const urlPath = req.url || '/'
+    if (galleryEntriesCache && urlPath.split('?')[0] === '/') {
+      res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' })
+      res.end(renderGallery(galleryEntriesCache, opts))
+      return
+    }
     if (urlPath === '/__minitool_dev/mock.js') {
       res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' })
       res.end(mockSource)
@@ -146,7 +239,26 @@ async function makeServer(opts, root) {
       return
     }
 
-    let target = safeJoin(root, urlPath)
+    let serveRoot = root
+    let servePath = urlPath
+    if (galleryEntriesCache) {
+      const m = /^\/preview\/([^/]+)(\/.*)?$/.exec(urlPath.split('?')[0])
+      const entry = m && galleryEntriesCache.find((e) => encodeURIComponent(e.name) === m[1])
+      if (!entry) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+        res.end('404 画廊里没有这个条目：' + urlPath)
+        return
+      }
+      if (!entry.ready) {
+        res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' })
+        res.end('503 ' + entry.name + ' 还没构建：' + entry.note)
+        return
+      }
+      serveRoot = entry.dir
+      servePath = (m[2] || '/') + (urlPath.includes('?') ? urlPath.slice(urlPath.indexOf('?')) : '')
+    }
+
+    let target = safeJoin(serveRoot, servePath)
     if (!target) {
       res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' })
       res.end('路径越界')
@@ -236,6 +348,31 @@ async function selftest() {
 
     // 监听地址
     check('只监听 127.0.0.1', server.address().address === HOST, server.address().address)
+
+    // ---------- 画廊模式 ----------
+    const gallery = await makeServer({ ...parseArgsFrom([]), gallery: true }, resolve(HERE, '..', 'templates'))
+    const gAddr = await listen(gallery, 0)
+    const gBase = `http://${HOST}:${gAddr.port}`
+    try {
+      const home = await (await fetch(gBase + '/')).text()
+      const entries = await galleryEntries()
+      check('画廊首页列出全部条目',
+        entries.every((e) => home.includes('/preview/' + encodeURIComponent(e.name) + '/')),
+        'entries=' + entries.length)
+      check('画廊首页零外部链接', !/(src|href)="(https?:)?\/\//.test(home))
+      check('画廊首页讲清构建型要先 build', /npm run build/.test(home))
+      const ready = entries.find((e) => e.ready && e.group === 'demo')
+      const page = await fetch(gBase + '/preview/' + encodeURIComponent(ready.name) + '/')
+      check('画廊预览带 Mock', page.status === 200 && (await page.text()).includes('/__minitool_dev/mock.js'), 'status=' + page.status)
+      const asset = await fetch(gBase + '/preview/' + encodeURIComponent(ready.name) + '/app.js')
+      check('画廊预览能取到静态资源', asset.status === 200 && /javascript/.test(asset.headers.get('content-type') || ''), 'status=' + asset.status)
+      const missing = await fetch(gBase + '/preview/__nope__/')
+      check('画廊未知条目 404', missing.status === 404, 'status=' + missing.status)
+      const escape = await fetch(gBase + '/preview/' + encodeURIComponent(ready.name) + '/../../scripts/regress.mjs')
+      check('画廊内路径越界被拒', escape.status === 403 || escape.status === 404, 'status=' + escape.status)
+    } finally {
+      await close(gallery)
+    }
   } finally {
     await close(server)
   }
@@ -276,12 +413,17 @@ function parseArgsFrom(list) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
   const root = resolve(opts.dir)
-  try {
-    const info = await stat(root)
-    if (!info.isDirectory()) throw new Error('不是目录')
-  } catch (error) {
-    console.error(`--dir 不存在或不是目录：${root}`)
-    process.exit(2)
+  if (!opts.gallery) {
+    let isDir = true
+    try {
+      isDir = (await stat(root)).isDirectory()
+    } catch {
+      isDir = false
+    }
+    if (!isDir) {
+      console.error(`--dir 不存在或不是目录：${root}`)
+      process.exit(2)
+    }
   }
 
   if (opts.selftest) {
@@ -289,11 +431,13 @@ async function main() {
     return
   }
 
-  const indexHtml = join(root, 'index.html')
-  try {
-    await stat(indexHtml)
-  } catch {
-    console.error(`警告：${root} 下没有 index.html，页面可能 404`)
+  if (!opts.gallery) {
+    const indexHtml = join(root, 'index.html')
+    try {
+      await stat(indexHtml)
+    } catch {
+      console.error(`警告：${root} 下没有 index.html，页面可能 404`)
+    }
   }
 
   const server = await makeServer(opts, root)
@@ -306,8 +450,8 @@ async function main() {
   }
 
   const url = `http://${HOST}:${address.port}/`
-  console.log(`小工具本地预览：${url}`)
-  console.log(`  产物目录：${root}`)
+  console.log(opts.gallery ? `模板画廊：${url}` : `小工具本地预览：${url}`)
+  console.log(opts.gallery ? `  条目目录：${TEMPLATES_DIR}` : `  产物目录：${root}`)
   console.log(`  客户端版本：${opts.clientVersion}${opts.fail.length ? ' · 失败注入：' + opts.fail.join(',') : ''}`)
   console.log('  注意：Mock 只在本次预览的响应里；Ctrl+C 退出。')
 
@@ -319,7 +463,12 @@ async function main() {
   process.on('SIGTERM', shutdown)
 }
 
-main().catch((error) => {
-  console.error(error)
-  process.exit(1)
-})
+// 作为库被 visual-check.mjs 导入时不要自动起服务
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}
+
+export { makeServer, listen, close, galleryEntries, HOST }

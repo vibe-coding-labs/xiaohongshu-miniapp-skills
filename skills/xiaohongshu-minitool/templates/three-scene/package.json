@@ -1,0 +1,20 @@
+{
+  "name": "xhs-minitool-three-scene",
+  "private": true,
+  "version": "0.1.0",
+  "description": "小红书小工具 Three.js 3D 模板（ES2017 / Chrome 61 IIFE，仅命名导入以摇树）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/copy-html.mjs",
+    "preview": "node ../../scripts/dev-server.mjs --dir dist",
+    "lint": "node ../../scripts/lint-h5.mjs --dir dist",
+    "pack": "node ../../scripts/pack.mjs --dir dist --out ./tool.zip"
+  },
+  "dependencies": {
+    "three": "^0.160.1"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

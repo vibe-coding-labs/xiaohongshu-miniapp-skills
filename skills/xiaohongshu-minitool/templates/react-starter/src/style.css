@@ -1,0 +1,24 @@
+/* 与 vue-starter 同一套视觉：白卡片 + 红色主按钮 + 安全区变量 */
+:root { --safe-top: 0px; --safe-bottom: 0px; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: #1f1f22;
+  background: #f7f7fa;
+}
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.app-header { padding: calc(20px + var(--safe-top)) 20px 12px; }
+.app-header h1 { margin: 0; font-size: 20px; }
+.subtitle { margin: 6px 0 0; font-size: 13px; color: #8a8a95; }
+.app-main { flex: 1; padding: 8px 20px calc(20px + var(--safe-bottom)); display: grid; gap: 12px; align-content: start; }
+.card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.card h2 { margin: 0 0 8px; font-size: 15px; }
+.value { margin: 0; font-size: 22px; font-weight: 600; }
+.hint { margin: 6px 0 0; font-size: 12px; color: #8a8a95; }
+.counter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.count { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #ff2442; color: #fff; font-size: 15px; }
+.btn.ghost { background: #f1f1f5; color: #1f1f22; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .6; }
+.status { margin: 0; font-size: 13px; color: #8a8a95; }

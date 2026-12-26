@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>抽奖轮盘</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #fff7f2; color: #2a1a14; }
+    .app { padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom)); display: grid; gap: 14px; justify-items: center; }
+    h1 { font-size: 19px; margin: 0; }
+    .hint { font-size: 13px; color: #8a7363; margin: 0; }
+    canvas { width: min(88vw, 340px); height: min(88vw, 340px); border-radius: 50%; box-shadow: 0 6px 24px rgba(255, 90, 60, .18); }
+    .row { display: flex; gap: 10px; width: 100%; max-width: 340px; }
+    input[type="text"] { flex: 1; min-height: 44px; padding: 0 14px; border: 1px solid #f0ddd2; border-radius: 12px; font-size: 15px; background: #fff; }
+    button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; font-size: 15px; background: #ff4d3f; color: #fff; }
+    button.ghost { background: #fff; color: #2a1a14; border: 1px solid #f0ddd2; }
+    button:disabled { opacity: .55; }
+    #result { font-size: 15px; min-height: 22px; margin: 0; font-weight: 600; }
+    #result small { display: block; font-weight: 400; color: #8a7363; font-size: 12px; margin-top: 4px; }
+    #prizeList { font-size: 12px; color: #8a7363; margin: 0; text-align: center; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>今天吃什么</h1>
+    <p class="hint">点一下转盘，转完把结果存下来。</p>
+    <canvas id="wheel" width="680" height="680"></canvas>
+    <div class="row">
+      <input id="addInput" type="text" placeholder="加一个候选（回车添加）" maxlength="12">
+      <button id="addBtn" type="button">添加</button>
+    </div>
+    <div class="row">
+      <button id="spinBtn" type="button">开始抽</button>
+      <button id="saveBtn" class="ghost" type="button">保存结果</button>
+    </div>
+    <p id="result" role="status">还没有抽。</p>
+    <p id="prizeList"></p>
+  </div>
+
+  <script src="./platform.js"></script>
+  <script src="./anim-lite.js"></script>
+  <script src="./storage-lite.js"></script>
+  <script src="./date-lite.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

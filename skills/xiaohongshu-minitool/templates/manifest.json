@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "updated": "2026-12-27",
+  "note": "模板 / 库 / demo 的唯一元数据来源。new-project.mjs、regress.mjs、test-templates.mjs 都读这里，新增一项只需登记一条。",
+  "templates": [
+    {
+      "name": "starter",
+      "group": "template",
+      "kind": "plain",
+      "layers": [
+        "core"
+      ],
+      "use": "最小骨架：版本守卫、安全区、相册保存降级",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 3.2 KiB / 解压 7.0 KiB"
+    },
+    {
+      "name": "canvas-poster",
+      "group": "template",
+      "kind": "plain",
+      "layers": [
+        "canvas"
+      ],
+      "use": "Canvas 出图 → 保存相册 / 发笔记",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 7.4 KiB / 解压 19.0 KiB"
+    },
+    {
+      "name": "todo-storage",
+      "group": "template",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "storage"
+      ],
+      "use": "平台 Storage 持久化列表（含低版本降级）",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 6.8 KiB / 解压 18.1 KiB"
+    },
+    {
+      "name": "api-playground",
+      "group": "template",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "api"
+      ],
+      "use": "平台能力试验台（逐项版本门槛与降级）",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 8.1 KiB / 解压 22.5 KiB"
+    },
+    {
+      "name": "webgl-lite",
+      "group": "template",
+      "kind": "plain",
+      "layers": [
+        "webgl"
+      ],
+      "use": "手写 WebGL1：顶点缓冲 + 着色器，零第三方引擎",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 6.0 KiB / 解压 13.7 KiB"
+    },
+    {
+      "name": "vite-starter",
+      "group": "template",
+      "kind": "build",
+      "layers": [
+        "core"
+      ],
+      "use": "Vite 6 工程链：ES2017 / Chrome 61 经典 IIFE",
+      "deps": "vite ^6",
+      "entry": "src/app.js",
+      "bundle": "app.js 2.78 KiB / gzip 1.28 KiB；ZIP 2.3 KiB"
+    },
+    {
+      "name": "vue-starter",
+      "group": "template",
+      "kind": "build",
+      "layers": [
+        "core",
+        "framework"
+      ],
+      "use": "Vue 3 + Vite 6：runtime-only IIFE，含版本卡片与相册保存",
+      "deps": "vue ^3.5 + vite ^6",
+      "entry": "src/main.js",
+      "bundle": "app.js 72.1 KiB / gzip 28.7 KiB；ZIP 29.2 KiB"
+    },
+    {
+      "name": "react-starter",
+      "group": "template",
+      "kind": "build",
+      "layers": [
+        "core",
+        "framework"
+      ],
+      "use": "React 18 + Vite 6：production NODE_ENV + esbuild 压缩",
+      "deps": "react ^18.3 + vite ^6",
+      "entry": "src/main.jsx",
+      "bundle": "app.js 147.9 KiB / gzip 48.0 KiB；ZIP 47.9 KiB"
+    },
+    {
+      "name": "three-scene",
+      "group": "template",
+      "kind": "build",
+      "layers": [
+        "webgl",
+        "engine"
+      ],
+      "use": "Three.js r160（最后支持 WebGL1 的版本），仅命名导入以摇树",
+      "deps": "three ^0.160 + vite ^6",
+      "entry": "src/main.js",
+      "bundle": "app.js 459.4 KiB / gzip 115.6 KiB；ZIP 113.1 KiB"
+    }
+  ],
+  "libraries": [
+    {
+      "name": "anim-lite",
+      "file": "libraries/anim-lite/anim-lite.js",
+      "global": "Anim",
+      "api": "tween / loop / sequence / easing",
+      "sizeBytes": 5870,
+      "gzipBytes": 2204,
+      "use": "requestAnimationFrame 补间与缓动；替代 GSAP / anime.js"
+    },
+    {
+      "name": "chart-mini",
+      "file": "libraries/chart-mini/chart-mini.js",
+      "global": "ChartMini",
+      "api": "bar / line / donut / fitDevicePixelRatio / formatNumber / niceMax",
+      "sizeBytes": 9698,
+      "gzipBytes": 3330,
+      "use": "Canvas 2D 柱状 / 折线 / 环形图；替代 ECharts / Chart.js"
+    },
+    {
+      "name": "date-lite",
+      "file": "libraries/date-lite/date-lite.js",
+      "global": "DateLite",
+      "api": "format / fromNow / countdown / startOfDay / dayDiff / pad",
+      "sizeBytes": 5078,
+      "gzipBytes": 2204,
+      "use": "日期格式化、相对时间、墙钟倒计时；替代 dayjs / date-fns"
+    },
+    {
+      "name": "layout-lite",
+      "file": "libraries/layout-lite/layout-lite.js",
+      "global": "Layout",
+      "api": "wrapText / fitText / measureAndDraw / grid / columns / applySafeArea",
+      "sizeBytes": 9232,
+      "gzipBytes": 3639,
+      "use": "Canvas 文字折行 / 塞盒缩字号 / 九宫格排布 / 安全区"
+    },
+    {
+      "name": "qr-lite",
+      "file": "libraries/qr-lite/qr-lite.js",
+      "global": "QrLite",
+      "api": "encode / draw / toSvg / utf8Bytes / dataCapacity",
+      "sizeBytes": 17155,
+      "gzipBytes": 5912,
+      "use": "离线二维码编码（版本 1~10、L/M/Q/H、UTF-8）；替代 qrcode"
+    },
+    {
+      "name": "storage-lite",
+      "file": "libraries/storage-lite/storage-lite.js",
+      "global": "StorageLite",
+      "api": "available / set / get / remove / clear / info",
+      "sizeBytes": 5965,
+      "gzipBytes": 2157,
+      "use": "平台 Storage 安全封装（三级守卫 + QUOTA/UNSUPPORTED 分类 + 会话内兜底）"
+    }
+  ],
+  "demos": [
+    {
+      "name": "lucky-wheel",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "canvas",
+        "anim",
+        "storage"
+      ],
+      "use": "抽奖轮盘：Canvas 画盘 + anim-lite 缓动 + Storage 记录",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 12.8 KiB / 解压 30.7 KiB",
+      "libraries": [
+        "anim-lite",
+        "storage-lite",
+        "date-lite"
+      ]
+    },
+    {
+      "name": "qr-card",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "canvas",
+        "qr"
+      ],
+      "use": "二维码名片：QrLite 编码 + 相册保存 + SVG 导出",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 15.4 KiB / 解压 38.8 KiB",
+      "libraries": [
+        "qr-lite",
+        "layout-lite"
+      ]
+    },
+    {
+      "name": "spend-track",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "canvas",
+        "chart",
+        "storage"
+      ],
+      "use": "今日记账：Storage 持久化 + 分类柱状图 + 日切重置",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 14.2 KiB / 解压 36.1 KiB",
+      "libraries": [
+        "storage-lite",
+        "date-lite",
+        "chart-mini"
+      ]
+    },
+    {
+      "name": "pomodoro",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "canvas",
+        "anim"
+      ],
+      "use": "番茄钟：Canvas 进度环 + 墙钟倒计时 + 切后台时间校正",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 9.9 KiB / 解压 23.5 KiB",
+      "libraries": [
+        "date-lite",
+        "anim-lite"
+      ]
+    }
+  ]
+}

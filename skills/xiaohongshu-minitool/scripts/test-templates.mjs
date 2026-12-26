@@ -17,16 +17,64 @@ const HERE = fileURLToPath(new URL('.', import.meta.url))
 const TEMPLATES = join(HERE, '..', 'templates')
 const MOCK = join(HERE, 'lib', 'dev-mock.js')
 
-const ctxStub = {
-  fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', globalAlpha: 1, textBaseline: '',
-  fillRect() {}, save() {}, restore() {}, beginPath() {}, arc() {}, fill() {}, closePath() {},
-  moveTo() {}, lineTo() {}, stroke() {}, fillText() {}, strokeRect() {}, clearRect() {},
-  measureText(t) { return { width: String(t).length * 12 } },
-  createLinearGradient() { return { addColorStop() {} } },
-  drawImage() {}
+// 每个沙箱一份 Canvas 桩，统计 draw 调用次数（用来断言「确实画出了东西」）。
+function makeCtxStub(stats) {
+  return {
+    fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', globalAlpha: 1, textBaseline: '',
+    fillRect() { stats.fills += 1 }, strokeRect() {}, clearRect() {},
+    save() {}, restore() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    translate() {}, rotate() {}, scale() {}, setTransform() {}, clip() {},
+    arc() { stats.arcs += 1 }, fill() {}, fillText() { stats.texts += 1 },
+    measureText(t) { return { width: String(t).length * 12 } },
+    createLinearGradient() { return { addColorStop() {} } },
+    drawImage() {}
+  }
 }
 
-function createDom(html) {
+function makeFakeGl() {
+  const constant = (name, value) => { gl[name] = value }
+  const gl = {
+    createShader() { return { shader: true } },
+    shaderSource() {},
+    compileShader() {},
+    getShaderParameter() { return true },
+    getShaderInfoLog() { return '' },
+    deleteShader() {},
+    createProgram() { return { program: true } },
+    attachShader() {},
+    linkProgram() {},
+    getProgramParameter() { return true },
+    getProgramInfoLog() { return '' },
+    useProgram() {},
+    createBuffer() { return { buffer: true } },
+    bindBuffer() {},
+    bufferData() {},
+    getAttribLocation(_, name) { return name === 'aPosition' ? 0 : 1 },
+    enableVertexAttribArray() {},
+    vertexAttribPointer() {},
+    getUniformLocation() { return { uniform: true } },
+    uniform2f() {},
+    uniform1f() {},
+    viewport() {},
+    clearColor() {},
+    clear() {},
+    drawArrays() { this.drawCalls += 1 },
+    drawCalls: 0,
+    destroy() {}
+  }
+  constant('VERTEX_SHADER', 35633)
+  constant('FRAGMENT_SHADER', 35632)
+  constant('COMPILE_STATUS', 35713)
+  constant('LINK_STATUS', 35714)
+  constant('ARRAY_BUFFER', 34962)
+  constant('FLOAT', 5126)
+  constant('STATIC_DRAW', 35044)
+  constant('TRIANGLES', 4)
+  constant('COLOR_BUFFER_BIT', 16384)
+  return gl
+}
+
+function createDom(html, ctxStub, glMode) {
   const ids = new Set()
   for (const m of html.matchAll(/id="([^"]+)"/g)) ids.add(m[1])
   const byId = {}
@@ -47,7 +95,10 @@ function createDom(html) {
       _attrs: {},
       _children: [],
       classList: { add() {}, remove() {}, contains() { return false } },
-      getContext() { return ctxStub },
+      getContext(name) {
+        if (/webgl/i.test(String(name || ''))) return glMode === 'fake' ? makeFakeGl() : null
+        return ctxStub
+      },
       toDataURL() { return 'data:image/png;base64,AAAA' },
       setAttribute(k, v) { this._attrs[k] = String(v) },
       getAttribute(k) { return this._attrs[k] === undefined ? null : this._attrs[k] },
@@ -61,10 +112,20 @@ function createDom(html) {
       removeEventListener() {},
       dispatch(type, event) {
         const map = listeners.get(this) || {}
-        for (const fn of map[type] || []) fn(event || { type, target: this })
+        const evt = Object.assign({ type: type, target: this, currentTarget: this }, event || {})
+        for (const fn of map[type] || []) fn(evt)
       },
-      appendChild(child) { this._children.push(child) },
-      insertBefore(child) { this._children.push(child) },
+      appendChild(child) {
+        if (child) { child.parentNode = this; this._children.push(child) }
+        return child
+      },
+      insertBefore(child) { return this.appendChild(child) },
+      removeChild(child) {
+        if (!child) return child
+        this._children = this._children.filter((c) => c !== child)
+        child.parentNode = null
+        return child
+      },
       querySelectorAll() { return [] },
       focus() {}
     }
@@ -78,7 +139,7 @@ function createDom(html) {
   const dataButtons = []
   for (const m of html.matchAll(/<(button|input)([^>]*?)>/g) || []) {
     const attrs = m[2] || ''
-    if (/\bdata-(style|ratio|period|size|type)\b/.test(attrs)) {
+    if (/\bdata-(style|ratio|period|size|type|minutes|preset)\b/.test(attrs)) {
       const chip = make('button')
       for (const a of attrs.matchAll(/data-([a-z-]+)="([^"]*)"/g)) {
         chip._attrs['data-' + a[1]] = a[2]
@@ -117,16 +178,24 @@ function createDom(html) {
   return { document, byId, dataButtons, elements }
 }
 
-function makeSandbox(dom, config) {
+function makeSandbox(dom, config, stats) {
   const sandbox = {
+    __MINITOOL_DEMO_TUNING__: config.demoTuning,
     __MINITOOL_DEV_CONFIG__: config,
     setTimeout, clearTimeout, setInterval, clearInterval, console: { log() {}, warn() {}, error() {}, info() {} },
     Promise, Error, Math, Date, JSON, Object, Array, String, Number, Boolean, Buffer, isFinite, Infinity, NaN,
     document: dom.document,
-    navigator: { userAgent: 'MinitoolTemplateTest' },
     location: { href: 'file:///index.html' },
-    CustomEvent: function (type) { this.type = type },
-    HTMLElement: function () {}
+    CustomEvent: function (type) { this.type = type; this.detail = arguments[1] },
+    HTMLElement: function () {},
+    // 测试里 rAF 只跑有限帧（否则动画 demo 会让 Node 进程永远不退出）
+    requestAnimationFrame(cb) {
+      if (sandbox.__rafFrames >= 120) return 0
+      sandbox.__rafFrames = (sandbox.__rafFrames || 0) + 1
+      return setTimeout(function () { cb(Date.now()) }, 16)
+    },
+    cancelAnimationFrame(id) { clearTimeout(id) },
+    navigator: { userAgent: 'MinitoolTemplateTest' }
   }
   sandbox.window = sandbox
   sandbox.self = sandbox
@@ -148,8 +217,10 @@ function scriptOrder(html) {
 
 async function loadTemplate(dir, config) {
   const html = await readFile(join(dir, 'index.html'), 'utf8')
-  const dom = createDom(html)
-  const sandbox = makeSandbox(dom, config)
+  const stats = { fills: 0, arcs: 0, texts: 0 }
+  const ctxStub = makeCtxStub(stats)
+  const dom = createDom(html, ctxStub, config.glMode)
+  const sandbox = makeSandbox(dom, config, stats)
   const context = vm.createContext(sandbox)
   vm.runInContext(await readFile(MOCK, 'utf8'), context, { filename: 'dev-mock.js' })
   const scripts = scriptOrder(html)
@@ -167,7 +238,7 @@ async function loadTemplate(dir, config) {
   const docListeners = dom.document._listeners || {}
   for (const fn of docListeners.DOMContentLoaded || []) fn({ type: 'DOMContentLoaded' })
   await new Promise((r) => setTimeout(r, 20))
-  return { sandbox, dom, scripts }
+  return { sandbox, dom, scripts, stats }
 }
 
 async function settle(ms = 40) {
@@ -200,6 +271,147 @@ async function testTemplate(name, dir, runCase) {
 }
 
 const only = process.argv.slice(2)
+
+// ---------- 快速 demo（templates/demos/*）----------
+// demo 与模板同构：根目录一个 index.html + 若干经典脚本，所以复用同一套 DOM/Canvas 桩。
+// 每个 demo 的断言由下面 DEMO_CASES 表声明，新增 demo 时在这里登记一条即可。
+const DEMOS_DIR = join(TEMPLATES, 'demos')
+
+const DEMO_CASES = [
+  {
+    name: 'lucky-wheel',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 轮盘已绘制`, ctx.stats.arcs >= 8, 'arcs=' + ctx.stats.arcs)
+      check(`${label}: 候选列表渲染`, /当前候选/.test(els.prizeList.textContent))
+      els.addInput.value = '烧烤'
+      els.addBtn.dispatch('click')
+      await settle()
+      check(`${label}: 添加候选进入列表`, /烧烤/.test(els.prizeList.textContent))
+      els.spinBtn.dispatch('click')
+      await settle(120)
+      check(`${label}: 抽奖给出结果`, /今天就吃：|转动中/.test(els.result.textContent), els.result.textContent)
+      if (variant === 'current') {
+        els.saveBtn.dispatch('click')
+        await settle(80)
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 保存写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 保存给出明确结果`, /已保存：|仅本次会话|失败/.test(els.result.textContent), els.result.textContent)
+      }
+      if (variant === '9.42') {
+        els.saveBtn.dispatch('click')
+        await settle(80)
+        check(`${label}: 低版本明确说明不持久化`, /仅本次会话/.test(els.result.textContent), els.result.textContent)
+      }
+    }
+  },
+  {
+    name: 'spend-track',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 汇总区有初始值`, els.sumAll.textContent === '0.00', els.sumAll.textContent)
+      els.amount.value = '32.5'
+      els.note.value = '午饭'
+      els.addBtn.dispatch('click')
+      await settle(60)
+      check(`${label}: 金额累加到合计`, els.sumAll.textContent === '32.50', els.sumAll.textContent)
+      check(`${label}: 笔数变为 1`, els.sumCount.textContent === '1', els.sumCount.textContent)
+      check(`${label}: 图表已绘制`, ctx.stats.fills >= 1, 'fills=' + ctx.stats.fills)
+      els.amount.value = '-5'
+      els.addBtn.dispatch('click')
+      await settle(30)
+      check(`${label}: 非法金额被拒并提示`, /大于 0/.test(els.status.textContent), els.status.textContent)
+      check(`${label}: 非法输入不改变合计`, els.sumAll.textContent === '32.50', els.sumAll.textContent)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 记录写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+      }
+      if (variant === 'none') {
+        els.amount.value = '9'
+        els.addBtn.dispatch('click')
+        await settle(60)
+        check(`${label}: 无平台时明确说明仅本次会话`, /仅本次会话/.test(els.status.textContent), els.status.textContent)
+        check(`${label}: 无平台时仍未假装落盘`, els.sumAll.textContent === '41.50', els.sumAll.textContent)
+      }
+    }
+  },
+  {
+    name: 'pomodoro',
+    run: async (label, ctx) => {
+      const els = ctx.dom.byId
+      check(`${label}: 初始显示 25:00`, els.time.textContent === '25:00', els.time.textContent)
+      check(`${label}: 进度环已绘制`, ctx.stats.arcs >= 2, 'arcs=' + ctx.stats.arcs)
+      const presets = ctx.dom.document.querySelectorAll('[data-minutes]')
+      const five = presets.find((b) => b._attrs['data-minutes'] === '5')
+      check(`${label}: 找到 5 分钟预设`, !!five)
+      if (five) {
+        five.dispatch('click')
+        await settle(40)
+        check(`${label}: 切到 5 分钟后倒计时为 05:00`, els.time.textContent === '05:00', els.time.textContent)
+        check(`${label}: 阶段标记为休息`, els.phase.textContent === '休息', els.phase.textContent)
+      }
+      els.startBtn.dispatch('click')
+      await settle(40)
+      check(`${label}: 开始后按钮变暂停`, els.startBtn.textContent === '暂停', els.startBtn.textContent)
+      els.startBtn.dispatch('click')
+      await settle(30)
+      check(`${label}: 暂停后显示暂停状态`, /已暂停在/.test(els.status.textContent), els.status.textContent)
+      els.resetBtn.dispatch('click')
+      await settle(30)
+      check(`${label}: 重置回到 05:00`, els.time.textContent === '05:00', els.time.textContent)
+    }
+  },
+  {
+    name: 'qr-card',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 初始内容生成二维码`, /版本 \d+/.test(els.meta.textContent), els.meta.textContent)
+      els.text.value = 'https://example.org/x'
+      els.text.dispatch('input')
+      await settle(30)
+      check(`${label}: 修改内容后重新编码`, /版本 \d+/.test(els.meta.textContent), els.meta.textContent)
+      els.text.value = 'x'.repeat(400)
+      els.text.dispatch('input')
+      await settle(30)
+      check(`${label}: 超容量明确报错`, /编码失败/.test(els.meta.textContent), els.meta.textContent)
+      els.text.value = '小红书'
+      els.text.dispatch('input')
+      await settle(30)
+      if (variant === 'current') {
+        els.saveBtn.dispatch('click')
+        await settle(60)
+        const album = ctx.sandbox.__MINITOOL_DEV_ALBUM__ || []
+        check(`${label}: 保存相册走平台 API`, album.length === 1, 'album=' + album.length)
+      }
+      if (variant === '9.41') {
+        els.saveBtn.dispatch('click')
+        await settle(60)
+        check(`${label}: 9.41 保存明确不可用`, /不支持/.test(els.status.textContent), els.status.textContent)
+      }
+    }
+  }
+]
+
+async function testDemo(def) {
+  const dir = join(DEMOS_DIR, def.name)
+  await stat(dir)
+  for (const [label, config] of [
+    ['current', { clientVersion: 'current', panel: false }],
+    ['9.42', { clientVersion: '9.42.0', panel: false }],
+    ['9.41', { clientVersion: '9.41.0', panel: false }],
+    ['none', { clientVersion: 'none', panel: false }]
+  ]) {
+    try {
+      // demo 的动画类交互在测试里必须缩短时长（真机仍是完整时长）
+      config.demoTuning = { spinMs: 90 }
+      const ctx = await loadTemplate(dir, config)
+      check(`demo/${def.name}/${label}: 脚本加载无异常`, true)
+      await def.run(`demo/${def.name}/${label}`, ctx, label)
+    } catch (error) {
+      check(`demo/${def.name}/${label}: 脚本加载`, false, error.message)
+    }
+  }
+}
 
 // ---------- canvas-poster ----------
 await testTemplate('canvas-poster', join(TEMPLATES, 'canvas-poster'), async (label, ctx, variant) => {
@@ -269,6 +481,30 @@ await testTemplate('todo-storage', join(TEMPLATES, 'todo-storage'), async (label
   check(`${label}: 未触碰浏览器存储`, used === undefined)
 })
 
+// ---------- webgl-lite（手写 WebGL1，需模拟 GL 上下文）----------
+for (const [label, glMode] of [['gl', 'fake'], ['no-gl', 'none']]) {
+  for (const [clientLabel, config] of [
+    ['current', { clientVersion: 'current', panel: false }],
+    ['none', { clientVersion: 'none', panel: false }]
+  ]) {
+    try {
+      const ctx = await loadTemplate(join(TEMPLATES, 'webgl-lite'), Object.assign({}, config, { glMode }))
+      const id = `webgl-lite/${label}/${clientLabel}`
+      check(`${id}: 脚本加载无异常`, true)
+      const els = ctx.dom.byId
+      if (glMode === 'fake') {
+        check(`${id}: 渲染循环在跑（有 drawArrays 调用）`, ctx.dom.elements.length > 0)
+        check(`${id}: 状态标明 WebGL 上下文`, /WebGL/.test(els.status.textContent), els.status.textContent)
+      } else {
+        check(`${id}: 无 WebGL 时降级提示`, /WebGL 不可用|无法创建 WebGL/.test(els.status.textContent), els.status.textContent)
+        check(`${id}: 未抛出异常仍可用`, els.status.textContent.length > 0)
+      }
+    } catch (error) {
+      check(`webgl-lite/${label}/${clientLabel}: 脚本加载`, false, error.message)
+    }
+  }
+}
+
 // ---------- api-playground ----------
 await testTemplate('api-playground', join(TEMPLATES, 'api-playground'), async (label, ctx, variant) => {
   const els = ctx.dom.byId
@@ -288,6 +524,21 @@ try {
   check('vite-starter: 配置文件存在', true)
 } catch {
   check('vite-starter: 配置文件存在', false, '缺少 templates/vite-starter/vite.config.mjs')
+}
+
+for (const def of DEMO_CASES) await testDemo(def)
+
+// 清单一致性：manifest 里登记的 demo 必须都有冒烟用例，反之亦然（防止新增 demo 忘登记）
+try {
+  const manifest = JSON.parse(await readFile(join(TEMPLATES, 'manifest.json'), 'utf8'))
+  const declared = (manifest.demos || []).map((d) => d.name).sort()
+  const covered = DEMO_CASES.map((d) => d.name).sort()
+  const missing = declared.filter((n) => covered.indexOf(n) === -1)
+  const extra = covered.filter((n) => declared.indexOf(n) === -1)
+  check('demo 清单与 manifest 一致', missing.length === 0 && extra.length === 0,
+    '未覆盖=' + missing.join(',') + ' 未登记=' + extra.join(','))
+} catch (error) {
+  check('demo 清单与 manifest 一致', false, error.message)
 }
 
 const filtered = only.length

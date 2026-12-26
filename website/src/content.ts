@@ -31,7 +31,7 @@ export const hero = {
     kicker: 'Agent Skill · Xiaohongshu MiniTool',
     title: 'Build MiniTool apps that survive the sandbox.',
     sub:
-      'An offline, agent-ready knowledge base for Xiaohongshu MiniTool: full official doc snapshot, five scaffolds, a platform API mock you can preview locally, and lint / pack / regression guardrails that run on plain Node.',
+      'An offline, agent-ready knowledge base for Xiaohongshu MiniTool: full official doc snapshot, nine scaffolds (zero-build, Vue, React, WebGL, Three.js), four demos, six copy-in libraries, a preview server with a template gallery, a headless-browser visual check, and lint / pack / regression guardrails that run on plain Node.',
     startLabel: 'Get started',
     viewLabel: 'View on GitHub',
     terminal: [
@@ -46,7 +46,7 @@ export const hero = {
     kicker: 'Agent Skill · 小红书小工具',
     title: '做能在沙箱里跑住的小工具。',
     sub:
-      '面向 Agent 的离线知识库：官方文档整站快照、5 套开箱即用脚手架、可在本地预览的平台 API Mock，以及只依赖 Node 的静态检查、打包与全量回归。',
+      '面向 Agent 的离线知识库：官方文档整站快照、9 套开箱即用脚手架（零依赖 / Vue / React / WebGL / Three.js）、4 个可跑 demo、6 个复制即用的库、带模板画廊的预览服务器、无头浏览器视觉自检，以及只依赖 Node 的静态检查、打包与全量回归。',
     startLabel: '开始使用',
     viewLabel: '在 GitHub 查看',
     terminal: [
@@ -61,9 +61,11 @@ export const hero = {
 
 export const stats = [
   { value: '52', label: { en: 'official docs, offline', zh: '篇官方文档离线快照' } },
-  { value: '5', label: { en: 'ready-to-use scaffolds', zh: '套开箱即用脚手架' } },
+  { value: '9', label: { en: 'ready-to-use scaffolds', zh: '套开箱即用脚手架' } },
+  { value: '4', label: { en: 'runnable demos', zh: '个可跑 demo' } },
+  { value: '6', label: { en: 'copy-in libraries', zh: '个即拷即用小库' } },
   { value: '30+', label: { en: 'mocked platform APIs', zh: '个平台 API 已 Mock' } },
-  { value: '9', label: { en: 'regression checks, one command', zh: '项回归检查一条命令' } }
+  { value: '13', label: { en: 'regression checks, one command', zh: '项回归检查一条命令' } }
 ]
 
 export const features: Feature[] = [
@@ -77,18 +79,18 @@ export const features: Feature[] = [
   },
   {
     icon: 'package',
-    title: { en: 'Five scaffolds, copy and go', zh: '5 套脚手架，复制即用' },
+    title: { en: 'Nine scaffolds, copy and go', zh: '9 套脚手架，复制即用' },
     body: {
-      en: 'From a minimal starter to Canvas posters, Storage lists, a capability lab, and a Vite 6 engineering chain — all already compliant.',
-      zh: '从最小骨架到 Canvas 海报、Storage 列表、能力试验台与 Vite 6 工程链，全部已满足容器约束。'
+      en: 'Minimal starter, Canvas poster, Storage list, capability lab, Vue 3, React 18, hand-written WebGL1, Three.js r160, plus a zero-framework Vite chain — all already compliant, all measured.',
+      zh: '最小骨架、Canvas 海报、Storage 列表、能力试验台、Vue 3、React 18、手写 WebGL1、Three.js r160，再加零框架 Vite 工程链——全部已满足容器约束，体积均有实测。'
     }
   },
   {
     icon: 'terminal',
     title: { en: 'Local preview with a real mock', zh: '带真实语义的本地预览' },
     body: {
-      en: 'A window.xhs mock that follows official semantics: version gates, Promise + callback forms, pure failure objects, and failure injection for every API.',
-      zh: '按官方语义实现的 window.xhs Mock：版本门槛、Promise 与回调双形态、纯对象失败结果，并可对任意能力注入失败。'
+      en: 'A window.xhs mock that follows official semantics (version gates, Promise + callback forms, pure failure objects, failure injection), a --gallery page listing every template, and a headless-Chrome check that fails on any console error.',
+      zh: '按官方语义实现的 window.xhs Mock（版本门槛、Promise 与回调双形态、纯对象失败结果、失败注入），--gallery 一页列出全部模板，无头 Chrome 自检任一条控制台报错即判失败。'
     }
   },
   {
@@ -103,8 +105,8 @@ export const features: Feature[] = [
     icon: 'compass',
     title: { en: 'Stack guidance, not guesswork', zh: '选型有依据' },
     body: {
-      en: 'A scenario-to-stack matrix: zero-build vs Vite vs webpack, when React or Vue pays off, Canvas 2D vs Pixi vs Three, Worker, and asset strategy.',
-      zh: '场景到技术栈的矩阵：零构建 vs Vite vs webpack、React/Vue 何时值得、Canvas 2D vs Pixi vs Three、Worker 与资产策略。'
+      en: 'library-catalog.md maps every template, demo and library to measured sizes and the 2 MiB first-paint budget; tech-stack.md gives the scenario-to-stack matrix (zero-build, Vue, React, WebGL, Three, Worker, assets).',
+      zh: 'library-catalog.md 给出每套模板/demo/库的实测体积与 2 MiB 首屏预算；tech-stack.md 给出场景到技术栈的矩阵（零构建、Vue、React、WebGL、Three、Worker、资产策略）。'
     }
   },
   {
@@ -122,18 +124,24 @@ export const scaffolds: Scaffold[] = [
   { name: 'canvas-poster', dep: 'none', use: { en: 'Canvas poster to album / post note', zh: 'Canvas 海报 → 保存相册 / 发笔记' }, tag: { en: 'canvas', zh: 'Canvas' } },
   { name: 'todo-storage', dep: 'none', use: { en: 'Platform Storage list with correct empty-string semantics', zh: '平台 Storage 列表，空串语义与不回退规则' }, tag: { en: 'storage', zh: 'Storage' } },
   { name: 'api-playground', dep: 'none', use: { en: 'Capability lab: 8 APIs with version gate and fallback', zh: '能力试验台：8 项 API 的版本门槛与降级' }, tag: { en: 'debug', zh: '调试' } },
-  { name: 'vite-starter', dep: 'vite 6', use: { en: 'ES2017 / Chrome 61 IIFE, CSS down-leveling, entry copy', zh: 'ES2017 / Chrome 61 IIFE、CSS 降级、入口复制' }, tag: { en: 'build', zh: '构建' } }
+  { name: 'webgl-lite', dep: 'none', use: { en: 'Hand-written WebGL1 scene (PixiJS replacement), ZIP 6 KiB', zh: '手写 WebGL1 场景（替代 PixiJS），ZIP 6 KiB' }, tag: { en: 'webgl', zh: 'WebGL' } },
+  { name: 'vite-starter', dep: 'vite 6', use: { en: 'ES2017 / Chrome 61 IIFE, CSS down-leveling, entry copy', zh: 'ES2017 / Chrome 61 IIFE、CSS 降级、入口复制' }, tag: { en: 'build', zh: '构建' } },
+  { name: 'vue-starter', dep: 'vue 3', use: { en: 'Vue 3 single-file components, runtime-only, ZIP 29 KiB', zh: 'Vue 3 单文件组件、runtime-only，ZIP 29 KiB' }, tag: { en: 'framework', zh: '框架' } },
+  { name: 'react-starter', dep: 'react 18', use: { en: 'React 18 + JSX, ZIP 48 KiB', zh: 'React 18 + JSX，ZIP 48 KiB' }, tag: { en: 'framework', zh: '框架' } },
+  { name: 'three-scene', dep: 'three r160', use: { en: '3D scene on WebGL1, ZIP 113 KiB', zh: 'WebGL1 上的 3D 场景，ZIP 113 KiB' }, tag: { en: '3d', zh: '3D' } },
+  { name: 'demos/', dep: 'none', use: { en: 'lucky-wheel, qr-card, spend-track, pomodoro — runnable today', zh: '抽奖轮盘、二维码名片、记账、番茄钟——开箱即跑' }, tag: { en: 'demo', zh: 'demo' } }
 ]
 
 export const scripts: Script[] = [
   { name: 'new-project.mjs', what: { en: 'Generate a project from any template', zh: '从任一模板生成项目' } },
-  { name: 'dev-server.mjs', what: { en: 'Preview + platform mock, binds 127.0.0.1 only', zh: '预览 + 平台 Mock，只绑 127.0.0.1' } },
+  { name: 'dev-server.mjs', what: { en: 'Preview + platform mock, --gallery lists all templates', zh: '预览 + 平台 Mock，--gallery 列出全部模板' } },
+  { name: 'visual-check.mjs', what: { en: 'Headless-Chrome check, zero console errors, --shots', zh: '无头 Chrome 自检，0 控制台错误，--shots 出截图' } },
   { name: 'lint-h5.mjs', what: { en: 'Static constraint linter', zh: '静态约束检查' } },
   { name: 'pack.mjs', what: { en: 'ZIP build + structure/size gates', zh: 'ZIP 打包 + 结构/体积门禁' } },
   { name: 'check-docs.mjs', what: { en: 'Doc revision compare / --sync', zh: '文档修订号比对 / --sync' } },
   { name: 'test-mock.mjs', what: { en: 'Mock behavior, 50 assertions', zh: 'Mock 行为 50 项断言' } },
   { name: 'test-templates.mjs', what: { en: 'Template smoke, DOM stub', zh: '模板冒烟，DOM 替身' } },
-  { name: 'regress.mjs', what: { en: 'All 9 checks in one command', zh: '一条命令跑完 9 项检查' } }
+  { name: 'regress.mjs', what: { en: 'All 13 checks in one command', zh: '一条命令跑完 13 项检查' } }
 ]
 
 export const rules: Rule[] = [
@@ -150,17 +158,21 @@ export const captions = {
   scaffolds: { en: 'Scaffolds', zh: '脚手架' },
   rules: { en: 'Hard rules the linter enforces', zh: '静态检查强制的硬规则' },
   scripts: { en: 'Toolchain', zh: '工具链' },
-  regress: { en: 'One command, nine checks', zh: '一条命令，9 项检查' },
+  regress: { en: 'One command, thirteen checks', zh: '一条命令，13 项检查' },
   regressOutput: [
     '✓ 1. skill-format      frontmatter valid, skills-ref validate: Valid',
-    '✓ 2. docs-links        67 Markdown scanned, all links resolve',
-    '✓ 3. lint-templates    4 templates, 0 error',
-    '✓ 4. pack-templates    ZIP 3.2 KiB / 7.4 KiB / 6.8 KiB / 8.1 KiB, gates pass',
-    '✓ 5. build-templates   vite-starter config syntax OK',
-    '✓ 6. new-project       5 templates generated',
+    '✓ 2. docs-snapshot     4 entries + 23 external links registered',
+    '✓ 3. docs-links        76 Markdown scanned, all links resolve',
+    '✓ 4. lint-templates    9 templates + demos, 0 error',
+    '✓ 5. pack-templates    ZIP 2.3 – 15.4 KiB, gates pass',
+    '✓ 6. libraries         6 libraries, 51.8 KiB, lint + globals OK',
+    '✓ 6b. build-templates  minify + production define, three pinned WebGL1',
     '✓ 7. mock-behavior     50/50',
-    '✓ 8. template-smoke    88/88',
-    '✓ 9. docs-drift        snapshot matches live revisions'
+    '✓ 7b. dev-server       17/17 (gallery mode 7)',
+    '✓ 8. template-smoke    209/209',
+    '✓ 9. new-project       13 generated (9 templates + 4 demos)',
+    '✓ 10. visual-check     13 entries, 0 console errors',
+    '✓ 11. docs-drift       snapshot matches live revisions'
   ],
   footerNote: {
     en: 'docs/official/ is Xiaohongshu official documentation, bundled as an offline reference. Always defer to the official site.',

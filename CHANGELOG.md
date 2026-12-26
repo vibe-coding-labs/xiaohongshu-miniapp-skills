@@ -1,5 +1,17 @@
 # Changelog
 
+## xiaohongshu-minitool 0.3.0
+
+预设脚手架、常用小库、快速 demo 与内建调试/自检方案。
+
+- 框架级模板：`templates/vue-starter`（Vue 3 + Vite 6，runtime-only，ZIP 29.2 KiB）、`templates/react-starter`（React 18 + Vite 6，ZIP 47.9 KiB）。库模式下 Vite 默认不压缩、也不替换 `process.env.NODE_ENV`，两套都在 `vite.config.mjs` 显式 `minify: 'esbuild'` + `define` 钉死 production（React 由 478 KiB 降至 147.9 KiB）；`regress.mjs` 第 6b 项静态断言这两项必须存在。
+- 引擎模板：`templates/three-scene`（Three.js r160，最后一个支持 WebGL1 的版本，ZIP 113.1 KiB，产物 grep `fetch(` / `new Function(` 均为 0）、`templates/webgl-lite`（手写 WebGL1 + `drawArrays`，ZIP 6.0 KiB，无 WebGL 时降级 Canvas2D）。**移除 PixiJS**：pixi 7/8 产物含 3×`new Function` + 16×`fetch`，官方静态预检会拦。
+- 小库：新增 `libraries/` 6 个零依赖可复制库（`qr-lite` 16.8 KiB、`chart-mini` 9.5、`layout-lite` 9.0、`storage-lite` 5.8、`anim-lite` 5.7、`date-lite` 5.0 KiB，gzip 合计约 19 KiB），每个目录带 README（全局名/体积/用法/引入方式）。`qr-lite` 与 Python `qrcode` 做 10 组（v1–v10 × L/M/Q/H × ASCII/中文/URL/长文本）逐模块比对全部 IDENTICAL。
+- 快速 demo：`templates/demos/` 4 个开箱即跑 demo（`lucky-wheel` 抽奖轮盘、`qr-card` 二维码名片、`spend-track` 记账 + 柱状图、`pomodoro` 番茄钟），4 种客户端版本 × 冒烟，ZIP 9.9~15.4 KiB。
+- 元数据与索引：`templates/manifest.json` 成为模板/库/demo 唯一事实来源（new-project、regress、test-templates 全读它）；新增 `references/library-catalog.md`（全部条目 + 实测体积 + 2 MiB 首屏预算 + 选型表）。
+- 展示与调试：`dev-server.mjs --gallery` 一页列出全部 9 模板 + 4 demo，逐个走 `/preview/<名字>/` 复用 Mock 注入；新增 `scripts/visual-check.mjs` 无头 Chrome 自检（零依赖、自带 CDP 客户端、`--shots` 截图、无浏览器自动 skip、`--require` 供 CI 强校验）。
+- 回归：`regress.mjs` 从 9 项扩到 13 项（新增 `libraries`、`build-templates`、`dev-server` 自测、`visual-check`）；`test-templates.mjs` 从 88 项扩到 209 项。CI 在 ubuntu-latest 上会真跑无头浏览器。
+
 ## xiaohongshu-minitool 0.2.0
 
 开箱即用脚手架与本地工具链。

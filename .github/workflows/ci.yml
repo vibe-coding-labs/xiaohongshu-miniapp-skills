@@ -26,7 +26,9 @@ jobs:
             agentskills validate skills/xiaohongshu-minitool
           fi
       - name: Full regression
-        # lint / pack / new-project / mock / 模板冒烟 / 链接；文档漂移需要网络，单独一步只告警
+        # lint / pack / libraries / mock / 模板冒烟 / 链接 / dev-server 自测（含画廊）。
+        # ubuntu-latest 自带 Chrome，regress 第 10 项会真跑无头浏览器；没浏览器时记 SKIP 不判失败。
+        # 文档漂移需要网络，单独一步只告警。
         run: node skills/xiaohongshu-minitool/scripts/regress.mjs --fast
       - name: Official docs unchanged (informational)
         run: node skills/xiaohongshu-minitool/scripts/check-docs.mjs || echo "::warning::官方文档已更新，运行 scripts/check-docs.mjs --sync 刷新快照"

@@ -145,7 +145,8 @@ code { font-family: var(--mono); font-size: 0.9em; }
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* 6 项指标：桌面 3 列 2 行，窄屏 2 列 */
+  grid-template-columns: repeat(3, 1fr);
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);

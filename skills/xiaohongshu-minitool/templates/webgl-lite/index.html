@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>WebGL 小工具</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; }
+    html, body { margin: 0; height: 100%; background: #0b1020; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; color: #e8e9f2; }
+    #app { padding-top: var(--safe-top); }
+    canvas { display: block; width: 100%; }
+    #status { margin: 0; padding: 12px 16px calc(12px + var(--safe-bottom)); font-size: 12px; color: #b9bad0; }
+  </style>
+</head>
+<body>
+  <div id="app"><p id="status" role="status">正在初始化…</p></div>
+  <script src="./platform.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

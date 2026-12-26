@@ -22,20 +22,13 @@ const LINT = join(HERE, 'lint-h5.mjs')
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git'])
 const SKIP_FILES = new Set(['tool.zip', '.tool.zip', '.DS_Store', 'Thumbs.db'])
 
-// 每个模板的元信息。kind:
+// 模板/库/demo 的元信息统一来自 templates/manifest.json（单一事实来源）。
+// kind:
 //   plain → 目录本身就是产物，生成后直接 lint
 //   build → 源码不是产物（.mjs 不是允许类型、index.html 引用构建后的 app.js），
 //           生成后只做语法自检，lint 要 npm install && npm run build 之后对 dist/ 跑
-const ZERO_DEP = [
-  { name: 'starter', use: '最小骨架：版本守卫、安全区、相册保存降级', deps: '无（零构建）', kind: 'plain' },
-  { name: 'canvas-poster', use: 'Canvas 出图 → 保存相册 / 发笔记', deps: '无（零构建）', kind: 'plain' },
-  { name: 'todo-storage', use: '平台 Storage 持久化列表', deps: '无（零构建）', kind: 'plain' },
-  { name: 'api-playground', use: '平台能力试验台（逐项版本门槛与降级）', deps: '无（零构建）', kind: 'plain' }
-]
-const BUILD_DEP = [
-  { name: 'vite-starter', use: 'Vite 6 工程链：ES2017 / Chrome 61 IIFE', deps: 'vite ^6（npm install）', kind: 'build' }
-]
-const TEMPLATES = [...ZERO_DEP, ...BUILD_DEP]
+const MANIFEST = JSON.parse(await readFile(join(SKILL_DIR, 'templates', 'manifest.json'), 'utf8'))
+const TEMPLATES = [...MANIFEST.templates, ...MANIFEST.demos]
 
 const args = process.argv.slice(2)
 
@@ -56,11 +49,25 @@ if (args.includes('--help') || args.includes('-h')) {
 if (args.includes('--list')) {
   console.log('可用模板:\n')
   const width = Math.max(...TEMPLATES.map((t) => t.name.length))
-  for (const t of TEMPLATES) {
-    console.log(`  ${t.name.padEnd(width)}  ${t.deps.padEnd(18)}  ${t.use}`)
+  for (const group of ['template', 'demo']) {
+    const rows = TEMPLATES.filter((t) => (t.group || 'template') === group)
+    if (!rows.length) continue
+    console.log(group === 'demo' ? '快速 demo:' : '模板:')
+    for (const t of rows) {
+      console.log(`  ${t.name.padEnd(width)}  ${(t.deps || '').padEnd(18)}  ${t.use}`)
+    }
+    console.log('')
+  }
+  console.log('库（可直接复制到项目里）:')
+  for (const lib of MANIFEST.libraries) {
+    console.log(`  ${lib.name.padEnd(width)}  ${(formatKiB(lib.sizeBytes) + ' | gzip ' + formatKiB(lib.gzipBytes)).padEnd(18)}  ${lib.use}`)
   }
   console.log('\n示例:\n  node scripts/new-project.mjs --template canvas-poster --dir ./my-poster')
   process.exit(0)
+}
+
+function formatKiB(bytes) {
+  return (bytes / 1024).toFixed(1) + ' KiB'
 }
 
 function readArg(flag) {
@@ -76,7 +83,9 @@ const force = args.includes('--force')
 if (!templateName) fail('缺少 --template（可用 --list 查看模板）')
 if (!destArg) fail('缺少 --dir（生成到哪个目录）')
 
-const meta = TEMPLATES.find((t) => t.name === templateName)
+// 允许用 "demos/<name>" 指定 demo（regress 里按清单路径传参）
+const wanted = templateName.replace(/^templates\//, '').replace(/^demos\//, '')
+const meta = TEMPLATES.find((t) => t.name === wanted)
 if (!meta) fail(`未知模板 "${templateName}"，可用: ${TEMPLATES.map((t) => t.name).join(', ')}`)
 
 const DEST = resolve(destArg)
@@ -118,7 +127,7 @@ async function copyTree(src, dst, rel = '') {
 }
 
 const copied = []
-const SRC = join(TEMPLATES_DIR, templateName)
+const SRC = join(TEMPLATES_DIR, meta.group === 'demo' ? 'demos' : '', templateName)
 if (!(await exists(SRC))) fail(`模板目录不存在: ${SRC}`)
 await copyTree(SRC, DEST)
 

@@ -4,7 +4,7 @@
 
 官网：https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/
 
-给 Agent 用的小红书小工具（MiniTool）开发知识库：**官方文档整站离线快照 + 压缩速查 + 开发/改写/API/打包流程 + 5 套开箱即用脚手架 + 平台 API Mock 与本地预览 + 只依赖 Node 标准库的检查/回归脚本**。目标是让任何 Agent（Claude Code、Cursor、Codex…）在**没有网络、没有官方 CLI** 的情况下，也能写出符合容器约束、能过上传预检的小工具。
+给 Agent 用的小红书小工具（MiniTool）开发知识库：**官方文档整站离线快照 + 压缩速查 + 开发/改写/API/打包流程 + 9 套开箱即用脚手架（零依赖 / Vite / Vue / React / WebGL / Three.js）+ 4 个可跑 demo + 6 个复制即用的小库（二维码 / 图表 / 补间 / 日期 / 文字排版 / 存储）+ 平台 API Mock、预览服务器与画廊 + 无头浏览器视觉自检 + 只依赖 Node 标准库的检查/回归脚本**。目标是让任何 Agent（Claude Code、Cursor、Codex…）在**没有网络、没有官方 CLI** 的情况下，也能写出符合容器约束、能过上传预检的小工具。
 
 ## 这是什么
 
@@ -55,26 +55,41 @@ skills/xiaohongshu-minitool/
 │   ├── todo-storage/            # 平台 Storage 持久化列表
 │   ├── api-playground/          # 平台能力试验台（逐项版本门槛与降级）
 │   ├── vite-starter/            # Vite 6：ES2017 / Chrome 61 经典 IIFE + 入口复制
+│   ├── webgl-lite/              # 手写 WebGL1 场景（PixiJS 替代，ZIP 约 6 KiB）
+│   ├── vue-starter/             # Vue 3 + Vite 6（runtime-only，ZIP 约 29 KiB）
+│   ├── react-starter/           # React 18 + Vite 6（ZIP 约 48 KiB）
+│   ├── three-scene/             # Three.js r160（最后一个支持 WebGL1 的版本，ZIP 约 113 KiB）
+│   ├── demos/                   # lucky-wheel / qr-card / spend-track / pomodoro
+│   ├── manifest.json            # 模板 / demo / 库的唯一元数据来源
 │   └── _shared/platform.js      # 各模板共用的能力守卫（window.XhsPlatform）
+├── libraries/                   # 复制即用的零依赖小库（详见 references/library-catalog.md）
+│   ├── qr-lite/  chart-mini/    # 二维码编码（L/M/Q/H，v1-40）/ Canvas 图表
+│   ├── anim-lite/  date-lite/   # 补间与缓动 / 日期格式化与倒计时
+│   └── layout-lite/ storage-lite/  # 中英混排断行 / 平台 Storage 封装
 └── scripts/
     ├── check-docs.mjs           # 比对修订号 / --sync 重新抓取整站
     ├── lint-h5.mjs              # 静态约束检查（内联脚本、外联、eval、WASM、文件类型…）
     ├── pack.mjs                 # 打包 ZIP + 结构/体积/完整性检查（不依赖系统 zip）
-    ├── dev-server.mjs           # 本地预览 + window.xhs Mock（只绑 127.0.0.1）
+    ├── dev-server.mjs           # 本地预览 + window.xhs Mock（只绑 127.0.0.1；--gallery 列出全部模板）
     ├── lib/dev-mock.js          # Mock 实现（按官方 API 语义）
     ├── new-project.mjs          # 从任一模板一键生成项目
     ├── test-mock.mjs            # Mock 行为自测（版本门槛/参数校验/失败注入）
     ├── test-templates.mjs       # 模板冒烟（DOM 替身里跑每个模板）
     ├── linkcheck.mjs            # Markdown 相对链接检查
-    └── regress.mjs              # 全量回归（lint + pack + mock + 模板 + 链接）
+    ├── visual-check.mjs         # 无头 Chrome 自检：全部模板/demo 0 控制台错误，--shots 出截图
+    └── regress.mjs              # 全量回归 13 项（lint + pack + 库 + mock + 模板 + 链接 + 浏览器）
 ```
 
 ## 快速开始
 
 ```sh
-# 从模板生成一个新项目（零依赖模板直接可用；vite-starter 需 npm install）
+# 从 9 套模板 / 4 个 demo 任选一个生成项目
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --list
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster
+node skills/xiaohongshu-minitool/scripts/new-project.mjs --template demos/pomodoro --dir ./my-timer
+
+# 画廊：一页列出全部模板与 demo，逐个可点开预览
+node skills/xiaohongshu-minitool/scripts/dev-server.mjs --gallery
 
 # 本地预览（平台 Mock：客户端版本、窗口/胶囊、能力失败注入，右下角调用日志）
 node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster
@@ -86,7 +101,9 @@ node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir ./my-poster
 node skills/xiaohongshu-minitool/scripts/pack.mjs --dir ./my-poster --out ./tool.zip
 ```
 
-脚本全部只用 Node 标准库（Node 18+ 即可），无需 npm install（`vite-starter` 模板本身需要 vite）。
+脚本全部只用 Node 标准库（Node 18+ 即可），无需 npm install；四套构建型模板（vite/vue/react/three）各自要
+`npm install`。`visual-check.mjs` 需要本机 Chrome/Chromium 无头二进制，找不到时自动跳过（退出码 0）。
+模板/库/demo 的清单、实测体积与 2 MiB 首屏预算见 `references/library-catalog.md`。
 
 一条命令跑完全部自检（生成、lint、打包、Mock、模板冒烟、链接）：
 
@@ -120,7 +137,9 @@ node scripts/dev-server.mjs --selftest          # 预览服务自检
 
 # 自测
 node scripts/test-mock.mjs                      # Mock 行为 50 项
-node scripts/test-templates.mjs                 # 全部模板冒烟
+node scripts/test-templates.mjs                 # 全部模板 + demo 冒烟 209 项
+node scripts/dev-server.mjs --selftest          # 预览服务器自测 17 项（含画廊模式）
+node scripts/visual-check.mjs --shots           # 无头浏览器跑全部条目，0 控制台错误 + 截图
 
 # 产物检查与打包
 node scripts/lint-h5.mjs --dir ./dist
