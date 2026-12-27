@@ -123,6 +123,14 @@ export default function App() {
         </a>
         <nav className="site-nav" aria-label="Primary">
           <a href={DOCS} rel="noreferrer" target="_blank">{lang === 'zh' ? '官方文档' : 'Official docs'}</a>
+          <button
+            type="button"
+            className="lang-switch"
+            onClick={() => setLang(lang === 'en' ? 'zh' : 'en')}
+            aria-label={lang === 'en' ? '切换到简体中文' : 'Switch to English'}
+          >
+            {lang === 'en' ? '简体中文' : 'English'}
+          </button>
           <a
             className="gh-link"
             href={REPO}
@@ -134,14 +142,6 @@ export default function App() {
             <span>GitHub</span>
             <StarCount lang={lang} />
           </a>
-          <button
-            type="button"
-            className="lang-switch"
-            onClick={() => setLang(lang === 'en' ? 'zh' : 'en')}
-            aria-label={lang === 'en' ? '切换到简体中文' : 'Switch to English'}
-          >
-            {lang === 'en' ? '简体中文' : 'English'}
-          </button>
         </nav>
       </header>
 

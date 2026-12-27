@@ -318,6 +318,58 @@ if (need('stars')) {
 
   const forced = await getStars(REPO_SLUG, { fetchImpl: okFetch, storage: sharedStorage, now: () => T0, force: true })
   eq(forced.source, 'network', 'force 时忽略新鲜缓存')
+
+  // 超时：请求一直不返回时，AbortController 到点 abort，最终回退到旧值而不是永远挂住 UI。
+  const timeoutStorage = memoryStorage()
+  writeStarCache(timeoutStorage, 31, T0 - STAR_TTL_MS * 3)
+  const hungFetch = (url, init) =>
+    new Promise((_done, fail) => {
+      const signal = init && init.signal
+      if (!signal) return // 没有 signal 就真的挂住；测试里 timeoutMs 保证信号存在
+      signal.addEventListener('abort', () => {
+        const error = new Error('This operation was aborted')
+        error.name = 'AbortError'
+        fail(error)
+      })
+    })
+  const timedOut = await getStars(REPO_SLUG, {
+    fetchImpl: hungFetch,
+    storage: timeoutStorage,
+    now: () => T0,
+    timeoutMs: 20
+  })
+  eq(timedOut.count, 31, '超时中止后回退到上次缓存值')
+  eq(timedOut.source, 'stale', '超时来源标记为 stale')
+  eq(timedOut.error, 'This operation was aborted', '超时错误只记在返回值里')
+
+  // 外部取消（组件卸载）与超时走同一条路径。
+  const abortStorage = memoryStorage()
+  writeStarCache(abortStorage, 12, T0 - STAR_TTL_MS * 3)
+  const external = new globalThis.AbortController()
+  const cancelled = getStars(REPO_SLUG, {
+    fetchImpl: (url, init) =>
+      new Promise((_done, fail) => {
+        init.signal.addEventListener('abort', () => fail(new globalThis.DOMException('aborted', 'AbortError')))
+      }),
+    storage: abortStorage,
+    now: () => T0,
+    signal: external.signal,
+    timeoutMs: 0
+  })
+  setTimeout(() => external.abort(), 10)
+  const cancelledResult = await cancelled
+  eq(cancelledResult.count, 12, '外部 abort 后同样回退到旧值')
+  eq(cancelledResult.source, 'stale', '外部 abort 来源标记为 stale')
+
+  // 超时后 in-flight 必须清空，否则下一次刷新永远拿不到网络值。
+  fetched.length = 0
+  const afterTimeout = await getStars(REPO_SLUG, {
+    fetchImpl: okFetch,
+    storage: memoryStorage(),
+    now: () => T0
+  })
+  eq(afterTimeout, { count: 77, source: 'network' }, '超时/取消之后下一次请求仍能正常发出')
+  eq(fetched.length, 1, '超时后 in-flight 已释放')
 }
 
 /* ---------------------------------------------------------------- dist */
@@ -399,6 +451,9 @@ if (need('dist')) {
     check(bundle.includes('vibe-coding-labs/xiaohongshu-miniapp-skills'), '打包产物包含仓库 slug')
     check(bundle.includes('xhs-minitool-stars'), '打包产物包含 star 缓存键')
     check(bundle.includes('xhs-minitool-lang'), '打包产物包含语言缓存键')
+    check(bundle.includes('https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills'), '打包产物包含仓库 URL')
+    check(/View this repository on GitHub/.test(bundle) && /在小红书小工具 Skills 的 GitHub 仓库查看/.test(bundle),
+      '打包产物包含双语 aria-label（右上角 GitHub 入口可读）')
   }
 }
 

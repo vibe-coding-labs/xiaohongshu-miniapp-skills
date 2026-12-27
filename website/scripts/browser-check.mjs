@@ -197,7 +197,7 @@ const probe = `(() => {
     title: document.title,
     rendered: Boolean(document.querySelector('main#top')),
     ghHref: gh ? gh.getAttribute('href') : null,
-    ghLast: Boolean(nav && gh && nav.children[nav.children.length - 2] === gh),
+    ghLast: Boolean(nav && gh && nav.children[nav.children.length - 1] === gh),
     ghAria: gh ? (gh.getAttribute('aria-label') || '') : '',
     switchText: header && header.querySelector('button.lang-switch') ? header.querySelector('button.lang-switch').textContent.trim() : null
   }

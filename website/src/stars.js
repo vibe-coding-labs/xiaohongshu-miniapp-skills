@@ -81,7 +81,8 @@ const inflight = new Map()
  *   now?: () => number,
  *   force?: boolean,
  *   signal?: any,
- *   headers?: Record<string, string>
+ *   headers?: Record<string, string>,
+ *   timeoutMs?: number
  * }} [opts]
  * @returns {Promise<{ count: number | null, source: 'cache' | 'network' | 'stale' | 'none', error?: string }>}
  */
@@ -120,17 +121,19 @@ function fetchStars(repo, options) {
   }
   const now = typeof options.now === 'function' ? options.now : Date.now
   const url = 'https://api.github.com/repos/' + repo
+  const timeoutMs = typeof options.timeoutMs === 'number' ? options.timeoutMs : STAR_TIMEOUT_MS
   const controller = hasAbort() ? new globalThis.AbortController() : null
   const signal = options.signal || (controller && controller.signal)
-  const timer = controller
-    ? setTimeout(() => {
-        try {
-          controller.abort()
-        } catch {
-          /* ignore */
-        }
-      }, STAR_TIMEOUT_MS)
-    : null
+  const timer =
+    controller && timeoutMs > 0
+      ? setTimeout(() => {
+          try {
+            controller.abort()
+          } catch {
+            /* ignore */
+          }
+        }, timeoutMs)
+      : null
   const init = {
     headers: { Accept: 'application/vnd.github+json', ...(options.headers || {}) },
     signal: signal || undefined
