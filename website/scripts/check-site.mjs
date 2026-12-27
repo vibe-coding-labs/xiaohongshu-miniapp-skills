@@ -411,7 +411,8 @@ if (need('dist')) {
     check(Boolean(bootMatch), 'dist/index.html 内含首屏语言脚本（data-lang-boot）')
     check(!/export\s+(const|function)/.test(html), '首屏脚本已去 export，可作为经典脚本执行')
     check(/<title>[\s\S]*<\/title>/.test(html), 'dist/index.html 带 <title>（爬虫/分享卡片可读）')
-    const bootScript = bootMatch ? bootMatch[1] : '</script>' // 占位：让后续用例以断言失败收场而不是抛异常
+    // 缺失时用空脚本占位：后续用例会以「断言失败」收场并打印用例名，而不是抛异常中断整轮。
+    const bootScript = bootMatch ? bootMatch[1] : ''
 
     // 在隔离的 vm 上下文里真跑 dist/index.html 里那段内联脚本，注入假的浏览器环境。
     function bootIn({ search = '', languages, stored } = {}) {
@@ -422,14 +423,19 @@ if (need('dist')) {
         }
       })
       const storage = memoryStorage(stored ? { [LANG_KEY]: stored } : {})
-      runInNewContext(bootScript, {
-        document: doc,
-        navigator: nav,
-        localStorage: storage,
-        location: { search },
-        URLSearchParams,
-        console
-      })
+      try {
+        runInNewContext(bootScript, {
+          document: doc,
+          navigator: nav,
+          localStorage: storage,
+          location: { search },
+          URLSearchParams,
+          console
+        })
+      } catch (error) {
+        // 脚本本身坏了也要落到断言失败里（带用例名 + 原因），不能让整轮检查崩掉。
+        return { lang: 'boot-threw: ' + (error && error.message), title: '' }
+      }
       return { lang: doc.documentElement.lang, title: doc.title }
     }
 
@@ -443,10 +449,11 @@ if (need('dist')) {
     eq(bootIn({ languages: ['zh-CN'], search: '?lang=fr' }), { lang: 'zh-CN', title: TITLES_ZH }, '无效 ?lang 被忽略')
 
     // 构建产物里必须真的带 GitHub 入口与 star 逻辑（首屏脚本之外由 React 渲染）。
-    const bundle = readFileSync(
-      join(ROOT, 'dist', 'assets', readFileSync(DIST_HTML, 'utf8').match(/assets\/(index-[^"]+\.js)/)[1]),
-      'utf8'
-    )
+    const assetMatch = /assets\/(index-[^"]+\.js)/.exec(html)
+    const bundle = assetMatch
+      ? readFileSync(join(ROOT, 'dist', 'assets', assetMatch[1]), 'utf8')
+      : ''
+    check(Boolean(assetMatch), 'dist/index.html 引用了打包后的 JS 入口（assets/index-*.js）')
     check(/api\.github\.com|repos\//.test(bundle), '打包产物包含 GitHub 仓库接口')
     check(bundle.includes('vibe-coding-labs/xiaohongshu-miniapp-skills'), '打包产物包含仓库 slug')
     check(bundle.includes('xhs-minitool-stars'), '打包产物包含 star 缓存键')
