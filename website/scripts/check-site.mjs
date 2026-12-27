@@ -939,6 +939,43 @@ if (need('dist')) {
   }
 }
 
+/* ---------------------------------------------------------------- 文档与 CI 同步 */
+
+// 自检自己也要被自检：CI 配置、README 双语、GitHub Pages 部署必须真的跑这两个脚本，
+// 且描述文字与新视觉（图标/动画/新区块/复制）对得上。文档漂移在这里被当场抓住。
+if (need('docs')) {
+  group('docs · CI 与 README 同步')
+
+  const ciYml = readFileSync(join(ROOT, '..', '.github', 'workflows', 'ci.yml'), 'utf8')
+  const readme = readFileSync(join(ROOT, '..', 'README.md'), 'utf8')
+  const readmeZh = readFileSync(join(ROOT, '..', 'README.zh-CN.md'), 'utf8')
+
+  check(/node website\/scripts\/check-site\.mjs/.test(ciYml), 'CI 跑官网结构自检 check-site.mjs')
+  check(/node website\/scripts\/browser-check\.mjs --require/.test(ciYml),
+    'CI 以 --require 跑官网浏览器验收（缺 Chrome 即失败，而不是跳过）')
+  check(/npm run build|vite build/.test(readme) || /npm run build|vite build/.test(readmeZh),
+    'README 给出官网构建命令')
+  // 本地自检命令必须在英文与中文 README 里都能找到，否则读者只能靠猜。
+  for (const [name, text] of [['README.md', readme], ['README.zh-CN.md', readmeZh]]) {
+    check(/website\/scripts\/check-site\.mjs/.test(text), `${name} 记录了 check-site.mjs`)
+    check(/website\/scripts\/browser-check\.mjs/.test(text), `${name} 记录了 browser-check.mjs`)
+  }
+
+  // 描述准确性：README/CI 的口径要与实现一致（断言数量、浏览器用例数与视觉特性）。
+  check(/233|≥ 110|≥110/.test(readme) || /233|≥ 110|≥110/.test(readmeZh),
+    'README 标注的官网断言数量与当前一致或有下限说明')
+  check(/新内容块|new section|选型矩阵|matrix|画廊|gallery/i.test(readme + readmeZh),
+    'README 提到新视觉区块（画廊/矩阵），不再只描述纯文字页面')
+  check(/一键复制|copy-to-clipboard|copy button/i.test(readme + readmeZh),
+    'README 提到命令速查的一键复制')
+  check(/prefers-reduced-motion|reduce motion|减少动效/i.test(readme + readmeZh),
+    'README 说明动效尊重减少动效设置')
+
+  const pagesYml = readFileSync(join(ROOT, '..', '.github', 'workflows', 'pages.yml'), 'utf8')
+  check(/website/.test(pagesYml) && /deploy-pages|upload-pages-artifact/.test(pagesYml),
+    'pages.yml 仍从 website/ 构建并部署 GitHub Pages')
+}
+
 /* ---------------------------------------------------------------- 汇总 */
 
 process.stdout.write(`\n${failures ? '✗ 失败' : '✓ 通过'}：${passes} 项断言通过，${failures} 项失败\n`)

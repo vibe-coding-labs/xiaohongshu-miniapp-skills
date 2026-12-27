@@ -188,6 +188,27 @@ node scripts/linkcheck.mjs ../..
   when official docs moved.
 - Website: `website/` (TypeScript + React + Vite) is deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
+### Website checks
+
+The site is a single-page overview: hero with a sandbox diagram, a template gallery (one hand-drawn SVG thumbnail per
+scaffold), a scenario → stack → template matrix, a four-step flow, and command cards with one-click copy. All graphics
+are inline SVG, zero third-party libraries, zero external requests (only the GitHub star API is called live).
+
+```sh
+cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
+
+# from the repository root:
+node website/scripts/check-site.mjs      # 233 assertions, offline: language default, star cache,
+                                         # icons/thumbnails, motion gating, copy branches, dist output, CI/README sync
+node website/scripts/browser-check.mjs --require   # headless Chrome: 6 language cases, 4 star cases,
+                                         # new sections, entrance motion, 375px overflow, reduced motion,
+                                         # no-IntersectionObserver fallback, copy success + copy fallback
+```
+
+Both commands run in CI (`Website self-check` / `Website browser acceptance`) and in the goal validate step.
+Entrance animations only apply under `html.js-motion`, so a failed script or `prefers-reduced-motion: reduce`
+leaves the page fully visible and static.
+
 ## License
 
 Code and curated content in this repository are released under Apache-2.0 (see `LICENSE`).

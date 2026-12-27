@@ -165,6 +165,23 @@ node scripts/linkcheck.mjs ../..
 - 官网：`website/`（TypeScript + React + Vite）由 `.github/workflows/pages.yml` 部署到 GitHub Pages。
 - CI：`.github/workflows/ci.yml` 在 push / PR 时跑格式校验与 `regress.mjs --fast`（模板 lint / 打包、new-project 生成、Mock、模板冒烟、链接），并用 `check-docs.mjs` 提示官方文档是否已更新（只告警不阻断）。
 
+### 官网自检
+
+官网是一页式总览：hero 沙箱示意图、模板画廊（每套脚手架一张手绘 SVG 缩略图）、场景 → 技术栈 → 模板的选型矩阵、四步流程图，以及带一键复制的命令速查卡。全部图形为内联 SVG，无第三方库、无外部请求（只有 star 数是实时调用 GitHub 接口）。
+
+```sh
+cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
+
+# 回到仓库根目录执行：
+node website/scripts/check-site.mjs      # 233 项断言，纯离线：语言默认、star 缓存、图标与缩略图、
+                                         # 动效门控、一键复制各分支、打包产物、CI/README 同步
+node website/scripts/browser-check.mjs --require   # 无头 Chrome：6 条语言、4 条 star、新区块渲染、
+                                         # 入场动画、375px 无横向溢出、减少动效、无 IntersectionObserver 退化、
+                                         # 复制成功与复制降级
+```
+
+两条命令同时跑在 CI（`Website self-check` / `Website browser acceptance`）与 goal 的 validate 里。入场动画只在 `html.js-motion` 下生效：脚本失败或开启「减少动效」时页面保持完整可见、完全静态。
+
 ## 许可
 
 本仓库代码与文档整理以 Apache-2.0 发布（见 `LICENSE`）。`docs/official/` 是小红书官方文档内容，版权归小红书，此处仅作开发参考的离线副本，请以官方站点最新内容为准。
