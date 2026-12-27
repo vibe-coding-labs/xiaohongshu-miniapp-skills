@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   captions,
+  commands,
   DOCS,
   facts,
   features,
+  flow,
   hero,
+  matrix,
   REPO,
   rules,
   sandbox,
@@ -14,6 +17,7 @@ import {
   WEBSITE,
   type Lang
 } from './content'
+import { copyFeedback, copyText, TOAST_MS } from './copy.js'
 import { detectLang, LANG_KEY, navLanguages, safeGet, safeSet, TITLES } from './lang.js'
 import { FALLBACK_ICON, ICONS, SECTION_ICONS, THUMBS } from './icons.js'
 import { animateStat, createRevealer, enableMotion, parseStat } from './motion.js'
@@ -89,6 +93,45 @@ function SectionTitle({ icon, text }: { icon: string; text: string }) {
       <span className="section-icon"><Icon name={icon} size={18} /></span>
       {text}
     </h2>
+  )
+}
+
+/**
+ * 一键复制按钮：点一下把 code 内容写进剪贴板，按钮短暂变成「已复制」。
+ * 剪贴板不可用（非 https、权限被拒、老浏览器）时退化为选中那段命令，
+ * 并提示用户自己按 ⌘/Ctrl+C —— 每种结局都有可见反馈，不会点了没反应。
+ */
+function CopyButton({ code, lang, label }: { code: string; lang: Lang; label: string }) {
+  const [kind, setKind] = useState<'ok' | 'select' | 'fail' | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+  }, [])
+
+  const onClick = () => {
+    copyText(code, { navigator: window.navigator, document }).then((result) => {
+      setKind(result)
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(() => setKind(null), TOAST_MS)
+    })
+  }
+
+  return (
+    <span className="copy-wrap">
+      <button
+        type="button"
+        className={'copy-btn' + (kind ? ' is-' + kind : '')}
+        onClick={onClick}
+        aria-label={label}
+      >
+        <Icon name={kind ? 'check' : 'clipboardCheck'} size={14} />
+        <span className="copy-text">{label}</span>
+      </button>
+      {kind ? (
+        <span className={'copy-toast is-' + kind} role="status">{copyFeedback(kind, lang)}</span>
+      ) : null}
+    </span>
   )
 }
 
@@ -372,6 +415,60 @@ export default function App() {
                       : (lang === 'zh' ? '需构建' : 'needs build')}
                   </span>
                 </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="block" data-reveal>
+          <SectionTitle icon={SECTION_ICONS.matrix} text={c.matrix[lang]} />
+          <div className="matrix" role="table" aria-label={c.matrix[lang]}>
+            <div className="matrix-head" role="row">
+              <span role="columnheader">{c.matrixHead.goal[lang]}</span>
+              <span role="columnheader">{c.matrixHead.pick[lang]}</span>
+              <span role="columnheader">{c.matrixHead.template[lang]}</span>
+            </div>
+            {matrix.map((m, i) => (
+              <div className="matrix-row" role="row" key={m.template} style={{ '--i': i } as CSSProperties}>
+                <span className="matrix-goal" role="cell">
+                  <span className="matrix-icon"><Icon name={m.icon} size={16} /></span>
+                  {m.goal[lang]}
+                </span>
+                <span className="matrix-pick" role="cell">{m.pick[lang]}</span>
+                <code className="matrix-tpl" role="cell">{m.template}</code>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="block" data-reveal>
+          <SectionTitle icon={SECTION_ICONS.flow} text={c.flow[lang]} />
+          <ol className="flow">
+            {flow.map((step, i) => (
+              <li className="flow-step" key={step.n} style={{ '--i': i } as CSSProperties}>
+                <span className="flow-n" aria-hidden="true">{step.n}</span>
+                <span className="flow-icon"><Icon name={step.icon} size={18} /></span>
+                <span className="flow-title">{step.title[lang]}</span>
+                <code className="flow-cmd" data-copy>{step.cmd}</code>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="block" data-reveal>
+          <SectionTitle icon={SECTION_ICONS.commands} text={c.commands[lang]} />
+          <div className="cmd-grid">
+            {commands.map((cmd, i) => (
+              <article className="cmd-card" key={cmd.code} style={{ '--i': i } as CSSProperties}>
+                <div className="cmd-head">
+                  <span className="cmd-icon"><Icon name={cmd.icon} size={18} /></span>
+                  <h3>{cmd.title[lang]}</h3>
+                </div>
+                <div className="cmd-code">
+                  <code data-copy>{cmd.code}</code>
+                  <CopyButton code={cmd.code} lang={lang} label={c.copy[lang]} />
+                </div>
+                <p className="cmd-note">{cmd.note[lang]}</p>
               </article>
             ))}
           </div>

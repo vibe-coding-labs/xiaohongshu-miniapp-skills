@@ -341,6 +341,9 @@ export const THUMBS = {
 export const SECTION_ICONS = {
   features: 'sparkle',
   scaffolds: 'layers',
+  matrix: 'compass',
+  flow: 'cycle',
+  commands: 'terminal',
   rules: 'scale',
   scripts: 'wrench',
   regress: 'seal',

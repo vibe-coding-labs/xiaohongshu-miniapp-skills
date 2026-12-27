@@ -577,6 +577,223 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .g-check { fill: none; stroke: var(--ok); stroke-width: 1.2; }
 .g-accent-soft-orbit { fill: none; stroke: var(--accent-soft); stroke-width: 0.9; opacity: 0.75; }
 
+/* ---------------- 选型矩阵 ----------------
+ * 场景 → 技术栈 → 模板，三列对齐；窄屏改上下堆叠，避免短列被挤成竖排。
+ */
+.matrix {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+.matrix-head,
+.matrix-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 11px 18px;
+  font-size: 13.5px;
+}
+.matrix-head {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.matrix-row {
+  border-bottom: 1px solid var(--line-soft);
+  transition: background 160ms ease;
+}
+.matrix-row:last-child { border-bottom: 0; }
+.matrix-row:hover { background: color-mix(in srgb, var(--accent) 5%, var(--bg-soft)); }
+.matrix-goal { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--text); }
+.matrix-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent-soft);
+}
+.matrix-pick { color: var(--muted); min-width: 0; }
+.matrix-tpl {
+  justify-self: end;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--accent-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------------- 流程步骤 ----------------
+ * 四个编号步骤横排，步骤之间用箭头连起来；窄屏改成两列/单列。
+ */
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.flow-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.flow-step:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); transform: translateY(-2px); }
+/* 步骤之间的连接箭头，最后一步不画。 */
+.flow-step + .flow-step::before {
+  content: "→";
+  position: absolute;
+  left: -13px;
+  top: 34px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.7;
+}
+.flow-n {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--line);
+}
+.flow-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-soft);
+}
+.flow-title { font-size: 14px; font-weight: 600; padding-right: 30px; }
+.flow-cmd {
+  display: block;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+  /* 命令必须整条可见：窄列里按词软换行，而不是裁掉后半截。 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------- 命令速查卡（一键复制） ---------------- */
+.cmd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.cmd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.cmd-head { display: flex; align-items: center; gap: 10px; }
+.cmd-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-soft);
+}
+.cmd-head h3 { margin: 0; font-size: 14.5px; }
+.cmd-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+.cmd-code code {
+  flex: 1 1 12em;
+  min-width: 0;
+  color: var(--ok);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmd-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+
+.copy-wrap { position: relative; display: inline-flex; flex: none; }
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent-soft); }
+.copy-btn.is-ok { border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); color: var(--ok); }
+.copy-btn.is-select,
+.copy-btn.is-fail { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent-soft); }
+.copy-toast {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  z-index: 2;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.9);
+  font-size: 11.5px;
+  white-space: nowrap;
+  color: var(--text);
+  animation: toast-in 180ms ease both;
+}
+.copy-toast.is-ok { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); color: var(--ok); }
+.copy-toast.is-select,
+.copy-toast.is-fail { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--accent-soft); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
 .pill {
   margin-left: 8px;
   padding: 2px 8px;
@@ -708,6 +925,15 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .feature-grid { grid-template-columns: 1fr 1fr; }
   .gallery { grid-template-columns: 1fr 1fr; }
   .block-split { grid-template-columns: 1fr; gap: 40px; }
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 两列时箭头只在同一行内相邻的两步之间出现，否则会指到空处。 */
+  .flow-step + .flow-step::before { content: none; }
+  .flow-step:nth-child(2n)::before {
+    content: "→";
+    left: -13px;
+    top: 34px;
+  }
+  .cmd-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {
@@ -726,6 +952,23 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .script-list li { flex-wrap: wrap; row-gap: 0; }
   .rule-list li { font-size: 14px; }
   .fact { flex: 1 1 100%; }
+  /* 窄屏矩阵与流程改成上下堆叠，避免三列被挤成一字一行。 */
+  .matrix-head { display: none; }
+  .matrix-row { grid-template-columns: 1fr; gap: 4px; padding: 12px 14px; }
+  .matrix-tpl { justify-self: start; }
+  .flow { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .flow-step:nth-child(2n)::before { content: none; }
+  /* 单列时箭头改成居中的向下箭头，落在两卡之间的空隙里。 */
+  .flow-step + .flow-step::before {
+    content: "↓";
+    left: 50%;
+    right: auto;
+    top: -18px;
+    font-size: 14px;
+    color: var(--accent-soft);
+    opacity: 0.85;
+    transform: translateX(-50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

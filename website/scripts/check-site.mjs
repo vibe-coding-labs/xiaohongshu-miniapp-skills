@@ -459,6 +459,151 @@ if (visual) {
   check(!/@font-face/.test(visual.css), 'styles.css 不引入自定义字体文件')
 }
 
+/* ---------------------------------------------------------------- 复制 */
+
+if (need('copy')) {
+  const { copyText, copyFeedback, selectText, TOAST_MS, COPY_KINDS, CLIPBOARD_TIMEOUT_MS } = await import('../src/copy.js')
+
+  group('copy · 一键复制')
+
+  // 路径 ①：剪贴板可用，写入成功即返回 ok。
+  let written = null
+  const okEnv = {
+    navigator: { clipboard: { writeText: async (t) => void (written = t) } },
+    document: null
+  }
+  eq(await copyText('node scripts/pack.mjs ./app', okEnv), 'ok', '剪贴板可用时直接写入并返回 ok')
+  eq(written, 'node scripts/pack.mjs ./app', '写入剪贴板的是完整命令原文')
+
+  // 路径 ① 失败（权限被拒 / 非安全上下文）→ 自动降级为选中，而不是静默失败。
+  const fakeSelectEnv = (opts = {}) => {
+    const target = { textContent: 'node scripts/lint-h5.mjs ./app' }
+    const others = [{ textContent: 'something else' }]
+    const range = opts.rangeFail
+      ? { selectNodeContents() { throw new Error('range gone') } }
+      : { selectNodeContents() {} }
+    const selection = opts.noSelection
+      ? undefined
+      : {
+          removeAllRanges() { if (opts.selectionFail) throw new Error('nope') },
+          addRange() {}
+        }
+    return {
+      target,
+      env: {
+        navigator: { clipboard: { writeText: async () => Promise.reject(new Error('NotAllowedError')) } },
+        document: {
+          querySelectorAll: () => [others[0], target],
+          createRange: () => range,
+          defaultView: { getSelection: () => selection }
+        }
+      }
+    }
+  }
+
+  const sel = fakeSelectEnv()
+  eq(await copyText('node scripts/lint-h5.mjs ./app', sel.env), 'select',
+    '剪贴板被拒时降级为选中对应的 code 元素')
+  eq(await selectText('node scripts/lint-h5.mjs ./app', fakeSelectEnv().env.document), 'select',
+    '选中降级本身返回 select')
+
+  // 有 clipboard 接口但根本不存在（http 页面 / 老浏览器）→ 直接走选中。
+  const noClip = { navigator: {}, document: fakeSelectEnv().env.document }
+  eq(await copyText('node scripts/lint-h5.mjs ./app', noClip), 'select',
+    '没有 navigator.clipboard 时直接降级为选中')
+
+  // writeText 永不 resolve（无头浏览器不授权 / 权限弹窗没人点）：超时后必须降级，
+  // 否则按钮永远停在「点了没反应」的状态。
+  const never = fakeSelectEnv()
+  eq(
+    await copyText('node scripts/lint-h5.mjs ./app', {
+      navigator: { clipboard: { writeText: () => new globalThis.Promise(() => {}) } },
+      document: never.env.document,
+      timeoutMs: 30
+    }),
+    'select',
+    '剪贴板写入挂住时超时降级为选中'
+  )
+  check(CLIPBOARD_TIMEOUT_MS >= 500 && CLIPBOARD_TIMEOUT_MS <= 3000, '剪贴板等待上限在 0.5–3 秒', `实际 ${CLIPBOARD_TIMEOUT_MS}ms`)
+  // 超时是「失败」而不是「异常」：后面的选中降级仍然能成功。
+  const slowOk = { navigator: { clipboard: { writeText: (t) => new globalThis.Promise((res) => setTimeout(() => res(t), 5)) } }, document: null }
+  eq(await copyText('cmd', slowOk), 'ok', '慢但在时限内完成的写入仍算成功')
+
+  // 连选中都做不到：没有 document、找不匹配的 code、range 抛错、selection 抛错。
+  eq(await copyText('x', { navigator: {}, document: null }), 'fail', '没有 document 时返回 fail')
+  eq(await copyText('x', { navigator: { clipboard: { writeText: async () => {} } }, document: null }), 'ok',
+    '有剪贴板时不需要 document 也能成功')
+  eq(await copyText('no such command', fakeSelectEnv().env), 'fail', '找不到内容一致的 code 元素时返回 fail')
+  eq(await copyText('node scripts/lint-h5.mjs ./app', fakeSelectEnv({ rangeFail: true }).env), 'fail',
+    'createRange 抛错时返回 fail 而不是崩')
+  eq(await copyText('node scripts/lint-h5.mjs ./app', fakeSelectEnv({ selectionFail: true }).env), 'fail',
+    'selection API 抛错时返回 fail')
+  eq(await selectText('', fakeSelectEnv().env.document), 'fail', '空文本不进行选中（没有可复制内容）')
+
+  // 提示文案：三种结局 × 两种语言，全部非空且互不相同。
+  for (const lang of ['en', 'zh']) {
+    const texts = COPY_KINDS.map((kind) => copyFeedback(kind, lang))
+    check(COPY_KINDS.every((kind) => copyFeedback(kind, lang).length > 0), `${lang} 下三种结局都有提示文案`)
+    eq(new Set(texts).size, 3, `${lang} 下三种提示文案互不相同`)
+  }
+  eq(copyFeedback('ok', 'zh'), '已复制', '中文成功提示是「已复制」')
+  eq(copyFeedback('ok', 'en'), 'Copied', '英文成功提示是 Copied')
+  check(/⌘\/Ctrl\+C/.test(copyFeedback('select', 'zh')), '降级提示告诉用户按 ⌘/Ctrl+C')
+  check(copyFeedback('bogus', 'en') === copyFeedback('fail', 'en'), '未知结局按 fail 文案兜底')
+  check(TOAST_MS >= 800 && TOAST_MS <= 4000, '提示停留时长在可读范围内', `实际 ${TOAST_MS}ms`)
+
+  // 页面上的每条流程命令与速查命令都要能作为复制目标（data-copy + 相同文本）。
+  const { flow, commands } = await import('../src/content.ts')
+  eq(flow.length, 4, '流程步骤正好 4 步')
+  eq(commands.length, 3, '命令速查卡 3 张')
+  const allCmd = [...flow.map((s) => s.cmd), ...commands.map((c) => c.code)]
+  check(allCmd.every((s) => s.trim().length > 0 && !s.includes('\n')), '所有可复制命令都是单行非空')
+}
+
+/* ---------------------------------------------------------------- 色彩/双语 */
+
+if (visual) {
+  const { captions, matrix, flow, commands, scaffolds, facts } = visual.content
+  group('content · 新区块与双语')
+
+  eq(matrix.length, 9, '选型矩阵 9 行（与 9 套脚手架一一对应）')
+  eq(flow.length, 4, '流程步骤 4 步')
+  eq(commands.length, 3, '命令速查卡 3 张')
+  eq(new Set(matrix.map((m) => m.template)).size, 9, '矩阵里每个模板只出现一次')
+
+  // 每个模板都能在画廊里查到，矩阵的「模板」列不会指向不存在的脚手架。
+  const galleryNames = scaffolds.map((s) => s.name)
+  for (const row of matrix) {
+    check(galleryNames.includes(row.template), `矩阵模板 ${row.template} 在画廊里存在`)
+  }
+
+  // 双语文案完整性：所有 {en, zh} 字段都非空；叙事性文案（场景、标题、说明、
+  // 分区标题）中英必须不同，防止漏翻。带 "Canvas 2D" / "Vite 6 → ES2017 IIFE"
+  // 这类技术栈名的矩阵列允许原样保留（名称不翻译才是对的）。
+  const pairs = []
+  for (const m of matrix) pairs.push(['matrix.goal', m.goal])
+  for (const f of flow) pairs.push(['flow.title', f.title])
+  for (const cmd of commands) pairs.push(['command.title', cmd.title], ['command.note', cmd.note])
+  for (const f of facts) pairs.push(['fact.k', f.k])
+  for (const key of ['features', 'scaffolds', 'rules', 'scripts', 'matrix', 'flow', 'commands']) {
+    pairs.push([`captions.${key}`, captions[key]])
+  }
+  for (const key of ['goal', 'pick', 'template']) pairs.push([`matrixHead.${key}`, captions.matrixHead[key]])
+  pairs.push(['copy', captions.copy])
+  const tech = matrix.map((m) => ['matrix.pick', m.pick])
+
+  const missing = [...pairs, ...tech].filter(([, pair]) => !pair || !pair.en || !pair.zh).map(([name]) => name)
+  eq(missing, [], '所有新区块文案都同时有中英文')
+  const sameAsEn = pairs.filter(([, pair]) => pair.en === pair.zh).map(([name]) => name)
+  eq(sameAsEn, [], '叙事文案的中文不是英文的复制品（确有翻译）')
+  // 技术栈列允许个别原样保留，但至少一半必须有中文表述。
+  const translatedPicks = tech.filter(([, pair]) => pair.en !== pair.zh).length
+  check(translatedPicks >= 4, '选型矩阵的「就该用」列多数给出中文表述', `实际 ${translatedPicks}/${tech.length} 行有中文`)
+
+  // 命令 / 步骤文本本身不翻译，但标题必须双语；模板名保持代码原样。
+  eq(matrix.every((m) => /^[a-z0-9-]+$/.test(m.template)), true, '模板列是代码标识符，不翻译')
+}
+
 /* ---------------------------------------------------------------- 动效 */
 
 if (need('motion')) {
@@ -758,6 +903,13 @@ if (need('dist')) {
     check(bundle.includes('sandbox-screen') && bundle.includes('sandbox-badge'), '打包产物包含沙箱示意图')
     check(bundle.includes('class="facts"') || bundle.includes("'facts'") || bundle.includes('"facts"'),
       '打包产物包含底部信息条数据')
+    // T3 新增的三个可视化区块：选型矩阵、流程步骤、命令速查卡（含复制按钮）。
+    check(bundle.includes('matrix-row') && bundle.includes('matrix-tpl'), '打包产物包含选型矩阵')
+    check(bundle.includes('flow-step') && bundle.includes('flow-cmd'), '打包产物包含流程步骤')
+    check(bundle.includes('cmd-card') && bundle.includes('copy-btn'), '打包产物包含命令速查卡与复制按钮')
+    check(bundle.includes('data-copy'), '打包产物里复制目标带 data-copy 标记')
+    // 复制结果提示的三种结局文案必须在产物里，否则降级路径用户看不到反馈。
+    check(bundle.includes('已选中') && bundle.includes('Selected'), '打包产物包含复制降级提示（双语）')
 
     // 零外部资源：构建产物里不得出现远程脚本 / 样式 / 图片 / 字体引用。
     const cssMatch = /assets\/(index-[^"]+\.css)/.exec(html)
@@ -765,6 +917,15 @@ if (need('dist')) {
     const css = cssMatch ? readFileSync(join(ROOT, 'dist', 'assets', cssMatch[1]), 'utf8') : ''
     check(!/@import|url\(\s*['"]?(https?:)?\/\//.test(css), '打包 CSS 无远程 url() / @import')
     check(!/@font-face/.test(css), '打包 CSS 不加载远程或本地字体文件')
+    // 新内容块里有 white-space: pre 的代码列：网格列必须能收缩到 0，
+    // 否则长命令会把 1fr 列撑出容器、导致整页横向滚动。
+    const grids = ['flow', 'cmd-grid']
+    for (const name of grids) {
+      check(
+        new RegExp('\\.' + name + '\\s*\\{[^}]*minmax\\(0,\\s*1fr\\)').test(readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8')),
+        `${name} 的网格列可收缩（minmax(0, 1fr)）`
+      )
+    }
     check(/@keyframes/.test(css), '打包 CSS 含关键帧动画')
     check(/prefers-reduced-motion/.test(css), '打包 CSS 含 reduced-motion 降级')
 

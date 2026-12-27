@@ -262,6 +262,15 @@ export const captions = {
   scaffolds: { en: 'Scaffolds', zh: '脚手架' },
   rules: { en: 'Hard rules the linter enforces', zh: '静态检查强制的硬规则' },
   scripts: { en: 'Toolchain', zh: '工具链' },
+  matrix: { en: 'Pick a stack for what you build', zh: '按场景选技术栈' },
+  matrixHead: {
+    goal: { en: 'You are building', zh: '你要做的' },
+    pick: { en: 'Reach for', zh: '就该用' },
+    template: { en: 'Template', zh: '模板' }
+  },
+  flow: { en: 'From idea to upload', zh: '从想法到上传' },
+  commands: { en: 'Commands you will actually run', zh: '真正会用到的命令' },
+  copy: { en: 'Copy', zh: '复制' },
   regress: { en: 'One command, thirteen checks', zh: '一条命令，13 项检查' },
   regressOutput: [
     '✓ 1. skill-format      frontmatter valid, skills-ref validate: Valid',

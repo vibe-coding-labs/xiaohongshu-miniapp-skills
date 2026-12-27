@@ -136,6 +136,22 @@ async function evaluate(send, sessionId, expression) {
   return res.result.value
 }
 
+/** 轮询到表达式返回真值，或超时。页面加载是异步的，固定 sleep 会在慢机器上偶发失败。 */
+async function waitFor(send, sessionId, expression, timeoutMs = 6000, stepMs = 120) {
+  const deadline = Date.now() + timeoutMs
+  let last = null
+  while (Date.now() < deadline) {
+    try {
+      last = await evaluate(send, sessionId, expression)
+    } catch {
+      last = null
+    }
+    if (last) return last
+    await new Promise((r) => setTimeout(r, stepMs))
+  }
+  return last
+}
+
 const tests = [
   {
     name: '中文环境 → 简体中文',
@@ -251,7 +267,7 @@ async function main() {
         : `localStorage.removeItem('xhs-minitool-lang')`
       await evaluate(send, sid, `(() => { ${seed}; return localStorage.getItem('xhs-minitool-lang') })()`)
       await send('Page.reload', {}, sid)
-      await new Promise((r) => setTimeout(r, 500))
+      await waitFor(send, sid, `Boolean(document.querySelector('main#top'))`)
       const view = await evaluate(send, sid, probe)
       const before = failures
       const fail = (why) => {
@@ -365,7 +381,9 @@ async function main() {
       // 避免 GitHub REST 偶发慢于固定等待时间导致的假失败。
       let view
       if (c.blocked) {
-        await new Promise((r) => setTimeout(r, 900))
+        // 断网时结果在本地同步得出，但 React 渲染仍是异步的：等徽标元素出现即可。
+        await waitFor(send, sid, `Boolean(document.querySelector('a.gh-link .star-count'))`)
+        await new Promise((r) => setTimeout(r, 150))
         view = await evaluate(send, sid, starProbe)
       } else {
         const deadline = Date.now() + 10000
@@ -417,6 +435,16 @@ async function main() {
         facts: document.querySelectorAll('.facts .fact').length,
         sandbox: Boolean(document.querySelector('.sandbox .sandbox-screen')),
         sectionIcons: document.querySelectorAll('.section-title .section-icon svg').length,
+        matrixRows: document.querySelectorAll('.matrix .matrix-row').length,
+        matrixIcons: document.querySelectorAll('.matrix .matrix-row .matrix-icon svg').length,
+        flowSteps: document.querySelectorAll('.flow .flow-step').length,
+        cmdCards: document.querySelectorAll('.cmd-card').length,
+        copyButtons: document.querySelectorAll('.copy-btn').length,
+        copyCodes: document.querySelectorAll('code[data-copy]').length,
+        matrixGoal: (document.querySelector('.matrix-row .matrix-goal') || {}).textContent || '',
+        flowTitle: (document.querySelector('.flow-step .flow-title') || {}).textContent || '',
+        cmdTitle: (document.querySelector('.cmd-card h3') || {}).textContent || '',
+        copyLabel: (document.querySelector('.cmd-card .copy-text') || {}).textContent || '',
         statValues: Array.from(document.querySelectorAll('.stat-value')).map((el) => el.textContent.trim()),
         overflow: root.scrollWidth - window.innerWidth,
         bodyVisible: Boolean(document.querySelector('main#top')) && document.body.innerText.length > 400,
@@ -448,7 +476,9 @@ async function main() {
         pageSid
       )
       await send('Page.navigate', { url: origin + BASE + query }, pageSid)
-      await new Promise((r) => setTimeout(r, wait))
+      // 等 React 真正渲染出 <main>，再叠加调用方要求的额外等待（动效/数字滚动需要时间）。
+      await waitFor(send, pageSid, `Boolean(document.querySelector('main#top'))`)
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait))
       return pageSid
     }
 
@@ -479,6 +509,29 @@ async function main() {
       if (!view.bodyVisible) fail('页面正文没有渲染出来')
     })
 
+    await visualCase('新增三个可视化区块：选型矩阵 9 行、流程 4 步、命令卡 3 张带复制按钮', {}, (view, fail) => {
+      if (view.matrixRows !== 9) fail(`选型矩阵 ${view.matrixRows} 行，期望 9`)
+      if (view.matrixIcons !== 9) fail(`选型矩阵图标 ${view.matrixIcons} 个，期望每个场景一份`)
+      if (view.flowSteps !== 4) fail(`流程步骤 ${view.flowSteps} 步，期望 4`)
+      if (view.cmdCards !== 3) fail(`命令速查卡 ${view.cmdCards} 张，期望 3`)
+      if (view.copyButtons !== 3) fail(`复制按钮 ${view.copyButtons} 个，期望每张命令卡一个`)
+      // 流程 4 条 + 命令 3 条都能作为复制目标。
+      if (view.copyCodes !== 7) fail(`可复制命令 ${view.copyCodes} 条，期望 7（4 步流程 + 3 张命令卡）`)
+      if (view.sectionIcons < 8) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 8（新区块各带一个）`)
+      if (!view.bodyVisible) fail('页面正文没有渲染出来')
+    })
+
+    // 切到中文：三个新区块的标题与文案必须跟着切换（不是把英文照搬）。
+    await visualCase('切换中文后新区块文案同步切换', { lang: 'zh-CN', query: '?lang=zh' }, (view, fail) => {
+      if (view.matrixRows !== 9 || view.flowSteps !== 4 || view.cmdCards !== 3) fail('中文下新区块数量不对')
+      if (!/[\u4e00-\u9fa5]/.test(view.matrixGoal)) fail(`矩阵首列没有中文="${view.matrixGoal}"`)
+      if (!/[\u4e00-\u9fa5]/.test(view.flowTitle)) fail(`流程首步没有中文="${view.flowTitle}"`)
+      if (!/安装 Skill|安装/.test(view.cmdTitle)) fail(`命令卡首张中文标题="${view.cmdTitle}"`)
+      if (!/复制/.test(view.copyLabel)) fail(`复制按钮中文="${view.copyLabel}"`)
+      // 中文下英文不该残留成主文案（技术栈名如 Canvas / Vite 允许保留）。
+      if (/^Install the skill$/.test(view.cmdTitle)) fail('命令卡标题仍显示英文原文')
+    })
+
     await visualCase('入场动画生效：js-motion 挂载、滚过的元素带 .in、指标数字滚到终值', {}, (view, fail) => {
       if (!view.motion) fail('html 上没有 js-motion 类（动效门控未开启）')
       if (view.revealCount < 10) fail(`data-reveal 元素只有 ${view.revealCount} 个，期望 ≥ 10`)
@@ -493,6 +546,7 @@ async function main() {
       if (view.overflow > 0) fail(`横向溢出 ${view.overflow}px`)
       if (!view.bodyVisible) fail('窄屏下正文没渲染')
       if (view.gallery !== 10 || view.facts !== 4) fail('窄屏下新内容块缺失')
+      if (view.matrixRows !== 9 || view.flowSteps !== 4 || view.cmdCards !== 3) fail('窄屏下新区块缺失')
     })
 
     await visualCase('减少动效：不挂 js-motion、入场元素直接可见、内容完整', { reduced: true }, (view, fail) => {
@@ -500,7 +554,118 @@ async function main() {
       if (view.heroOpacity !== 1) fail(`减少动效时首屏元素 opacity=${view.heroOpacity}，期望 1`)
       if (!view.bodyVisible) fail('减少动效时正文没渲染')
       if (view.gallery !== 10) fail('减少动效时画廊缺失')
+      if (view.matrixRows !== 9 || view.flowSteps !== 4 || view.cmdCards !== 3) fail('减少动效时新区块缺失')
     })
+
+    // ---- 一键复制：真点按钮看反馈 ----
+    const copyProbe = `(() => {
+      const btn = document.querySelector('.cmd-card .copy-btn')
+      return {
+        has: Boolean(btn),
+        label: btn ? (btn.getAttribute('aria-label') || '') : null,
+        labelText: btn ? btn.querySelector('.copy-text').textContent.trim() : null
+      }
+    })()`
+
+    const copyAfter = `(() => {
+      const btn = document.querySelector('.cmd-card .copy-btn')
+      const toast = document.querySelector('.copy-toast')
+      const sel = getSelection()
+      return {
+        btnClass: btn ? btn.className : null,
+        toast: toast ? toast.textContent.trim() : null,
+        toastStatus: toast ? toast.getAttribute('role') : null,
+        btnLabel: btn ? (btn.getAttribute('aria-label') || '') : null,
+        selected: sel ? sel.toString() : ''
+      }
+    })()`
+
+    // 剪贴板可用（http://127.0.0.1 视为安全上下文）：点击后应有明确反馈——
+    // 正常是「已复制」，环境不给权限时至少降级为「已选中」，绝不允许点了没反应。
+    {
+      const pageSid = await openPage({ wait: 900 })
+      // 无头 Chrome 默认不授予剪贴板权限，writeText 会一直挂到超时降级。
+      // 显式授权后才能真正走通「写入成功」这条路（失败也不影响页面行为，只是会降级）。
+      await send(
+        'Browser.grantPermissions',
+        { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }
+      ).catch(() => {})
+      const before = await evaluate(send, pageSid, copyProbe)
+      if (!before.has) {
+        failures += 1
+        console.log('  ✗ 一键复制（剪贴板可用）：命令卡里没有复制按钮')
+      } else {
+        await send('Emulation.setFocusEmulationEnabled', { enabled: true }, pageSid).catch(() => {})
+        await evaluate(send, pageSid, `(() => {
+          const btn = document.querySelector('.cmd-card .copy-btn')
+          btn.scrollIntoView({ block: 'center' })
+          return true
+        })()`)
+        await new Promise((r) => setTimeout(r, 250))
+        await evaluate(send, pageSid, `(() => { document.querySelector('.cmd-card .copy-btn').click(); })()`)
+        // 剪贴板被拒时最多要等 CLIPBOARD_TIMEOUT_MS（900ms）才降级，所以轮询到 3s，
+        // 而不是固定等一个可能早于超时的时长。
+        let after = { btnClass: 'copy-btn', toast: null, toastStatus: null }
+        const deadline = Date.now() + 3000
+        while (Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 150))
+          after = await evaluate(send, pageSid, copyAfter)
+          if (/is-(ok|select)/.test(after.btnClass || '')) break
+        }
+        const ok = /is-(ok|select)/.test(after.btnClass || '') && after.toast
+        if (!ok) {
+          failures += 1
+          console.log(`  ✗ 一键复制（剪贴板可用）：按钮状态="${after.btnClass}"，提示="${after.toast}"（没有可见反馈）`)
+        } else if (after.toastStatus !== 'status') {
+          failures += 1
+          console.log('  ✗ 一键复制（剪贴板可用）：提示缺少 role=status（读屏软件听不到）')
+        } else if (/is-select/.test(after.btnClass)) {
+          console.log(`  ✓ 一键复制（剪贴板可用）：环境未授权剪贴板，已降级为选中并提示「${after.toast}」`)
+        } else {
+          console.log(`  ✓ 一键复制（剪贴板可用）：按钮进入成功态，提示「${after.toast}」`)
+        }
+      }
+    }
+
+    // 剪贴板不可用：必须降级成选中同一段命令，并提示用户自己按 ⌘/Ctrl+C。
+    {
+      const pageSid = await openPage({ wait: 0 })
+      await send(
+        'Page.addScriptToEvaluateOnNewDocument',
+        {
+          source:
+            `Object.defineProperty(navigator,'clipboard',{configurable:true,get(){return undefined}});`
+        },
+        pageSid
+      )
+      await send('Page.reload', {}, pageSid)
+      await waitFor(send, pageSid, `Boolean(document.querySelector('.cmd-card .copy-btn'))`)
+      const before = await evaluate(send, pageSid, copyProbe)
+      const beforeFailures = failures
+      const fail = (why) => {
+        failures += 1
+        console.log(`  ✗ 一键复制降级（剪贴板不可用）：${why}`)
+      }
+      if (!before.has) fail('命令卡里没有复制按钮')
+      else {
+        await evaluate(send, pageSid, `(() => {
+          const btn = document.querySelector('.cmd-card .copy-btn')
+          btn.scrollIntoView({ block: 'center' })
+          return true
+        })()`)
+        await new Promise((r) => setTimeout(r, 250))
+        await evaluate(send, pageSid, `(() => { document.querySelector('.cmd-card .copy-btn').click(); })()`)
+        await new Promise((r) => setTimeout(r, 300))
+        const after = await evaluate(send, pageSid, copyAfter)
+        if (!/is-select/.test(after.btnClass || '')) fail(`点击后按钮状态="${after.btnClass}"，期望含 is-select`)
+        if (!/⌘\/Ctrl\+C|^Selected|已选中/.test(after.toast || '')) fail(`降级提示="${after.toast}"，应告诉用户按 ⌘/Ctrl+C`)
+        // 选中的文本必须正是那段命令，不是别的元素。
+        if (!after.selected || !after.selected.startsWith('cp -R')) {
+          fail('没有选中对应命令文本：' + JSON.stringify(after.selected))
+        }
+        if (failures === beforeFailures) console.log(`  ✓ 一键复制降级（剪贴板不可用）：选中命令并提示「${after.toast}」`)
+      }
+    }
 
     // IntersectionObserver 不存在（老浏览器 / 受限环境）：入场元素必须直接显示，不能停在隐藏态。
     {
@@ -512,6 +677,7 @@ async function main() {
         pageSid
       )
       await send('Page.reload', {}, pageSid)
+      await waitFor(send, pageSid, `Boolean(document.querySelector('main#top'))`)
       await new Promise((r) => setTimeout(r, 900))
       const view = await evaluate(send, pageSid, visualProbe)
       const before = failures
@@ -520,7 +686,8 @@ async function main() {
         console.log(`  ✗ 无 IntersectionObserver 时退化显示：${why}`)
       }
       if (!view.motion) fail('js-motion 没挂上（门控本身不应依赖 IO）')
-      if (view.heroOpacity !== 1) fail(`首屏元素 opacity=${view.heroOpacity}，期望 1（应直接显示）`)
+      // 过渡还在收尾时 opacity 可能是 0.9999…，按容差判断而不是严格 === 1。
+      if (!(view.heroOpacity >= 0.99)) fail(`首屏元素 opacity=${view.heroOpacity}，期望 1（应直接显示）`)
       if (view.inCount !== view.revealCount) fail(`只有 ${view.inCount}/${view.revealCount} 个元素显示`)
       if (!view.bodyVisible) fail('正文没渲染')
       if (failures === before) console.log('  ✓ 无 IntersectionObserver 时退化显示')
