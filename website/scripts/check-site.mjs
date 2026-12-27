@@ -459,6 +459,209 @@ if (visual) {
   check(!/@font-face/.test(visual.css), 'styles.css 不引入自定义字体文件')
 }
 
+/* ---------------------------------------------------------------- 动效 */
+
+if (need('motion')) {
+  const motion = await import('../src/motion.js')
+  const {
+    MOTION_CLASS,
+    prefersReducedMotion,
+    enableMotion,
+    createRevealer,
+    parseStat,
+    countAt,
+    animateStat
+  } = motion
+  const stylesCss = readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8')
+
+  // 假元素：只需要 classList，记录加了哪些类。
+  function fakeEl() {
+    const classes = new Set()
+    return {
+      classes,
+      classList: {
+        add: (c) => void classes.add(c),
+        remove: (c) => void classes.delete(c),
+        contains: (c) => classes.has(c)
+      }
+    }
+  }
+
+  function fakeRoot() {
+    const classes = new Set()
+    return {
+      documentElement: {
+        classList: {
+          add: (c) => void classes.add(c),
+          contains: (c) => classes.has(c)
+        }
+      },
+      classes
+    }
+  }
+
+  group('motion · 门控')
+
+  const plainDoc = fakeRoot()
+  eq(enableMotion({}, plainDoc), { motion: true, reason: 'on' }, '无 matchMedia → 默认开启动效')
+  check(plainDoc.classes.has(MOTION_CLASS), '开启时给 <html> 挂 js-motion 类')
+
+  const reducedDoc = fakeRoot()
+  eq(
+    enableMotion({ matchMedia: () => ({ matches: true }) }, reducedDoc),
+    { motion: false, reason: 'reduced' },
+    'prefers-reduced-motion 命中 → 不开启动效'
+  )
+  check(!reducedDoc.classes.has(MOTION_CLASS), '减少动效时不挂 js-motion（内容保持默认可见）')
+
+  eq(enableMotion({}, null), { motion: false, reason: 'no-dom' }, '没有 document → 不开启动效')
+  eq(enableMotion({}, {}), { motion: false, reason: 'no-dom' }, 'document 没有 documentElement → 不开启动效')
+  eq(
+    enableMotion(
+      {
+        matchMedia() {
+          throw new Error('matchMedia blocked')
+        }
+      },
+      fakeRoot()
+    ).motion,
+    true,
+    'matchMedia 抛错时按「不要求降级」处理，仍然开启'
+  )
+  eq(prefersReducedMotion(null), false, '没有 window 时不要求降级')
+  eq(prefersReducedMotion({ matchMedia: () => ({ matches: false }) }), false, 'matchMedia 不命中时为 false')
+
+  group('motion · 入场观察')
+
+  // 有 IO：observe 全部元素，回调里只对进入视口的加 .in 并 unobserve。
+  const observed = []
+  const unobserved = []
+  let fire = null
+  class FakeIO {
+    constructor(cb) {
+      fire = cb
+    }
+    observe(el) {
+      observed.push(el)
+    }
+    unobserve(el) {
+      unobserved.push(el)
+    }
+  }
+  const els = [fakeEl(), fakeEl(), fakeEl()]
+  const { io, degraded } = createRevealer({ IntersectionObserver: FakeIO }, els)
+  eq(degraded, false, '有 IntersectionObserver 时不退化')
+  eq(observed.length, 3, '全部元素交给观察器')
+  check(els.every((el) => !el.classList.contains('in')), '进入视口前不加 .in（保持入场态）')
+  fire([{ isIntersecting: false, target: els[0] }])
+  check(!els[0].classList.contains('in'), '未进入视口不加 .in')
+  fire([{ isIntersecting: true, target: els[0] }, { isIntersecting: true, target: els[1] }])
+  check(els[0].classList.contains('in') && els[1].classList.contains('in'), '进入视口加 .in')
+  check(!els[2].classList.contains('in'), '未进入视口的第三个元素仍保持入场态')
+  eq(unobserved.length, 2, '播放后停止观察，滚动回来不重复播')
+  check(io instanceof FakeIO, '返回可清理的观察器实例')
+
+  // 没有 IO：直接全部加 .in，内容不丢。
+  const noIoEls = [fakeEl(), fakeEl()]
+  const noIo = createRevealer({}, noIoEls)
+  eq(noIo.degraded, true, '没有 IntersectionObserver 时标记为退化')
+  check(noIoEls.every((el) => el.classList.contains('in')), '退化时直接显示全部内容')
+
+  // IO 构造抛错：同样退化。
+  class BrokenIO {
+    constructor() {
+      throw new Error('IO blocked')
+    }
+  }
+  const brokenEls = [fakeEl()]
+  const broken = createRevealer({ IntersectionObserver: BrokenIO }, brokenEls)
+  eq(broken.degraded, true, 'IO 构造抛错时退化')
+  check(brokenEls[0].classList.contains('in'), 'IO 构造失败时内容直接可见')
+
+  // observe 单个元素抛错：该元素直接显示，其余仍交给观察器。
+  const partialEls = [fakeEl(), fakeEl()]
+  class PartialIO {
+    constructor(cb) {
+      this.cb = cb
+    }
+    observe(el) {
+      if (el === partialEls[0]) throw new Error('observe failed')
+    }
+    unobserve() {}
+  }
+  createRevealer({ IntersectionObserver: PartialIO }, partialEls)
+  check(partialEls[0].classList.contains('in'), '单个 observe 失败时该元素直接可见')
+  check(!partialEls[1].classList.contains('in'), '其余元素仍走入场动画')
+
+  check(createRevealer({}, null).degraded, 'elements 为 null 时不崩，退化为直接显示')
+
+  group('motion · 指标数字')
+
+  eq(parseStat('52'), { target: 52, suffix: '' }, "'52' 解析为 52")
+  eq(parseStat('30+'), { target: 30, suffix: '+' }, "'30+' 保留后缀")
+  eq(parseStat('all'), null, '非数字保持静态')
+  eq(parseStat(null), null, 'null 不崩且返回 null')
+  eq(parseStat('0'), { target: 0, suffix: '' }, "'0' 可解析")
+  eq(parseStat('1200'), { target: 1200, suffix: '' }, "'1200' 可解析")
+
+  eq(countAt(parseStat('52'), 0), '0', 't=0 显示 0')
+  eq(countAt(parseStat('52'), 1), '52', 't=1 显示终值')
+  eq(countAt(parseStat('30+'), 1), '30+', 't=1 带后缀')
+  eq(countAt(parseStat('52'), -1), '0', 't<0 夹到 0')
+  eq(countAt(parseStat('52'), 2), '52', 't>1 夹到 1')
+  check(Number(countAt(parseStat('52'), 0.3)) > 0 && Number(countAt(parseStat('52'), 0.3)) < 52,
+    't=0.3 处于中间值')
+  eq(countAt(null, 0.5), null, '无 stat 时不返回数字')
+
+  // animateStat：没有 rAF 时直接给终值。
+  let ticks = []
+  const cancel = animateStat({}, parseStat('30+'), 900, (v) => ticks.push(v))
+  eq(ticks, ['30+'], '无 rAF 时直接输出终值')
+  cancel()
+
+  // 有 rAF：分帧推进，最后一帧必须落到终值。
+  let frames = []
+  let cb = null
+  const fakeWin = {
+    requestAnimationFrame: (fn) => {
+      cb = fn
+      return frames.length + 1
+    },
+    cancelAnimationFrame: () => {},
+    performance: { now: () => t }
+  }
+  let t = 0
+  ticks = []
+  const cancel2 = animateStat(fakeWin, parseStat('52'), 100, (v) => ticks.push(v))
+  for (let i = 0; i < 12 && cb; i += 1) {
+    t += 20
+    const fn = cb
+    cb = null
+    fn(0)
+  }
+  check(ticks.length >= 2, '有 rAF 时分多帧更新', `实际 ${ticks.length} 帧`)
+  eq(ticks[ticks.length - 1], '52', '最终帧落到终值')
+  cancel2()
+
+  // duration 为 0 直接给终值。
+  ticks = []
+  animateStat(fakeWin, parseStat('9'), 0, (v) => ticks.push(v))
+  eq(ticks, ['9'], 'duration=0 直接输出终值')
+
+  group('motion · 样式契约')
+
+  // 默认（未挂 js-motion）时 data-reveal 不能被隐藏——这是「JS 失败不空白」的 CSS 侧保证。
+  check(!/\[data-reveal\]\s*\{[^}]*opacity:\s*0[^}]*\}/.test(
+    stylesCss.replace(/\.js-motion \[data-reveal\]\s*\{[\s\S]*?\}/g, '')
+  ), '默认样式下 [data-reveal] 不隐藏（仅 js-motion 下才置零）')
+  check(/\.js-motion \[data-reveal\]\s*\{[\s\S]*?opacity:\s*0/.test(stylesCss), 'js-motion 下入场初始态 opacity:0')
+  check(/\.js-motion \[data-reveal\]\.in\s*\{[\s\S]*?opacity:\s*1/.test(stylesCss), '.in 恢复不透明')
+  check(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.js-motion \[data-reveal\][\s\S]*?opacity:\s*1/.test(stylesCss),
+    'reduced-motion 下入场态强制可见')
+  check(/prefers-reduced-motion:\s*reduce\)[\s\S]*?transition:\s*none/.test(stylesCss),
+    'reduced-motion 下过渡全部关闭')
+}
+
 function buildDist() {
   if (!wantBuild && existsSync(DIST_HTML)) return true
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'

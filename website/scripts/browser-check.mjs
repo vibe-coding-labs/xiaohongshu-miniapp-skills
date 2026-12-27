@@ -361,8 +361,20 @@ async function main() {
         await evaluate(send, sid, `(() => { localStorage.removeItem('${CACHE_KEY}'); })()`)
       }
       await send('Page.reload', {}, sid)
-      await new Promise((r) => setTimeout(r, c.blocked ? 900 : 2500))
-      const view = await evaluate(send, sid, starProbe)
+      // 断网用例等固定时间即可（结果在本地同步得出）；联网用例改为轮询，
+      // 避免 GitHub REST 偶发慢于固定等待时间导致的假失败。
+      let view
+      if (c.blocked) {
+        await new Promise((r) => setTimeout(r, 900))
+        view = await evaluate(send, sid, starProbe)
+      } else {
+        const deadline = Date.now() + 10000
+        while (Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 300))
+          view = await evaluate(send, sid, starProbe)
+          if (view.text && !view.hidden) break
+        }
+      }
       const before = failures
       const fail = (why) => {
         if (c.optional) {
@@ -381,6 +393,137 @@ async function main() {
       if (view.hidden !== c.expectHidden) fail(`aria-hidden=${view.hidden}，期望 ${c.expectHidden}`)
       if (view.leakedError && c.blocked) fail('请求失败的原因泄漏到了页面正文')
       if (failures === before) console.log(`  ✓ ${c.name}（star="${view.text}"）`)
+    }
+
+    // ---- 视觉与动效：新内容块、入场动画、响应式、减少动效 ----
+    const visualProbe = `(() => {
+      const root = document.documentElement
+      const reveals = Array.from(document.querySelectorAll('[data-reveal]'))
+      const inCount = reveals.filter((el) => el.classList.contains('in')).length
+
+      const heroVisible = () => {
+        const first = reveals[0]
+        if (!first) return null
+        const style = getComputedStyle(first)
+        return Number(style.opacity)
+      }
+      return {
+        motion: root.classList.contains('js-motion'),
+        revealCount: reveals.length,
+        inCount,
+        heroOpacity: heroVisible(),
+        gallery: document.querySelectorAll('.gallery .card').length,
+        thumbs: document.querySelectorAll('.gallery .card svg.thumb').length,
+        facts: document.querySelectorAll('.facts .fact').length,
+        sandbox: Boolean(document.querySelector('.sandbox .sandbox-screen')),
+        sectionIcons: document.querySelectorAll('.section-title .section-icon svg').length,
+        statValues: Array.from(document.querySelectorAll('.stat-value')).map((el) => el.textContent.trim()),
+        overflow: root.scrollWidth - window.innerWidth,
+        bodyVisible: Boolean(document.querySelector('main#top')) && document.body.innerText.length > 400,
+        keyframes: Array.from(document.styleSheets).some((sheet) => {
+          try {
+            return Array.from(sheet.cssRules).some((r) => r.type === 7)
+          } catch { return false }
+        })
+      }
+    })()`
+
+    async function openPage({ lang = 'en-US', query = '', reduced = false, width = 0, wait = 700 } = {}) {
+      const target = await send('Target.createTarget', { url: 'about:blank' })
+      const attached = await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })
+      const pageSid = attached.sessionId
+      await send('Page.enable', {}, pageSid)
+      await send('Runtime.enable', {}, pageSid)
+      if (width) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 }, pageSid)
+      }
+      if (reduced) {
+        await send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+        }, pageSid)
+      }
+      await send(
+        'Page.addScriptToEvaluateOnNewDocument',
+        { source: `Object.defineProperty(navigator,'languages',{configurable:true,get(){return ['${lang}']}})` },
+        pageSid
+      )
+      await send('Page.navigate', { url: origin + BASE + query }, pageSid)
+      await new Promise((r) => setTimeout(r, wait))
+      return pageSid
+    }
+
+    const visualCase = async (name, opts, assert) => {
+      const pageSid = await openPage(opts)
+      // 滚动到中部，让指标卡/画廊进入视口，触发入场与数字滚动。
+      await evaluate(send, pageSid, `(() => { window.scrollTo(0, document.body.scrollHeight * 0.45); })()`)
+      await new Promise((r) => setTimeout(r, 1400))
+      await evaluate(send, pageSid, `(() => { window.scrollTo(0, 0); })()`)
+      await new Promise((r) => setTimeout(r, 300))
+      const view = await evaluate(send, pageSid, visualProbe)
+      const before = failures
+      const fail = (why) => {
+        failures += 1
+        console.log(`  ✗ ${name}：${why}`)
+      }
+      assert(view, fail)
+      if (failures === before) console.log(`  ✓ ${name}`)
+      return view
+    }
+
+    await visualCase('新内容块全部渲染（画廊 10 张缩略图、信息条 4 项、沙箱示意图、6 个分区图标）', {}, (view, fail) => {
+      if (view.gallery !== 10) fail(`画廊卡片 ${view.gallery} 张，期望 10`)
+      if (view.thumbs !== 10) fail(`缩略图 ${view.thumbs} 张，期望 10`)
+      if (view.facts !== 4) fail(`信息条 ${view.facts} 项，期望 4`)
+      if (!view.sandbox) fail('缺少沙箱示意图')
+      if (view.sectionIcons < 5) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 5`)
+      if (!view.bodyVisible) fail('页面正文没有渲染出来')
+    })
+
+    await visualCase('入场动画生效：js-motion 挂载、滚过的元素带 .in、指标数字滚到终值', {}, (view, fail) => {
+      if (!view.motion) fail('html 上没有 js-motion 类（动效门控未开启）')
+      if (view.revealCount < 10) fail(`data-reveal 元素只有 ${view.revealCount} 个，期望 ≥ 10`)
+      if (view.inCount < 8) fail(`进入视口后只有 ${view.inCount}/${view.revealCount} 个元素加了 .in`)
+      if (view.heroOpacity !== 1) fail(`首屏入场元素 opacity=${view.heroOpacity}，期望 1`)
+      if (view.statValues[0] !== '52') fail(`第一个指标显示 "${view.statValues[0]}"，期望滚到 52`)
+      if (view.statValues[4] !== '30+') fail(`带后缀指标显示 "${view.statValues[4]}"，期望 30+`)
+      if (!view.keyframes) fail('样式表里没有 @keyframes 规则')
+    })
+
+    await visualCase('375px 窄屏无横向溢出，内容完整', { width: 375 }, (view, fail) => {
+      if (view.overflow > 0) fail(`横向溢出 ${view.overflow}px`)
+      if (!view.bodyVisible) fail('窄屏下正文没渲染')
+      if (view.gallery !== 10 || view.facts !== 4) fail('窄屏下新内容块缺失')
+    })
+
+    await visualCase('减少动效：不挂 js-motion、入场元素直接可见、内容完整', { reduced: true }, (view, fail) => {
+      if (view.motion) fail('prefers-reduced-motion 下仍然挂了 js-motion')
+      if (view.heroOpacity !== 1) fail(`减少动效时首屏元素 opacity=${view.heroOpacity}，期望 1`)
+      if (!view.bodyVisible) fail('减少动效时正文没渲染')
+      if (view.gallery !== 10) fail('减少动效时画廊缺失')
+    })
+
+    // IntersectionObserver 不存在（老浏览器 / 受限环境）：入场元素必须直接显示，不能停在隐藏态。
+    {
+      const pageSid = await openPage({ wait: 0 })
+      // openPage 已经导航过；这里重新注册「删掉 IO」的脚本再 reload，确保首屏执行时它就不存在。
+      await send(
+        'Page.addScriptToEvaluateOnNewDocument',
+        { source: `delete window.IntersectionObserver;` },
+        pageSid
+      )
+      await send('Page.reload', {}, pageSid)
+      await new Promise((r) => setTimeout(r, 900))
+      const view = await evaluate(send, pageSid, visualProbe)
+      const before = failures
+      const fail = (why) => {
+        failures += 1
+        console.log(`  ✗ 无 IntersectionObserver 时退化显示：${why}`)
+      }
+      if (!view.motion) fail('js-motion 没挂上（门控本身不应依赖 IO）')
+      if (view.heroOpacity !== 1) fail(`首屏元素 opacity=${view.heroOpacity}，期望 1（应直接显示）`)
+      if (view.inCount !== view.revealCount) fail(`只有 ${view.inCount}/${view.revealCount} 个元素显示`)
+      if (!view.bodyVisible) fail('正文没渲染')
+      if (failures === before) console.log('  ✓ 无 IntersectionObserver 时退化显示')
     }
   } finally {
     try {

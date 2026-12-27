@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   captions,
   DOCS,
@@ -16,6 +16,7 @@ import {
 } from './content'
 import { detectLang, LANG_KEY, navLanguages, safeGet, safeSet, TITLES } from './lang.js'
 import { FALLBACK_ICON, ICONS, SECTION_ICONS, THUMBS } from './icons.js'
+import { animateStat, createRevealer, enableMotion, parseStat } from './motion.js'
 import { formatStars, getStars, readStarCache } from './stars.js'
 
 const REPO_SLUG = REPO.replace(/^https:\/\/github\.com\//, '')
@@ -138,14 +139,87 @@ function StarCount({ lang }: { lang: Lang }) {
   )
 }
 
+/** 指标数字：默认静态显示；开启动效且进入视口后从 0 滚到目标值（'30+' 保留后缀）。 */
+function StatValue({ value, motion }: { value: string; motion: boolean }) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const [text, setText] = useState(value)
+
+  useEffect(() => {
+    if (!motion) return
+    const stat = parseStat(value)
+    const el = ref.current
+    if (!stat || !el) return
+    let cancel = () => {}
+    const start = () => {
+      cancel = animateStat(window, stat, 900, setText)
+    }
+    const IO = typeof window.IntersectionObserver === 'function' ? window.IntersectionObserver : null
+    if (!IO) {
+      start()
+      return () => cancel()
+    }
+    let io: IntersectionObserver | null = null
+    const showAll = () => {
+      start()
+      if (io) {
+        try {
+          io.unobserve(el)
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    try {
+      io = new IO((entries) => {
+        if (entries.some((e) => e.isIntersecting)) showAll()
+      }, { threshold: 0.4 })
+      io.observe(el)
+    } catch {
+      showAll()
+    }
+    return () => {
+      cancel()
+      try {
+        io && io.disconnect()
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [motion, value])
+
+  // animateStat 会持续写终值；若中途卸载，state 停留在最后一个中间值也不影响下次挂载（会重新从 0 开始）。
+  return <span className="stat-value" ref={ref}>{text}</span>
+}
+
 export default function App() {
   const [lang, setLang] = useState<Lang>(readInitialLang)
+  // 动效门控同步判定：只有 html.js-motion 存在时 CSS 才会把 .reveal 置为初始隐藏态，
+  // 因此判定失败（无 document / matchMedia 抛错 / 要求减少动效）时页面就是静态完整内容。
+  const [motion] = useState(() => enableMotion(window, document).motion)
 
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
     document.title = TITLES[lang]
     safeSet(window.localStorage, LANG_KEY, lang)
   }, [lang])
+
+  useEffect(() => {
+    if (!motion) return
+    // 入场动画：每个 [data-reveal] 元素进入视口时加 .in；没有 IntersectionObserver 时直接显示。
+    const targets = document.querySelectorAll('[data-reveal]')
+    const { io } = createRevealer(window, targets)
+    return () => {
+      if (io) {
+        targets.forEach((el) => {
+          try {
+            io.unobserve(el)
+          } catch {
+            /* 已停止观察 */
+          }
+        })
+      }
+    }
+  }, [motion])
 
   const t = useMemo(() => hero[lang], [lang])
   const c = captions
@@ -193,21 +267,21 @@ export default function App() {
       <main id="top">
         <section className="hero">
           <div className="hero-copy">
-            <p className="kicker"><span className="pulse-dot" aria-hidden="true" />{t.kicker}</p>
-            <h1>{t.title}</h1>
-            <p className="lede">{t.sub}</p>
-            <div className="hero-actions">
+            <p className="kicker" data-reveal><span className="pulse-dot" aria-hidden="true" />{t.kicker}</p>
+            <h1 data-reveal>{t.title}</h1>
+            <p className="lede" data-reveal>{t.sub}</p>
+            <div className="hero-actions" data-reveal>
               <a className="btn btn-primary" href={REPO} rel="noreferrer" target="_blank">{t.startLabel}</a>
               <a className="btn btn-ghost" href={DOCS} rel="noreferrer" target="_blank">{t.viewLabel}</a>
             </div>
-            <ul className="hero-chips" aria-label="At a glance">
+            <ul className="hero-chips" data-reveal aria-label="At a glance">
               <li><Icon name="shield" size={14} />{lang === 'zh' ? '离线可跑' : 'Works offline'}</li>
               <li><Icon name="archive" size={14} />{lang === 'zh' ? 'ZIP ≤ 10 MiB' : 'ZIP ≤ 10 MiB'}</li>
               <li><Icon name="check" size={14} />{lang === 'zh' ? '13 项回归' : '13 checks'}</li>
             </ul>
           </div>
 
-          <div className="hero-visual">
+          <div className="hero-visual" data-reveal>
             {/* 沙箱示意图：手机画框里是一屏小工具，外面标注容器基线与限制。 */}
             <div className="sandbox" role="img" aria-label={sb.label}>
               <div className="sandbox-top">
@@ -258,19 +332,19 @@ export default function App() {
 
         <section className="stats" aria-label="Highlights">
           {stats.map((s) => (
-            <div className="stat" key={s.value}>
+            <div className="stat" key={s.value} data-reveal>
               <span className="stat-icon"><Icon name={s.icon} size={20} /></span>
-              <span className="stat-value">{s.value}</span>
+              <StatValue value={s.value} motion={motion} />
               <span className="stat-label">{s.label[lang]}</span>
             </div>
           ))}
         </section>
 
-        <section className="block">
+        <section className="block" data-reveal>
           <SectionTitle icon={SECTION_ICONS.features} text={c.features[lang]} />
           <div className="feature-grid">
-            {features.map((f) => (
-              <article className="feature" key={f.icon}>
+            {features.map((f, i) => (
+              <article className="feature" key={f.icon} data-reveal style={{ '--i': i } as CSSProperties}>
                 <span className="feature-icon"><Icon name={f.icon} size={22} /></span>
                 <h3>{f.title[lang]}</h3>
                 <p>{f.body[lang]}</p>
@@ -279,11 +353,11 @@ export default function App() {
           </div>
         </section>
 
-        <section className="block">
+        <section className="block" data-reveal>
           <SectionTitle icon={SECTION_ICONS.scaffolds} text={c.scaffolds[lang]} />
           <div className="gallery">
-            {scaffolds.map((s) => (
-              <article className="card" key={s.name}>
+            {scaffolds.map((s, i) => (
+              <article className="card" key={s.name} data-reveal style={{ '--i': i } as CSSProperties}>
                 <div className="card-thumb"><Thumb name={s.thumb} /></div>
                 <div className="card-head">
                   <code className="card-name">{s.name}</code>
@@ -303,7 +377,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className="block block-split">
+        <section className="block block-split" data-reveal>
           <div>
             <SectionTitle icon={SECTION_ICONS.rules} text={c.rules[lang]} />
             <ul className="rule-list">
@@ -329,12 +403,12 @@ export default function App() {
           </div>
         </section>
 
-        <section className="block">
+        <section className="block" data-reveal>
           <SectionTitle icon={SECTION_ICONS.regress} text={c.regress[lang]} />
           <pre className="output">{c.regressOutput.join('\n')}</pre>
         </section>
 
-        <section className="facts" aria-label="Facts">
+        <section className="facts" aria-label="Facts" data-reveal>
           {facts.map((f) => (
             <div className="fact" key={f.v}>
               <Icon name={f.icon} size={17} />
@@ -345,7 +419,7 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="site-footer">
+      <footer className="site-footer" data-reveal>
         <div>
           <a href={REPO} rel="noreferrer" target="_blank">GitHub</a>
           <a href={`${REPO}/blob/main/README.zh-CN.md`} rel="noreferrer" target="_blank">README · 中文</a>
