@@ -5,11 +5,18 @@ export interface Scaffold {
   dep: string
   use: { en: string; zh: string }
   tag: { en: string; zh: string }
+  /** 对应 src/icons.js 里 THUMBS 的键，模板画廊卡片的手绘缩略图。 */
+  thumb: string
+  /** ZIP 实测体积（来自 templates/manifest.json），卡片右下角展示。 */
+  size: string
+  /** zero = 零依赖直接跑；build = 需要 npm 构建。 */
+  kind: 'zero' | 'build'
 }
 
 export interface Script {
   name: string
   what: { en: string; zh: string }
+  icon: string
 }
 
 export interface Feature {
@@ -20,6 +27,37 @@ export interface Feature {
 
 export interface Rule {
   text: { en: string; zh: string }
+  icon: string
+}
+
+export interface Stat {
+  value: string
+  label: { en: string; zh: string }
+  icon: string
+}
+
+/** 选型矩阵：要做什么 → 用哪套栈 → 对应模板。数据取自 references/tech-stack.md。 */
+export interface MatrixRow {
+  goal: { en: string; zh: string }
+  pick: { en: string; zh: string }
+  template: string
+  icon: string
+}
+
+/** 从生成到上传的流程步骤。 */
+export interface FlowStep {
+  n: string
+  title: { en: string; zh: string }
+  cmd: string
+  icon: string
+}
+
+/** 一键复制的命令卡。 */
+export interface Command {
+  icon: string
+  title: { en: string; zh: string }
+  code: string
+  note: { en: string; zh: string }
 }
 
 export const WEBSITE = 'https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/'
@@ -60,13 +98,13 @@ export const hero = {
 }
 
 export const stats = [
-  { value: '52', label: { en: 'official docs, offline', zh: '篇官方文档离线快照' } },
-  { value: '9', label: { en: 'ready-to-use scaffolds', zh: '套开箱即用脚手架' } },
-  { value: '4', label: { en: 'runnable demos', zh: '个可跑 demo' } },
-  { value: '6', label: { en: 'copy-in libraries', zh: '个即拷即用小库' } },
-  { value: '30+', label: { en: 'mocked platform APIs', zh: '个平台 API 已 Mock' } },
-  { value: '13', label: { en: 'regression checks, one command', zh: '项回归检查一条命令' } }
-]
+  { value: '52', icon: 'doc', label: { en: 'official docs, offline', zh: '篇官方文档离线快照' } },
+  { value: '9', icon: 'blocks', label: { en: 'ready-to-use scaffolds', zh: '套开箱即用脚手架' } },
+  { value: '4', icon: 'play', label: { en: 'runnable demos', zh: '个可跑 demo' } },
+  { value: '6', icon: 'puzzle', label: { en: 'copy-in libraries', zh: '个即拷即用小库' } },
+  { value: '30+', icon: 'plug', label: { en: 'mocked platform APIs', zh: '个平台 API 已 Mock' } },
+  { value: '13', icon: 'gauge', label: { en: 'regression checks, one command', zh: '项回归检查一条命令' } }
+] as Stat[]
 
 export const features: Feature[] = [
   {
@@ -120,38 +158,104 @@ export const features: Feature[] = [
 ]
 
 export const scaffolds: Scaffold[] = [
-  { name: 'starter', dep: 'none', use: { en: 'Minimal skeleton: version guard, safe area, album save', zh: '最小骨架：版本守卫、安全区、相册保存' }, tag: { en: 'zero-dep', zh: '零依赖' } },
-  { name: 'canvas-poster', dep: 'none', use: { en: 'Canvas poster to album / post note', zh: 'Canvas 海报 → 保存相册 / 发笔记' }, tag: { en: 'canvas', zh: 'Canvas' } },
-  { name: 'todo-storage', dep: 'none', use: { en: 'Platform Storage list with correct empty-string semantics', zh: '平台 Storage 列表，空串语义与不回退规则' }, tag: { en: 'storage', zh: 'Storage' } },
-  { name: 'api-playground', dep: 'none', use: { en: 'Capability lab: 8 APIs with version gate and fallback', zh: '能力试验台：8 项 API 的版本门槛与降级' }, tag: { en: 'debug', zh: '调试' } },
-  { name: 'webgl-lite', dep: 'none', use: { en: 'Hand-written WebGL1 scene (PixiJS replacement), ZIP 6 KiB', zh: '手写 WebGL1 场景（替代 PixiJS），ZIP 6 KiB' }, tag: { en: 'webgl', zh: 'WebGL' } },
-  { name: 'vite-starter', dep: 'vite 6', use: { en: 'ES2017 / Chrome 61 IIFE, CSS down-leveling, entry copy', zh: 'ES2017 / Chrome 61 IIFE、CSS 降级、入口复制' }, tag: { en: 'build', zh: '构建' } },
-  { name: 'vue-starter', dep: 'vue 3', use: { en: 'Vue 3 single-file components, runtime-only, ZIP 29 KiB', zh: 'Vue 3 单文件组件、runtime-only，ZIP 29 KiB' }, tag: { en: 'framework', zh: '框架' } },
-  { name: 'react-starter', dep: 'react 18', use: { en: 'React 18 + JSX, ZIP 48 KiB', zh: 'React 18 + JSX，ZIP 48 KiB' }, tag: { en: 'framework', zh: '框架' } },
-  { name: 'three-scene', dep: 'three r160', use: { en: '3D scene on WebGL1, ZIP 113 KiB', zh: 'WebGL1 上的 3D 场景，ZIP 113 KiB' }, tag: { en: '3d', zh: '3D' } },
-  { name: 'demos/', dep: 'none', use: { en: 'lucky-wheel, qr-card, spend-track, pomodoro — runnable today', zh: '抽奖轮盘、二维码名片、记账、番茄钟——开箱即跑' }, tag: { en: 'demo', zh: 'demo' } }
+  { name: 'starter', dep: 'none', thumb: 'starter', size: '3.2 KiB', kind: 'zero', use: { en: 'Minimal skeleton: version guard, safe area, album save', zh: '最小骨架：版本守卫、安全区、相册保存' }, tag: { en: 'zero-dep', zh: '零依赖' } },
+  { name: 'canvas-poster', dep: 'none', thumb: 'canvas-poster', size: '7.4 KiB', kind: 'zero', use: { en: 'Canvas poster to album / post note', zh: 'Canvas 海报 → 保存相册 / 发笔记' }, tag: { en: 'canvas', zh: 'Canvas' } },
+  { name: 'todo-storage', dep: 'none', thumb: 'todo-storage', size: '6.8 KiB', kind: 'zero', use: { en: 'Platform Storage list with correct empty-string semantics', zh: '平台 Storage 列表，空串语义与不回退规则' }, tag: { en: 'storage', zh: 'Storage' } },
+  { name: 'api-playground', dep: 'none', thumb: 'api-playground', size: '8.1 KiB', kind: 'zero', use: { en: 'Capability lab: 8 APIs with version gate and fallback', zh: '能力试验台：8 项 API 的版本门槛与降级' }, tag: { en: 'debug', zh: '调试' } },
+  { name: 'webgl-lite', dep: 'none', thumb: 'webgl-lite', size: '6.0 KiB', kind: 'zero', use: { en: 'Hand-written WebGL1 scene (PixiJS replacement), ZIP 6 KiB', zh: '手写 WebGL1 场景（替代 PixiJS），ZIP 6 KiB' }, tag: { en: 'webgl', zh: 'WebGL' } },
+  { name: 'vite-starter', dep: 'vite 6', thumb: 'vite-starter', size: '2.3 KiB', kind: 'build', use: { en: 'ES2017 / Chrome 61 IIFE, CSS down-leveling, entry copy', zh: 'ES2017 / Chrome 61 IIFE、CSS 降级、入口复制' }, tag: { en: 'build', zh: '构建' } },
+  { name: 'vue-starter', dep: 'vue 3', thumb: 'vue-starter', size: '29.2 KiB', kind: 'build', use: { en: 'Vue 3 single-file components, runtime-only, ZIP 29 KiB', zh: 'Vue 3 单文件组件、runtime-only，ZIP 29 KiB' }, tag: { en: 'framework', zh: '框架' } },
+  { name: 'react-starter', dep: 'react 18', thumb: 'react-starter', size: '47.9 KiB', kind: 'build', use: { en: 'React 18 + JSX, production NODE_ENV, ZIP 48 KiB', zh: 'React 18 + JSX，production NODE_ENV，ZIP 48 KiB' }, tag: { en: 'framework', zh: '框架' } },
+  { name: 'three-scene', dep: 'three r160', thumb: 'three-scene', size: '113 KiB', kind: 'build', use: { en: '3D scene on WebGL1, ZIP 113 KiB', zh: 'WebGL1 上的 3D 场景，ZIP 113 KiB' }, tag: { en: '3d', zh: '3D' } },
+  { name: 'demos/', dep: 'none', thumb: 'demos', size: '4 demos', kind: 'zero', use: { en: 'lucky-wheel, qr-card, spend-track, pomodoro — runnable today', zh: '抽奖轮盘、二维码名片、记账、番茄钟——开箱即跑' }, tag: { en: 'demo', zh: 'demo' } }
 ]
 
 export const scripts: Script[] = [
-  { name: 'new-project.mjs', what: { en: 'Generate a project from any template', zh: '从任一模板生成项目' } },
-  { name: 'dev-server.mjs', what: { en: 'Preview + platform mock, --gallery lists all templates', zh: '预览 + 平台 Mock，--gallery 列出全部模板' } },
-  { name: 'visual-check.mjs', what: { en: 'Headless-Chrome check, zero console errors, --shots', zh: '无头 Chrome 自检，0 控制台错误，--shots 出截图' } },
-  { name: 'lint-h5.mjs', what: { en: 'Static constraint linter', zh: '静态约束检查' } },
-  { name: 'pack.mjs', what: { en: 'ZIP build + structure/size gates', zh: 'ZIP 打包 + 结构/体积门禁' } },
-  { name: 'check-docs.mjs', what: { en: 'Doc revision compare / --sync', zh: '文档修订号比对 / --sync' } },
-  { name: 'test-mock.mjs', what: { en: 'Mock behavior, 50 assertions', zh: 'Mock 行为 50 项断言' } },
-  { name: 'test-templates.mjs', what: { en: 'Template smoke, DOM stub', zh: '模板冒烟，DOM 替身' } },
-  { name: 'regress.mjs', what: { en: 'All 13 checks in one command', zh: '一条命令跑完 13 项检查' } }
+  { name: 'new-project.mjs', icon: 'plus', what: { en: 'Generate a project from any template', zh: '从任一模板生成项目' } },
+  { name: 'dev-server.mjs', icon: 'server', what: { en: 'Preview + platform mock, --gallery lists all templates', zh: '预览 + 平台 Mock，--gallery 列出全部模板' } },
+  { name: 'visual-check.mjs', icon: 'eye', what: { en: 'Headless-Chrome check, zero console errors, --shots', zh: '无头 Chrome 自检，0 控制台错误，--shots 出截图' } },
+  { name: 'lint-h5.mjs', icon: 'clipboardCheck', what: { en: 'Static constraint linter', zh: '静态约束检查' } },
+  { name: 'pack.mjs', icon: 'archive', what: { en: 'ZIP build + structure/size gates', zh: 'ZIP 打包 + 结构/体积门禁' } },
+  { name: 'check-docs.mjs', icon: 'sync', what: { en: 'Doc revision compare / --sync', zh: '文档修订号比对 / --sync' } },
+  { name: 'test-mock.mjs', icon: 'beaker', what: { en: 'Mock behavior, 50 assertions', zh: 'Mock 行为 50 项断言' } },
+  { name: 'test-templates.mjs', icon: 'cpu', what: { en: 'Template smoke, DOM stub', zh: '模板冒烟，DOM 替身' } },
+  { name: 'regress.mjs', icon: 'cycle', what: { en: 'All 13 checks in one command', zh: '一条命令跑完 13 项检查' } }
 ]
 
 export const rules: Rule[] = [
-  { text: { en: 'No networking: fetch, XHR, WebSocket, SSE are blocked.', zh: '不能联网：fetch、XHR、WebSocket、SSE 全部禁用。' } },
-  { text: { en: 'Scripts must be external files inside the package.', zh: '脚本必须外置为包内文件，禁止内联与行内事件。' } },
-  { text: { en: 'No eval, new Function, or WebAssembly.', zh: '禁止 eval、new Function、WebAssembly。' } },
-  { text: { en: 'One index.html at the ZIP root; relative paths only.', zh: 'ZIP 根目录唯一 index.html；只用相对路径。' } },
-  { text: { en: 'Check window.xhs, client version, then method existence.', zh: '按 SDK → 客户端版本 → 方法存在三级判空。' } },
-  { text: { en: 'Never fall back to localStorage / IndexedDB / cookies.', zh: '版本未知或调用失败时不回退浏览器存储。' } }
+  { icon: 'wifiOff', text: { en: 'No networking: fetch, XHR, WebSocket, SSE are blocked.', zh: '不能联网：fetch、XHR、WebSocket、SSE 全部禁用。' } },
+  { icon: 'fileCode', text: { en: 'Scripts must be external files inside the package.', zh: '脚本必须外置为包内文件，禁止内联与行内事件。' } },
+  { icon: 'ban', text: { en: 'No eval, new Function, or WebAssembly.', zh: '禁止 eval、new Function、WebAssembly。' } },
+  { icon: 'folder', text: { en: 'One index.html at the ZIP root; relative paths only.', zh: 'ZIP 根目录唯一 index.html；只用相对路径。' } },
+  { icon: 'scanLayers', text: { en: 'Check window.xhs, client version, then method existence.', zh: '按 SDK → 客户端版本 → 方法存在三级判空。' } },
+  { icon: 'dbOff', text: { en: 'Never fall back to localStorage / IndexedDB / cookies.', zh: '版本未知或调用失败时不回退浏览器存储。' } }
 ]
+
+/** hero 右侧沙箱示意图的标注：容器基线、断网、体积预算。 */
+export const sandbox = {
+  en: {
+    label: 'MiniTool sandbox',
+    title: 'WebView · Chrome 61',
+    offline: 'Offline',
+    bullets: ['ES2017, classic scripts only', 'window.xhs platform bridge', 'index.html at ZIP root, ≤ 10 MiB'],
+    footer: '2 MiB first-paint budget'
+  },
+  zh: {
+    label: '小工具沙箱',
+    title: 'WebView · Chrome 61',
+    offline: '离线运行',
+    bullets: ['ES2017，仅经典脚本', 'window.xhs 平台桥', '根目录 index.html，≤ 10 MiB'],
+    footer: '首屏预算 2 MiB'
+  }
+} as const
+
+export const matrix: MatrixRow[] = [
+  { icon: 'fileCode', goal: { en: 'Static page / form / light interaction', zh: '静态信息页 / 表单 / 轻交互' }, pick: { en: 'Plain HTML + CSS + ES2017, no build', zh: '原生 HTML + CSS + ES2017，零构建' }, template: 'starter' },
+  { icon: 'image', goal: { en: 'Posters, cards, score sheets', zh: '出图 / 海报 / 卡片 / 成绩单' }, pick: { en: 'Canvas 2D', zh: 'Canvas 2D' }, template: 'canvas-poster' },
+  { icon: 'db', goal: { en: 'Lists, check-ins, records', zh: '列表、打卡、记录类' }, pick: { en: 'Platform Storage + native DOM', zh: '平台 Storage + 原生 DOM' }, template: 'todo-storage' },
+  { icon: 'loader', goal: { en: 'Device smoke test of APIs', zh: '平台能力真机摸底' }, pick: { en: 'Capability lab, call one by one', zh: '试验台逐项调用' }, template: 'api-playground' },
+  { icon: 'layout', goal: { en: 'Mid/large SPA, many modules', zh: '中大型 SPA、多模块' }, pick: { en: 'Vite 6 → ES2017 IIFE', zh: 'Vite 6 → ES2017 IIFE' }, template: 'vite-starter' },
+  { icon: 'component', goal: { en: 'Component work needing a framework', zh: '组件开发、需要框架' }, pick: { en: 'Vue 3 runtime-only', zh: 'Vue 3 runtime-only' }, template: 'vue-starter' },
+  { icon: 'atom', goal: { en: 'Heavier React project', zh: '更重度的 React 项目' }, pick: { en: 'React 18 + production define', zh: 'React 18 + production define' }, template: 'react-starter' },
+  { icon: 'sparkle', goal: { en: '2D games, particles, shaders', zh: '2D 游戏 / 粒子 / 着色器' }, pick: { en: 'Hand-written WebGL1', zh: '手写 WebGL1' }, template: 'webgl-lite' },
+  { icon: 'box', goal: { en: '3D scenes and models', zh: '3D 场景 / 模型' }, pick: { en: 'Three.js r160 (last WebGL1)', zh: 'Three.js r160（最后支持 WebGL1）' }, template: 'three-scene' }
+]
+
+export const flow: FlowStep[] = [
+  { n: '01', icon: 'plus', title: { en: 'Scaffold', zh: '生成项目' }, cmd: 'node scripts/new-project.mjs --template canvas-poster --dir ./my-poster' },
+  { n: '02', icon: 'server', title: { en: 'Preview with mock', zh: '带 Mock 预览' }, cmd: 'node scripts/dev-server.mjs --dir ./my-poster --gallery' },
+  { n: '03', icon: 'clipboardCheck', title: { en: 'Lint constraints', zh: '静态约束检查' }, cmd: 'node scripts/lint-h5.mjs ./my-poster' },
+  { n: '04', icon: 'archive', title: { en: 'Pack + volume gates', zh: '打包 + 体积门禁' }, cmd: 'node scripts/pack.mjs ./my-poster' }
+]
+
+export const commands: Command[] = [
+  {
+    icon: 'download',
+    title: { en: 'Install the skill', zh: '安装 Skill' },
+    code: 'cp -R xiaohongshu-miniapp-skills/skills/xiaohongshu-minitool .claude/skills/',
+    note: { en: 'Agents pick it up on the next turn.', zh: 'Agent 下一轮即可读到。' }
+  },
+  {
+    icon: 'play',
+    title: { en: 'Run one command regression', zh: '一条命令全量回归' },
+    code: 'node skills/xiaohongshu-minitool/scripts/regress.mjs --fast',
+    note: { en: '13 checks: lint, pack, mock, templates, docs.', zh: '13 项：lint、打包、Mock、模板、文档。' }
+  },
+  {
+    icon: 'eye',
+    title: { en: 'List templates in a browser', zh: '浏览器里浏览全部模板' },
+    code: 'node skills/xiaohongshu-minitool/scripts/dev-server.mjs --gallery',
+    note: { en: 'Gallery page + platform mock on 127.0.0.1.', zh: '画廊页 + 平台 Mock，只绑 127.0.0.1。' }
+  }
+]
+
+/** 底部信息条：版本 / 基线 / 许可。 */
+export const facts = [
+  { icon: 'tag', k: { en: 'Skill version', zh: 'Skill 版本' }, v: 'v0.3.0' },
+  { icon: 'cpu', k: { en: 'Container baseline', zh: '容器基线' }, v: 'Chrome 61 / ES2017' },
+  { icon: 'shield', k: { en: 'Package size', zh: '包体上限' }, v: '≤ 10 MiB' },
+  { icon: 'bookOpen', k: { en: 'License', zh: '许可' }, v: 'Apache-2.0' }
+] as const
 
 export const captions = {
   features: { en: 'What you get', zh: '核心能力' },

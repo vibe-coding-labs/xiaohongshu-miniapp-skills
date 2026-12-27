@@ -372,7 +372,92 @@ if (need('stars')) {
   eq(fetched.length, 1, '超时后 in-flight 已释放')
 }
 
-/* ---------------------------------------------------------------- dist */
+/* ---------------------------------------------------------------- 视觉 */
+
+const visual = need('visual')
+  ? {
+      icons: await import('../src/icons.js'),
+      content: await import('../src/content.ts'),
+      css: readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8')
+    }
+  : null
+
+if (visual) {
+  const { ICONS, THUMBS, SECTION_ICONS, FALLBACK_ICON } = visual.icons
+  const { features, rules, scripts, stats, matrix, flow, commands, facts, scaffolds } = visual.content
+  const names = Object.keys(ICONS)
+  const thumbKeys = Object.keys(THUMBS)
+
+  group('visual · 图标体系')
+
+  check(names.length >= 24, '内联 SVG 图标 ≥ 24 个', `实际 ${names.length} 个`)
+  check(ICONS[FALLBACK_ICON] !== undefined, '兜底图标存在（未知键不渲染空白）')
+  check(thumbKeys.length >= 10, '模板缩略图 ≥ 10 张', `实际 ${thumbKeys.length} 张`)
+
+  // 每个分区标题都必须有已定义的图标，页面与自检共用 SECTION_ICONS。
+  for (const [section, icon] of Object.entries(SECTION_ICONS)) {
+    check(ICONS[icon] !== undefined, `分区「${section}」的图标 ${icon} 已定义`)
+  }
+
+  const definedIcon = (key) => ICONS[key] !== undefined
+  check(features.every((f) => definedIcon(f.icon)), '能力卡图标全部已定义')
+  check(rules.every((r) => definedIcon(r.icon)), '硬规则条目图标全部已定义')
+  check(scripts.every((s) => definedIcon(s.icon)), '工具链条目图标全部已定义')
+  check(stats.every((s) => definedIcon(s.icon)), '指标卡图标全部已定义')
+  check(matrix.every((m) => definedIcon(m.icon)), '选型矩阵图标全部已定义')
+  check(flow.every((f) => definedIcon(f.icon)), '流程步骤图标全部已定义')
+  check(commands.every((c) => definedIcon(c.icon)), '命令卡图标全部已定义')
+  check(facts.every((f) => definedIcon(f.icon)), '信息条图标全部已定义')
+
+  // 每套脚手架都要有缩略图，画廊不会出现空位。
+  check(scaffolds.every((s) => THUMBS[s.thumb] !== undefined), '每套脚手架都有对应的 SVG 缩略图')
+  check(scaffolds.filter((s) => THUMBS[s.thumb]).length >= 9, '画廊覆盖 ≥ 9 套脚手架')
+
+  // 图形本身必须是「有形状」的，防止某个键写成了空对象。
+  const emptyIcon = names.filter((n) => !ICONS[n].shapes || ICONS[n].shapes.length === 0)
+  eq(emptyIcon, [], '所有图标都有至少一个形状')
+  const emptyThumb = thumbKeys.filter((n) => !THUMBS[n].shapes || THUMBS[n].shapes.length === 0)
+  eq(emptyThumb, [], '所有缩略图都有至少一个形状')
+  const badViewBox = [...names.map((n) => ICONS[n]), ...thumbKeys.map((n) => THUMBS[n])].filter(
+    (a) => !/^0 0 \d+ \d+$/.test(a.viewBox || '')
+  )
+  eq(badViewBox.length, 0, '所有图形都有合法 viewBox')
+
+  // 缩略图配色只允许 .g-* 类，颜色跟随 CSS 变量（明暗主题都能读）。
+  const badCls = []
+  for (const art of thumbKeys.map((n) => THUMBS[n])) {
+    for (const shape of art.shapes) {
+      if (shape.cls !== undefined && !/^g-[a-z0-9-]+$/.test(shape.cls)) badCls.push(shape.cls)
+    }
+  }
+  eq(badCls, [], '缩略图颜色类全部为 .g-*')
+
+  const shapeCount = [...names.map((n) => ICONS[n]), ...thumbKeys.map((n) => THUMBS[n])].reduce(
+    (n, a) => n + a.shapes.length,
+    0
+  )
+  check(shapeCount >= 150, 'SVG 形状总数 ≥ 150', `实际 ${shapeCount} 个`)
+
+  group('visual · 样式与降级')
+
+  const keyframes = visual.css.match(/@keyframes\s+[a-z-]+/g) || []
+  check(keyframes.length >= 5, 'CSS 关键帧动画 ≥ 5 组', `实际 ${keyframes.length} 组`)
+  for (const name of ['pulse', 'blink', 'sheen', 'drift-a', 'drift-b']) {
+    check(keyframes.some((k) => k.includes(name)), `关键帧 ${name} 存在`)
+  }
+
+  const reduced = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?animation:\s*none/.test(visual.css)
+  check(reduced, '降低动效时用 animation: none 关闭动画')
+  check(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.hero h1[\s\S]*?color:\s*var\(--text\)/.test(visual.css),
+    '降低动效时标题恢复为纯色（渐变文字不残留）')
+
+  // 背景装饰必须 pointer-events:none，不能挡住点击。
+  check(/\.backdrop\s*\{[\s\S]*?pointer-events:\s*none/.test(visual.css), '背景装饰不拦截指针事件')
+
+  // 样式里不允许任何外部资源引用（字体/CDN 图片）。
+  check(!/@import|url\(\s*['"]?(?:https?:)?\/\//.test(visual.css), 'styles.css 无 @import / 远程 url()')
+  check(!/@font-face/.test(visual.css), 'styles.css 不引入自定义字体文件')
+}
 
 function buildDist() {
   if (!wantBuild && existsSync(DIST_HTML)) return true
@@ -461,6 +546,32 @@ if (need('dist')) {
     check(bundle.includes('https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills'), '打包产物包含仓库 URL')
     check(/View this repository on GitHub/.test(bundle) && /在小红书小工具 Skills 的 GitHub 仓库查看/.test(bundle),
       '打包产物包含双语 aria-label（右上角 GitHub 入口可读）')
+
+    group('dist · 视觉与资源')
+
+    // 新视觉元素的 DOM 结构必须在打包产物里：分区标题、模板画廊、沙箱示意图、信息条。
+    check(bundle.includes('section-title'), '打包产物包含分区标题结构（section-title）')
+    check(bundle.includes('gallery') && bundle.includes('card-thumb'), '打包产物包含模板画廊（gallery / card-thumb）')
+    check(bundle.includes('sandbox-screen') && bundle.includes('sandbox-badge'), '打包产物包含沙箱示意图')
+    check(bundle.includes('class="facts"') || bundle.includes("'facts'") || bundle.includes('"facts"'),
+      '打包产物包含底部信息条数据')
+
+    // 零外部资源：构建产物里不得出现远程脚本 / 样式 / 图片 / 字体引用。
+    const cssMatch = /assets\/(index-[^"]+\.css)/.exec(html)
+    check(Boolean(cssMatch), 'dist/index.html 引用了打包后的 CSS')
+    const css = cssMatch ? readFileSync(join(ROOT, 'dist', 'assets', cssMatch[1]), 'utf8') : ''
+    check(!/@import|url\(\s*['"]?(https?:)?\/\//.test(css), '打包 CSS 无远程 url() / @import')
+    check(!/@font-face/.test(css), '打包 CSS 不加载远程或本地字体文件')
+    check(/@keyframes/.test(css), '打包 CSS 含关键帧动画')
+    check(/prefers-reduced-motion/.test(css), '打包 CSS 含 reduced-motion 降级')
+
+    // index.html 里除了自身 assets 与首屏内联脚本，不应再有 <script>/<link>/<img>/<style> 外链。
+    const tags = html.match(/<(script|link|img|style)\b[^>]*>/g) || []
+    const external = tags.filter((tag) => {
+      const src = /(?:src|href)="([^"]+)"/.exec(tag)
+      return src ? /^(https?:)?\/\//.test(src[1]) : false
+    })
+    eq(external, [], 'dist/index.html 无远程 script/link/img 引用')
   }
 }
 

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   captions,
   DOCS,
+  facts,
   features,
   hero,
   REPO,
   rules,
+  sandbox,
   scaffolds,
   scripts,
   stats,
@@ -13,6 +15,7 @@ import {
   type Lang
 } from './content'
 import { detectLang, LANG_KEY, navLanguages, safeGet, safeSet, TITLES } from './lang.js'
+import { FALLBACK_ICON, ICONS, SECTION_ICONS, THUMBS } from './icons.js'
 import { formatStars, getStars, readStarCache } from './stars.js'
 
 const REPO_SLUG = REPO.replace(/^https:\/\/github\.com\//, '')
@@ -25,34 +28,67 @@ function readInitialLang(): Lang {
   }).lang
 }
 
-function Icon({ name }: { name: string }) {
-  const common = {
-    width: 22,
-    height: 22,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.8,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true
-  }
-  switch (name) {
-    case 'shield':
-      return <svg {...common}><path d="M12 3l7 3v6c0 4.2-2.8 7.6-7 9-4.2-1.4-7-4.8-7-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
-    case 'package':
-      return <svg {...common}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5" /><path d="M12 12v9" /></svg>
-    case 'terminal':
-      return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9l3 3-3 3M13 15h4" /></svg>
-    case 'check':
-      return <svg {...common}><path d="M4 12l5 5L20 6" /></svg>
-    case 'compass':
-      return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M15 9l-2 4-4 2 2-4z" /></svg>
-    case 'refresh':
-      return <svg {...common}><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v5h-5" /></svg>
+type Shape = { t: string; cls?: string } & Record<string, unknown>
+
+/** 把 icons.js 里的形状数据渲染成 SVG 元素；未知键回退到 sparkle，不留空白。 */
+function shape(shape: Shape, i: number) {
+  const { t, cls, ...rest } = shape
+  const props: Record<string, unknown> = { key: i, ...rest }
+  if (cls) props.className = cls
+  switch (t) {
+    case 'path':
+      return <path {...props} />
+    case 'circle':
+      return <circle {...props} />
+    case 'rect':
+      return <rect {...props} />
+    case 'line':
+      return <line {...props} />
+    case 'ellipse':
+      return <ellipse {...props} />
     default:
-      return <svg {...common}><circle cx="12" cy="12" r="9" /></svg>
+      return null
   }
+}
+
+function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  const art = ICONS[name] || ICONS[FALLBACK_ICON]
+  return (
+    <svg
+      className="ico"
+      width={size}
+      height={size}
+      viewBox={art.viewBox}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {art.shapes.map(shape)}
+    </svg>
+  )
+}
+
+/** 模板缩略图：80×56 手绘示意图，颜色走 .g-* 类，随明暗主题变化。 */
+function Thumb({ name }: { name: string }) {
+  const art = THUMBS[name]
+  if (!art) return null
+  return (
+    <svg className="thumb" viewBox={art.viewBox} width="80" height="56" aria-hidden="true">
+      {art.shapes.map(shape)}
+    </svg>
+  )
+}
+
+function SectionTitle({ icon, text }: { icon: string; text: string }) {
+  return (
+    <h2 className="section-title">
+      <span className="section-icon"><Icon name={icon} size={18} /></span>
+      {text}
+    </h2>
+  )
 }
 
 function GitHubMark() {
@@ -113,12 +149,21 @@ export default function App() {
 
   const t = useMemo(() => hero[lang], [lang])
   const c = captions
+  const sb = sandbox[lang]
 
   return (
     <div className="page">
+      <div className="backdrop" aria-hidden="true">
+        <span className="glow glow-a" />
+        <span className="glow glow-b" />
+        <span className="grid-lines" />
+      </div>
+
       <header className="site-header">
         <a className="brand" href="#top" aria-label="Top">
-          <span className="brand-mark">小</span>
+          <span className="brand-mark" aria-hidden="true">
+            <Icon name="sparkle" size={17} />
+          </span>
           <span className="brand-name">MiniTool Skills</span>
         </a>
         <nav className="site-nav" aria-label="Primary">
@@ -148,30 +193,73 @@ export default function App() {
       <main id="top">
         <section className="hero">
           <div className="hero-copy">
-            <p className="kicker">{t.kicker}</p>
+            <p className="kicker"><span className="pulse-dot" aria-hidden="true" />{t.kicker}</p>
             <h1>{t.title}</h1>
             <p className="lede">{t.sub}</p>
             <div className="hero-actions">
               <a className="btn btn-primary" href={REPO} rel="noreferrer" target="_blank">{t.startLabel}</a>
               <a className="btn btn-ghost" href={DOCS} rel="noreferrer" target="_blank">{t.viewLabel}</a>
             </div>
+            <ul className="hero-chips" aria-label="At a glance">
+              <li><Icon name="shield" size={14} />{lang === 'zh' ? '离线可跑' : 'Works offline'}</li>
+              <li><Icon name="archive" size={14} />{lang === 'zh' ? 'ZIP ≤ 10 MiB' : 'ZIP ≤ 10 MiB'}</li>
+              <li><Icon name="check" size={14} />{lang === 'zh' ? '13 项回归' : '13 checks'}</li>
+            </ul>
           </div>
-          <div className="terminal" aria-label="Quick start commands">
-            <div className="terminal-bar">
-              <span className="dot" /><span className="dot" /><span className="dot" />
-              <span className="terminal-title">bash</span>
+
+          <div className="hero-visual">
+            {/* 沙箱示意图：手机画框里是一屏小工具，外面标注容器基线与限制。 */}
+            <div className="sandbox" role="img" aria-label={sb.label}>
+              <div className="sandbox-top">
+                <span className="sandbox-camera" aria-hidden="true" />
+                <span className="sandbox-title">{sb.title}</span>
+                <span className="sandbox-badge"><span className="badge-dot" aria-hidden="true" />{sb.offline}</span>
+              </div>
+              <div className="sandbox-body">
+                <div className="sandbox-screen" aria-hidden="true">
+                  <div className="screen-hero">
+                    <span className="screen-logo"><Icon name="sparkle" size={16} /></span>
+                    <div className="screen-bars">
+                      <span className="screen-bar w1" /><span className="screen-bar w2" />
+                    </div>
+                  </div>
+                  <div className="screen-grid">
+                    <span className="screen-cell"><Icon name="image" size={15} /></span>
+                    <span className="screen-cell"><Icon name="grid" size={15} /></span>
+                    <span className="screen-cell"><Icon name="play" size={15} /></span>
+                    <span className="screen-cell"><Icon name="plug" size={15} /></span>
+                  </div>
+                  <span className="screen-cta" />
+                </div>
+                <ul className="sandbox-list">
+                  {sb.bullets.map((b) => <li key={b}>{b}</li>)}
+                </ul>
+              </div>
+              <div className="sandbox-foot"><Icon name="gauge" size={13} />{sb.footer}</div>
             </div>
-            <pre>
-              {t.terminal.map((line) => (
-                <code key={line} className={line.startsWith('#') ? 'comment' : ''}>{line}{'\n'}</code>
-              ))}
-            </pre>
+
+            <div className="terminal" aria-label="Quick start commands">
+              <div className="terminal-bar">
+                <span className="dot" /><span className="dot" /><span className="dot" />
+                <span className="terminal-title">bash</span>
+              </div>
+              <pre>
+                {t.terminal.map((line, i) => (
+                  <code key={line} className={line.startsWith('#') ? 'comment' : ''}>
+                    {i === t.terminal.length - 1 ? null : <span className="prompt" aria-hidden="true">$ </span>}
+                    {line}{'\n'}
+                  </code>
+                ))}
+                <code className="cursor-line" aria-hidden="true">$ <span className="caret" /></code>
+              </pre>
+            </div>
           </div>
         </section>
 
         <section className="stats" aria-label="Highlights">
           {stats.map((s) => (
             <div className="stat" key={s.value}>
+              <span className="stat-icon"><Icon name={s.icon} size={20} /></span>
               <span className="stat-value">{s.value}</span>
               <span className="stat-label">{s.label[lang]}</span>
             </div>
@@ -179,11 +267,11 @@ export default function App() {
         </section>
 
         <section className="block">
-          <h2>{c.features[lang]}</h2>
+          <SectionTitle icon={SECTION_ICONS.features} text={c.features[lang]} />
           <div className="feature-grid">
             {features.map((f) => (
               <article className="feature" key={f.icon}>
-                <span className="feature-icon"><Icon name={f.icon} /></span>
+                <span className="feature-icon"><Icon name={f.icon} size={22} /></span>
                 <h3>{f.title[lang]}</h3>
                 <p>{f.body[lang]}</p>
               </article>
@@ -192,41 +280,47 @@ export default function App() {
         </section>
 
         <section className="block">
-          <h2>{c.scaffolds[lang]}</h2>
-          <table className="scaffold-table">
-            <thead>
-              <tr>
-                <th>{lang === 'zh' ? '模板' : 'Template'}</th>
-                <th>{lang === 'zh' ? '依赖' : 'Dependency'}</th>
-                <th>{lang === 'zh' ? '场景' : 'Scenario'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {scaffolds.map((s) => (
-                <tr key={s.name}>
-                  <td><code>{s.name}</code><span className="pill">{s.tag[lang]}</span></td>
-                  <td>{s.dep}</td>
-                  <td>{s.use[lang]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SectionTitle icon={SECTION_ICONS.scaffolds} text={c.scaffolds[lang]} />
+          <div className="gallery">
+            {scaffolds.map((s) => (
+              <article className="card" key={s.name}>
+                <div className="card-thumb"><Thumb name={s.thumb} /></div>
+                <div className="card-head">
+                  <code className="card-name">{s.name}</code>
+                  <span className="pill">{s.tag[lang]}</span>
+                </div>
+                <p className="card-use">{s.use[lang]}</p>
+                <div className="card-foot">
+                  <span className="card-size"><Icon name="archive" size={13} />{s.size}</span>
+                  <span className={'card-kind ' + s.kind}>
+                    {s.kind === 'zero'
+                      ? (lang === 'zh' ? '零依赖' : 'zero-dep')
+                      : (lang === 'zh' ? '需构建' : 'needs build')}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="block block-split">
           <div>
-            <h2>{c.rules[lang]}</h2>
+            <SectionTitle icon={SECTION_ICONS.rules} text={c.rules[lang]} />
             <ul className="rule-list">
               {rules.map((r) => (
-                <li key={r.text.en}>{r.text[lang]}</li>
+                <li key={r.text.en}>
+                  <span className="rule-icon"><Icon name={r.icon} size={16} /></span>
+                  <span>{r.text[lang]}</span>
+                </li>
               ))}
             </ul>
           </div>
           <div>
-            <h2>{c.scripts[lang]}</h2>
+            <SectionTitle icon={SECTION_ICONS.scripts} text={c.scripts[lang]} />
             <ul className="script-list">
               {scripts.map((s) => (
                 <li key={s.name}>
+                  <span className="script-icon"><Icon name={s.icon} size={15} /></span>
                   <code>{s.name}</code>
                   <span>{s.what[lang]}</span>
                 </li>
@@ -236,8 +330,18 @@ export default function App() {
         </section>
 
         <section className="block">
-          <h2>{c.regress[lang]}</h2>
+          <SectionTitle icon={SECTION_ICONS.regress} text={c.regress[lang]} />
           <pre className="output">{c.regressOutput.join('\n')}</pre>
+        </section>
+
+        <section className="facts" aria-label="Facts">
+          {facts.map((f) => (
+            <div className="fact" key={f.v}>
+              <Icon name={f.icon} size={17} />
+              <span className="fact-k">{f.k[lang]}</span>
+              <span className="fact-v">{f.v}</span>
+            </div>
+          ))}
         </section>
       </main>
 
