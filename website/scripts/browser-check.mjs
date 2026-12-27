@@ -508,27 +508,30 @@ async function main() {
       return pageSid
     }
 
+    // 只有需要看入场动画的用例才慢速滚过整页（40+ 个区块，每段要留出
+    // IntersectionObserver 回调时间）；其它用例不滚动，否则整套验收会拖到 3 分钟，
+    // 超过 goal validate 的 120s 上限。
     const visualCase = async (name, opts, assert) => {
-      const pageSid = await openPage(opts)
-      // 分段滚过整页，让所有 data-reveal 都进过视口（页面已加长到 40+ 个区块，
-      // 只滚一次中部会有一半没被观察到）。每段停留一会儿，给 IntersectionObserver
-      // 回调留出触发时间——滚太快会出现「明明经过了却没加 .in」的偶发假失败。
-      await evaluate(send, pageSid, `(() => {
-        const h = document.body.scrollHeight - window.innerHeight
-        return new Promise((done) => {
-          let y = 0
-          const step = () => {
-            window.scrollTo(0, y)
-            y = Math.min(h, y + window.innerHeight * 0.6)
-            if (y >= h) return setTimeout(done, 400)
-            setTimeout(step, 220)
-          }
-          step()
-        })
-      })()`)
-      await new Promise((r) => setTimeout(r, 1200))
-      await evaluate(send, pageSid, `(() => { window.scrollTo(0, 0); })()`)
-      await new Promise((r) => setTimeout(r, 300))
+      const __t0 = Date.now()
+      const pageSid = await openPage({ wait: 0, ...opts })
+      if (opts.slowReveal) {
+        await evaluate(send, pageSid, `(() => {
+          const h = document.body.scrollHeight - window.innerHeight
+          return new Promise((done) => {
+            let y = 0
+            const step = () => {
+              window.scrollTo(0, y)
+              y = Math.min(h, y + window.innerHeight * 0.6)
+              if (y >= h) return setTimeout(done, 400)
+              setTimeout(step, 220)
+            }
+            step()
+          })
+        })()`)
+        await new Promise((r) => setTimeout(r, 1200))
+        await evaluate(send, pageSid, `(() => { window.scrollTo(0, 0); })()`)
+        await new Promise((r) => setTimeout(r, 300))
+      }
       const view = await evaluate(send, pageSid, visualProbe)
       const before = failures
       const fail = (why) => {
@@ -537,6 +540,7 @@ async function main() {
       }
       assert(view, fail)
       if (failures === before) console.log(`  ✓ ${name}`)
+      if (process.env.BC_TIMING) console.log(`    [timing] ${name}: ${((Date.now() - __t0) / 1000).toFixed(1)}s`)
       return view
     }
 
@@ -672,7 +676,7 @@ async function main() {
       if (!/npx skills add/.test(view.recipeFirstCode)) fail('中文下安装命令被翻译了')
     })
 
-    await visualCase('入场动画生效：js-motion 挂载、滚过的元素带 .in、指标数字滚到终值', {}, (view, fail) => {
+    await visualCase('入场动画生效：js-motion 挂载、滚过的元素带 .in、指标数字滚到终值', { slowReveal: true }, (view, fail) => {
       if (!view.motion) fail('html 上没有 js-motion 类（动效门控未开启）')
       if (view.revealCount < 10) fail(`data-reveal 元素只有 ${view.revealCount} 个，期望 ≥ 10`)
       if (view.inCount < Math.ceil(view.revealCount * 0.85)) {
