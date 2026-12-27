@@ -834,6 +834,87 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .cmd-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
 
+/* Agent 工作流：竖排时间线，左侧步骤号与图标固定宽度，右侧读/跑/产出三行。
+ * 命令行单独占位并可复制，窄屏下不撑宽。 */
+.wf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wf-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.wf-step:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.wf-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wf-n {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--accent-soft);
+  letter-spacing: 0.06em;
+}
+.wf-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-soft);
+}
+.wf-head h3 { margin: 0; font-size: 14.5px; min-width: 0; }
+.wf-what { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.wf-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.wf-meta dt { color: var(--accent-soft); white-space: nowrap; }
+.wf-meta dd { margin: 0; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+.wf-meta dd.wf-files { display: flex; flex-wrap: wrap; gap: 4px; }
+.wf-file {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  color: var(--text);
+  font-size: 11px;
+}
+.wf-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+.wf-run code {
+  flex: 1 1 12em;
+  min-width: 0;
+  color: var(--ok);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* 指令面板：每条都能整段粘贴。代码块独立占满一行（Agent prompt 是多行/长句），
  * 元信息用 dt/dd 两行贴在一起，窄屏下自然折行，不靠表格也不横向滚动。 */
 .recipes-lead {
@@ -1100,6 +1181,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   }
   .cmd-grid { grid-template-columns: minmax(0, 1fr); }
   .recipes { grid-template-columns: minmax(0, 1fr); }
+  .wf { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {

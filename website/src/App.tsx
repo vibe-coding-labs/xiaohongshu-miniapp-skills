@@ -18,6 +18,7 @@ import {
   scripts,
   stats,
   WEBSITE,
+  workflow,
   type Lang
 } from './content'
 import { copyFeedback, copyText, TOAST_MS } from './copy.js'
@@ -386,7 +387,44 @@ export default function App() {
           ))}
         </section>
 
-        {/* 定位分区：先说清 Agent 在 MiniTool 上最容易翻车的四件事，再说谁能用。 */}
+        {/* Agent 工作流：把 SKILL.md 的「按任务加载」表变成看得见的链路——
+            每步读哪份文件、跑哪个脚本、产出什么，和指令面板一一对得上。 */}
+        <section className="block" data-reveal>
+          <SectionTitle icon={SECTION_ICONS.workflow} text={c.workflow[lang]} />
+          <ol className="wf" aria-label={c.workflow[lang]}>
+            {workflow.map((step, i) => (
+              <li className="wf-step" key={step.n} style={{ '--i': i } as CSSProperties}>
+                <div className="wf-head">
+                  <span className="wf-n" aria-hidden="true">{step.n}</span>
+                  <span className="wf-icon"><Icon name={step.icon} size={17} /></span>
+                  <h3>{step.title[lang]}</h3>
+                </div>
+                <p className="wf-what">{step.what[lang]}</p>
+                <dl className="wf-meta">
+                  <dt>{c.workflowHead.readLabel[lang]}</dt>
+                  <dd className="wf-files">
+                    {step.read.map((file) => (
+                      <code className="wf-file" key={file}>{file}</code>
+                    ))}
+                  </dd>
+                  {step.cmd ? (
+                    <>
+                      <dt>{c.workflowHead.runLabel[lang]}</dt>
+                      <dd className="wf-run">
+                        <code data-copy>{step.cmd}</code>
+                        <CopyButton code={step.cmd} lang={lang} label={c.copy[lang]} />
+                      </dd>
+                    </>
+                  ) : null}
+                  <dt>{c.workflowHead.produceLabel[lang]}</dt>
+                  <dd>{step.produce[lang]}</dd>
+                </dl>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* 指令面板：7 条能整段粘贴的指令，每条标明位置、前置条件与预期结果。 */}
         <section className="block" data-reveal>
           <SectionTitle icon={SECTION_ICONS.recipes} text={c.recipes[lang]} />
           <p className="recipes-lead">{c.recipesLead[lang]}</p>
@@ -420,6 +458,7 @@ export default function App() {
           </div>
         </section>
 
+        {/* 定位分区：先说清 Agent 在 MiniTool 上最容易翻车的四件事，再说谁能用。 */}
         <section className="block" data-reveal>
           <SectionTitle icon={SECTION_ICONS.pains} text={c.pains[lang]} />
           <div className="pains">

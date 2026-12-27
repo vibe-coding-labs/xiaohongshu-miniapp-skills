@@ -461,6 +461,111 @@ export const recipes: Recipe[] = [
   }
 ]
 
+/**
+ * Agent 工作流：Agent 实际怎么用这个脚手架——分诊、读哪几份文件、跑哪个脚本、产出什么。
+ * read 里的路径都来自 SKILL.md「按任务加载」表；cmd 都是可直接执行的脚本命令。
+ */
+export interface WorkflowStep {
+  n: string
+  icon: string
+  title: { en: string; zh: string }
+  what: { en: string; zh: string }
+  read: string[]
+  cmd?: string
+  produce: { en: string; zh: string }
+}
+
+export const workflow: WorkflowStep[] = [
+  {
+    n: '01',
+    icon: 'compass',
+    title: { en: 'Triage the task', zh: '分诊任务' },
+    what: {
+      en: 'Decide which of the five task types this is (greenfield, rewrite, platform API, package, debug) — the answer picks which files get loaded next.',
+      zh: '先判断属于哪类任务（从零开发、改写、接平台 API、打包、排查报错），由它决定后面加载哪几份文件。'
+    },
+    read: ['references/docs-index.md'],
+    produce: {
+      en: 'A one-line task type plus the file list it implies, stated before any code.',
+      zh: '一句话的任务类型，以及它对应的文件清单——在写任何代码之前先说清。'
+    }
+  },
+  {
+    n: '02',
+    icon: 'bookOpen',
+    title: { en: 'Load the baseline, not the whole site', zh: '读速查，而不是整站' },
+    what: {
+      en: 'Read platform-basics.md first; it already holds the Chrome 61 baseline, the banned list, the version-gate table and the size gates. Only go deeper into docs/official/ when a specific API is involved.',
+      zh: '先读 platform-basics.md：Chrome 61 基线、禁用清单、版本门槛表、包体门禁都在里面。只有具体用到某个 API 时才深入 docs/official/ 对应篇。'
+    },
+    read: ['references/platform-basics.md', 'references/api-cookbook.md'],
+    produce: {
+      en: 'The concrete constraints for this task: the version gates and the failure semantics it must handle.',
+      zh: '这次任务的具体约束：要核对哪些版本门槛、要处理哪些失败语义。'
+    }
+  },
+  {
+    n: '03',
+    icon: 'plus',
+    title: { en: 'Scaffold instead of hand-rolling', zh: '生成脚手架而不是从零写' },
+    what: {
+      en: 'Pick a template offline (nine scaffolds) and generate it; the template already satisfies the sandbox rules, so the agent edits rather than invents.',
+      zh: '从 9 套脚手架里挑一套生成项目；模板本身已满足沙箱约束，Agent 是在改而不是在凭空造。'
+    },
+    read: ['references/workflow-from-scratch.md'],
+    cmd: 'node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster',
+    produce: {
+      en: 'A project directory that lints clean on creation.',
+      zh: '一个生成即通过 lint 的项目目录。'
+    }
+  },
+  {
+    n: '04',
+    icon: 'server',
+    title: { en: 'Preview against the platform mock', zh: '用平台 Mock 预览' },
+    what: {
+      en: 'Run the preview server so window.xhs calls, version gates and failure paths can be exercised without the App.',
+      zh: '起预览服务器，在没有 App 的情况下也能试 window.xhs 调用、版本门槛与失败路径。'
+    },
+    read: ['references/api-cookbook.md'],
+    cmd: 'node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster',
+    produce: {
+      en: 'A page on 127.0.0.1:8787 with a call log showing which APIs were hit.',
+      zh: '127.0.0.1:8787 上的页面，附带调用日志，能看到哪些 API 被调用过。'
+    }
+  },
+  {
+    n: '05',
+    icon: 'clipboardCheck',
+    title: { en: 'Lint and pack before claiming done', zh: '先检查打包再声称完成' },
+    what: {
+      en: 'Lint every constraint (file:line for each violation), then pack the ZIP and let the volume gates run. Neither step needs a browser or the App.',
+      zh: '逐条查静态约束（每处违规报文件:行号），再打包 ZIP 并跑体积门禁。两步都不需要浏览器或 App。'
+    },
+    read: ['references/constraints.md', 'references/zip-acceptance.md'],
+    cmd: 'node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir ./my-poster && node skills/xiaohongshu-minitool/scripts/pack.mjs --dir ./my-poster --out ./my-poster.zip',
+    produce: {
+      en: 'A clean lint report and a ZIP that passes the 10 MiB / 2000-entry / single-index.html gates.',
+      zh: '一份无报错的 lint 结果，以及通过 10 MiB / 2000 条目 / 根目录唯一 index.html 门禁的 ZIP。'
+    }
+  },
+  {
+    n: '06',
+    icon: 'archive',
+    title: { en: 'Re-check the artifact and write the handoff', zh: '复查产物并写交付说明' },
+    what: {
+      en: 'Re-check the built ZIP itself (structure, size, integrity), then state what was verified on which device and what was not verified.',
+      zh: '对已打好的 ZIP 本身复查（结构、体积、完整性），并写明哪些项在什么设备上验证过、哪些没验证。'
+    },
+    read: ['references/zip-acceptance.md'],
+    cmd: 'node skills/xiaohongshu-minitool/scripts/pack.mjs --check-only ./my-poster.zip',
+    produce: {
+      en: 'A pass/fail on the artifact plus the delivery note template filled in.',
+      zh: '产物本身的通过/不通过结论，以及填好的交付说明模板。'
+    }
+  }
+]
+
 /** 底部信息条：版本 / 基线 / 许可。 */
 export const facts = [
   { icon: 'tag', k: { en: 'Skill version', zh: 'Skill 版本' }, v: 'v0.3.0' },
@@ -470,6 +575,12 @@ export const facts = [
 ] as const
 
 export const captions = {
+  workflow: { en: 'How an agent actually uses this', zh: 'Agent 实际怎么用它' },
+  workflowHead: {
+    readLabel: { en: 'Reads', zh: '读' },
+    runLabel: { en: 'Runs', zh: '跑' },
+    produceLabel: { en: 'Produces', zh: '产出' }
+  },
   recipes: { en: 'Commands to copy, paste, run', zh: '复制即用的指令' },
   recipesLead: {
     en: 'Seven instructions that work standalone. Each says where to paste it and what you should see; nothing depends on another block on this page.',

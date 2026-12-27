@@ -565,7 +565,7 @@ if (need('copy')) {
 /* ---------------------------------------------------------------- 色彩/双语 */
 
 if (visual) {
-  const { captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero, recipes } = visual.content
+  const { captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero, recipes, workflow } = visual.content
   group('content · 新区块与双语')
 
   eq(matrix.length, 9, '选型矩阵 9 行（与 9 套脚手架一一对应）')
@@ -699,6 +699,53 @@ if (visual) {
     check(captions[key] && captions[key].en && captions[key].zh, `captions.${key} 双语齐全`)
   }
   check(captions.recipes.en !== captions.recipes.zh, '指令面板标题中英不同')
+
+  /* ---- Agent 工作流：与 SKILL.md「按任务加载」表一致，逐步写明读什么/跑什么/产出什么 ---- */
+  group('content · Agent 工作流')
+
+  const skillMd = readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'SKILL.md'), 'utf8')
+  // 从 SKILL.md 的「按任务加载」表里取出所有反引号里的 references/ 与 docs/official/ 文件名，
+  // 页面上引用的每一份都必须在这张表或 references 目录里真实存在。
+  const skillRefs = Array.from(skillMd.matchAll(/`((?:references|docs\/official)\/[^`]+)`/g)).map((m) => m[1])
+  check(skillRefs.length >= 10, 'SKILL.md 按任务加载表列出了足够多的资料', `实际 ${skillRefs.length} 处`)
+  const refDirFiles = readdirSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'references'))
+  const docsDirFiles = readdirSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'docs', 'official'))
+
+  check(workflow.length >= 5, 'Agent 工作流至少 5 步', `实际 ${workflow.length} 步`)
+  eq(workflow.length, 6, 'Agent 工作流当前 6 步（分诊→读速查→生成→预览→检查打包→交付验证）')
+  eq(new Set(workflow.map((w) => w.n)).size, workflow.length, '工作流步骤号唯一')
+  for (const step of workflow) {
+    const label = step.n
+    check(step.title.zh && step.title.en, `工作流 ${label} 有中英标题`)
+    check(step.what.zh && step.what.en, `工作流 ${label} 写明这一步做什么`)
+    check(step.read.length > 0, `工作流 ${label} 写明要读哪份文件`)
+    check(step.produce.zh && step.produce.en, `工作流 ${label} 写明产出什么`)
+    check(visual.icons.ICONS[step.icon] !== undefined, `工作流 ${label} 的图标 ${step.icon} 已定义`)
+    // 读的文件必须真实存在（references/*.md 或 docs/official/*.md）。
+    for (const file of step.read) {
+      const isRef = file.startsWith('references/') && refDirFiles.includes(file.slice('references/'.length))
+      const isDoc = file.startsWith('docs/official/') && docsDirFiles.includes(file.slice('docs/official/'.length))
+      check(isRef || isDoc, `工作流 ${label} 引用的 ${file} 在 skill 里存在`)
+      check(skillRefs.includes(file), `工作流 ${label} 引用的 ${file} 与 SKILL.md 按任务加载表一致`)
+    }
+    // 跑的命令（若有）必须指向真实脚本，且不得依赖页面上下文。
+    if (step.cmd) {
+      const m = step.cmd.match(/scripts\/([a-z0-9-]+\.mjs)/)
+      check(m && realScripts.includes(m[1]), `工作流 ${label} 的命令 ${step.cmd} 指向真实脚本`)
+    }
+  }
+  // 至少 3 步要真的跑脚本，否则「Agent 照样得靠猜」。
+  check(workflow.filter((w) => w.cmd).length >= 3, '工作流里至少 3 步给出可直接执行的脚本命令')
+  // 读取的资料覆盖面：速查、API、打包验收、改写流程都要被某一步用上。
+  const readAll = workflow.flatMap((w) => w.read)
+  for (const key of ['references/platform-basics.md', 'references/zip-acceptance.md']) {
+    check(readAll.includes(key), `工作流用到 ${key}`)
+  }
+  check(captions.workflow && captions.workflow.en !== captions.workflow.zh, '工作流分区标题双语且不同')
+  for (const key of ['readLabel', 'runLabel', 'produceLabel']) {
+    check(captions.workflowHead && captions.workflowHead[key].en && captions.workflowHead[key].zh,
+      `captions.workflowHead.${key} 双语齐全`)
+  }
 }
 
 /* ---------------------------------------------------------------- 动效 */

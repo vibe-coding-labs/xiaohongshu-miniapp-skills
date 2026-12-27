@@ -198,13 +198,15 @@ are inline SVG, zero third-party libraries, zero external requests (only the Git
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # from the repository root:
-node website/scripts/check-site.mjs      # 355 assertions, offline: language default, star cache,
+node website/scripts/check-site.mjs      # 417 assertions, offline: language default, star cache,
                                          # icons/thumbnails, positioning copy, copy-paste recipes (scripts must
-                                         # exist on disk), motion gating, copy branches, dist output, CI/README sync
+                                         # exist on disk), agent workflow steps vs SKILL.md loading table,
+                                         # motion gating, copy branches, dist output, CI/README sync
 node website/scripts/browser-check.mjs --require   # headless Chrome: 6 language cases, 4 star cases,
                                          # new sections, positioning sections, 7 copy-paste recipes with per-card copy
-                                         # feedback, entrance motion, 375px overflow, reduced motion,
-                                         # no-IntersectionObserver fallback, copy success + copy fallback
+                                         # feedback, 6-step agent workflow, entrance motion, 375px overflow,
+                                         # reduced motion, no-IntersectionObserver fallback,
+                                         # copy success + copy fallback
 ```
 
 Both commands run in CI (`Website self-check` / `Website browser acceptance`) and in the goal validate step.

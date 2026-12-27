@@ -342,6 +342,7 @@ export const SECTION_ICONS = {
   pains: 'compass',
   audience: 'eye',
   recipes: 'terminal',
+  workflow: 'sync',
   features: 'sparkle',
   scaffolds: 'layers',
   matrix: 'compass',

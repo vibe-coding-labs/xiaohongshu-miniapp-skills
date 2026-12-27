@@ -464,6 +464,13 @@ async function main() {
         recipeFirstTitle: (document.querySelector('.recipe h3') || {}).textContent || '',
         recipeFirstCode: (document.querySelector('.recipe code[data-copy]') || {}).textContent || '',
         recipeLead: (document.querySelector('.recipes-lead') || {}).textContent || '',
+        wfSteps: document.querySelectorAll('.wf .wf-step').length,
+        wfFiles: document.querySelectorAll('.wf .wf-file').length,
+        wfRunCodes: document.querySelectorAll('.wf .wf-run code[data-copy]').length,
+        wfCopyBtns: document.querySelectorAll('.wf .wf-run .copy-btn').length,
+        wfFirstTitle: (document.querySelector('.wf-step h3') || {}).textContent || '',
+        wfFirstRead: (document.querySelector('.wf-step .wf-file') || {}).textContent || '',
+        wfLabels: Array.from(document.querySelectorAll('.wf-meta dt')).map((el) => el.textContent.trim()),
         statValues: Array.from(document.querySelectorAll('.stat-value')).map((el) => el.textContent.trim()),
         overflow: root.scrollWidth - window.innerWidth,
         bodyVisible: Boolean(document.querySelector('main#top')) && document.body.innerText.length > 400,
@@ -503,9 +510,23 @@ async function main() {
 
     const visualCase = async (name, opts, assert) => {
       const pageSid = await openPage(opts)
-      // 滚动到中部，让指标卡/画廊进入视口，触发入场与数字滚动。
-      await evaluate(send, pageSid, `(() => { window.scrollTo(0, document.body.scrollHeight * 0.45); })()`)
-      await new Promise((r) => setTimeout(r, 1400))
+      // 分段滚过整页，让所有 data-reveal 都进过视口（页面已加长到 40+ 个区块，
+      // 只滚一次中部会有一半没被观察到）。每段停留一会儿，给 IntersectionObserver
+      // 回调留出触发时间——滚太快会出现「明明经过了却没加 .in」的偶发假失败。
+      await evaluate(send, pageSid, `(() => {
+        const h = document.body.scrollHeight - window.innerHeight
+        return new Promise((done) => {
+          let y = 0
+          const step = () => {
+            window.scrollTo(0, y)
+            y = Math.min(h, y + window.innerHeight * 0.6)
+            if (y >= h) return setTimeout(done, 400)
+            setTimeout(step, 220)
+          }
+          step()
+        })
+      })()`)
+      await new Promise((r) => setTimeout(r, 1200))
       await evaluate(send, pageSid, `(() => { window.scrollTo(0, 0); })()`)
       await new Promise((r) => setTimeout(r, 300))
       const view = await evaluate(send, pageSid, visualProbe)
@@ -533,9 +554,9 @@ async function main() {
       if (view.matrixIcons !== 9) fail(`选型矩阵图标 ${view.matrixIcons} 个，期望每个场景一份`)
       if (view.flowSteps !== 4) fail(`流程步骤 ${view.flowSteps} 步，期望 4`)
       if (view.cmdCards !== 3) fail(`命令速查卡 ${view.cmdCards} 张，期望 3`)
-      if (view.copyButtons !== 10) fail(`复制按钮 ${view.copyButtons} 个，期望 10（3 张命令卡 + 7 条指令）`)
-      // 流程 4 条 + 命令 3 条 + 指令 7 条都能作为复制目标。
-      if (view.copyCodes !== 14) fail(`可复制命令 ${view.copyCodes} 条，期望 14（4 步流程 + 3 张命令卡 + 7 条指令）`)
+      if (view.copyButtons !== 14) fail(`复制按钮 ${view.copyButtons} 个，期望 14（3 张命令卡 + 7 条指令 + 4 步工作流）`)
+      // 流程 4 + 命令卡 3 + 指令 7 + 工作流 4 都能作为复制目标。
+      if (view.copyCodes !== 18) fail(`可复制命令 ${view.copyCodes} 条，期望 18（4 流程 + 3 命令卡 + 7 指令 + 4 工作流）`)
       if (view.sectionIcons < 8) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 8（新区块各带一个）`)
       if (!view.bodyVisible) fail('页面正文没有渲染出来')
     })
@@ -586,8 +607,27 @@ async function main() {
       if (view.recipeNeeds.length !== 14) fail(`元信息标签 ${view.recipeNeeds.length} 个，期望 14（每条 2 个）`)
       if (!/npx skills add/.test(view.recipeFirstCode)) fail(`首条指令不是安装命令="${view.recipeFirstCode.slice(0, 40)}"`)
       if (view.recipeLead.trim().length < 40) fail(`面板缺少引导说明="${view.recipeLead}"`)
-      if (view.copyCodes !== 14) fail(`可复制块 ${view.copyCodes} 条，期望 14（4 流程 + 3 命令卡 + 7 指令）`)
+      if (view.copyCodes !== 18) fail(`可复制块 ${view.copyCodes} 条，期望 18（4 流程 + 3 命令卡 + 7 指令 + 4 工作流）`)
       if (view.overflow > 0) fail(`桌面宽度下横向溢出 ${view.overflow}px`)
+    })
+
+    await visualCase('Agent 工作流渲染：6 步、每步标注读的文件与产出、4 步带可复制命令', { lang: 'en-US', query: '?lang=en' }, (view, fail) => {
+      if (view.wfSteps !== 6) fail(`工作流 ${view.wfSteps} 步，期望 6`)
+      if (view.wfFiles < 8) fail(`引用文件数 ${view.wfFiles}，期望 ≥ 8`)
+      if (view.wfRunCodes !== 4) fail(`可复制命令 ${view.wfRunCodes} 条，期望 4`)
+      if (view.wfCopyBtns !== 4) fail(`命令复制按钮 ${view.wfCopyBtns} 个，期望每步一个`)
+      if (view.wfLabels.length !== 16) fail(`元信息标签 ${view.wfLabels.length} 个，期望 16（6 步 × 读/产出 + 4 步加跑）`)
+      if (!/references\//.test(view.wfFirstRead)) fail(`首步读的文件不是 references/ 下的="${view.wfFirstRead}"`)
+      if (!/[A-Za-z]/.test(view.wfFirstTitle)) fail('首步标题缺失')
+      if (view.overflow > 0) fail(`桌面宽度下横向溢出 ${view.overflow}px`)
+    })
+
+    await visualCase('切换中文后工作流说明同步切换', { lang: 'zh-CN', query: '?lang=zh' }, (view, fail) => {
+      if (view.wfSteps !== 6) fail(`中文下工作流 ${view.wfSteps} 步，期望 6`)
+      if (!/读|跑|产出/.test(view.wfLabels.join('')) ) fail(`中文标签缺失：${view.wfLabels.join('|')}`)
+      if (!/[\u4e00-\u9fa5]/.test(view.wfFirstTitle)) fail(`中文下首步标题没有翻译="${view.wfFirstTitle}"`)
+      // 文件名不翻译。
+      if (!/references\//.test(view.wfFirstRead)) fail('中文下文件名被翻译了')
     })
 
     // 逐条点一遍复制按钮：每一条都必须给出可见反馈（成功或降级选中），不能点了没反应。
@@ -635,7 +675,9 @@ async function main() {
     await visualCase('入场动画生效：js-motion 挂载、滚过的元素带 .in、指标数字滚到终值', {}, (view, fail) => {
       if (!view.motion) fail('html 上没有 js-motion 类（动效门控未开启）')
       if (view.revealCount < 10) fail(`data-reveal 元素只有 ${view.revealCount} 个，期望 ≥ 10`)
-      if (view.inCount < 8) fail(`进入视口后只有 ${view.inCount}/${view.revealCount} 个元素加了 .in`)
+      if (view.inCount < Math.ceil(view.revealCount * 0.85)) {
+        fail(`进入视口后只有 ${view.inCount}/${view.revealCount} 个元素加了 .in`)
+      }
       if (view.heroOpacity !== 1) fail(`首屏入场元素 opacity=${view.heroOpacity}，期望 1`)
       if (view.statValues[0] !== '52') fail(`第一个指标显示 "${view.statValues[0]}"，期望滚到 52`)
       if (view.statValues[4] !== '30+') fail(`带后缀指标显示 "${view.statValues[4]}"，期望 30+`)
@@ -648,6 +690,7 @@ async function main() {
       if (view.gallery !== 10 || view.facts !== 4) fail('窄屏下新内容块缺失')
       if (view.matrixRows !== 9 || view.flowSteps !== 4 || view.cmdCards !== 3) fail('窄屏下新区块缺失')
       if (view.painRows !== 4 || view.audCards !== 2) fail('窄屏下定位区块缺失')
+      if (view.recipeCards !== 7 || view.wfSteps !== 6) fail('窄屏下工作流或指令面板缺失')
     })
 
     await visualCase('减少动效：不挂 js-motion、入场元素直接可见、内容完整', { reduced: true }, (view, fail) => {
