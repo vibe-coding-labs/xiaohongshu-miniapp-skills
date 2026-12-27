@@ -24,6 +24,8 @@ const DIST_HTML = join(ROOT, 'dist', 'index.html')
 const REPO_SLUG = 'vibe-coding-labs/xiaohongshu-miniapp-skills'
 
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice('--only='.length)
+/** 源样式只读一次：visual / motion / dist 三组断言共用，避免同一文件重复 readFileSync。 */
+const SOURCE_CSS = readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8')
 const wantBuild = !process.argv.includes('--no-build')
 const need = (group) => !only || only === group
 
@@ -378,7 +380,7 @@ const visual = need('visual')
   ? {
       icons: await import('../src/icons.js'),
       content: await import('../src/content.ts'),
-      css: readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8')
+      css: SOURCE_CSS
     }
   : null
 
@@ -617,7 +619,7 @@ if (need('motion')) {
     countAt,
     animateStat
   } = motion
-  const stylesCss = readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8')
+  const stylesCss = SOURCE_CSS
 
   // 假元素：只需要 classList，记录加了哪些类。
   function fakeEl() {
@@ -922,7 +924,7 @@ if (need('dist')) {
     const grids = ['flow', 'cmd-grid']
     for (const name of grids) {
       check(
-        new RegExp('\\.' + name + '\\s*\\{[^}]*minmax\\(0,\\s*1fr\\)').test(readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8')),
+        new RegExp('\\.' + name + '\\s*\\{[^}]*minmax\\(0,\\s*1fr\\)').test(SOURCE_CSS),
         `${name} 的网格列可收缩（minmax(0, 1fr)）`
       )
     }
