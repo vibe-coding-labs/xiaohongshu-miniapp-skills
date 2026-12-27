@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Website: https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/
+Website: https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/  (language follows the browser: 简体中文 for `zh` locales, English otherwise; header toggle, `?lang=zh|en`)
 
 Agent-facing knowledge base for building **Xiaohongshu MiniTool (RedNote MiniTool)**: an offline H5 app
 (HTML/CSS/JS) that runs inside a restricted sandbox WebView of the Xiaohongshu app.

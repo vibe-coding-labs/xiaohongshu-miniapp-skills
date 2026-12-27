@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-官网：https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/
+官网：https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/  （语言跟随浏览器：`zh` 环境默认简体中文，其余英文；右上角可切换、`?lang=zh|en` 可强制，并显示仓库实时 star 数）
 
 给 Agent 用的小红书小工具（MiniTool）开发知识库：**官方文档整站离线快照 + 压缩速查 + 开发/改写/API/打包流程 + 9 套开箱即用脚手架（零依赖 / Vite / Vue / React / WebGL / Three.js）+ 4 个可跑 demo + 6 个复制即用的小库（二维码 / 图表 / 补间 / 日期 / 文字排版 / 存储）+ 平台 API Mock、预览服务器与画廊 + 无头浏览器视觉自检 + 只依赖 Node 标准库的检查/回归脚本**。目标是让任何 Agent（Claude Code、Cursor、Codex…）在**没有网络、没有官方 CLI** 的情况下，也能写出符合容器约束、能过上传预检的小工具。
 
