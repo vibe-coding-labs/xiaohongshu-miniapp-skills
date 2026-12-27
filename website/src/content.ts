@@ -66,36 +66,110 @@ export const DOCS = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide/'
 
 export const hero = {
   en: {
-    kicker: 'Agent Skill · Xiaohongshu MiniTool',
-    title: 'Build MiniTool apps that survive the sandbox.',
+    kicker: 'Agent Skill · Xiaohongshu MiniTool starter kit',
+    title: 'The scaffolding that lets AI get MiniTool right.',
     sub:
-      'An offline, agent-ready knowledge base for Xiaohongshu MiniTool: full official doc snapshot, nine scaffolds (zero-build, Vue, React, WebGL, Three.js), four demos, six copy-in libraries, a preview server with a template gallery, a headless-browser visual check, and lint / pack / regression guardrails that run on plain Node.',
-    startLabel: 'Get started',
+      'Not a pile of templates. It is the development starter kit for Xiaohongshu MiniTool: the whole official doc site as an offline snapshot, nine sandbox-compliant scaffolds, and local checks that tell an agent exactly what a restricted WebView will refuse — so the first build is the one that ships.',
+    startLabel: 'Read the quick start',
     viewLabel: 'View on GitHub',
     terminal: [
-      'git clone https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills.git',
-      'cp -R xiaohongshu-miniapp-skills/skills/xiaohongshu-minitool .claude/skills/',
+      'npx skills add \'vibe-coding-labs/xiaohongshu-miniapp-skills#main\' --skill xiaohongshu-minitool --agent claude',
       'node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster',
       'node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster',
-      '# http://127.0.0.1:8787  ·  platform mock + call log',
+      'node skills/xiaohongshu-minitool/scripts/lint-h5.mjs ./my-poster && node skills/xiaohongshu-minitool/scripts/pack.mjs ./my-poster',
+      '# http://127.0.0.1:8787  ·  platform mock + call log'
     ]
   },
   zh: {
-    kicker: 'Agent Skill · 小红书小工具',
-    title: '做能在沙箱里跑住的小工具。',
+    kicker: 'Agent Skill · 小红书小工具开发脚手架',
+    title: '让 AI 一次就把小红书小工具写对。',
     sub:
-      '面向 Agent 的离线知识库：官方文档整站快照、9 套开箱即用脚手架（零依赖 / Vue / React / WebGL / Three.js）、4 个可跑 demo、6 个复制即用的库、带模板画廊的预览服务器、无头浏览器视觉自检，以及只依赖 Node 的静态检查、打包与全量回归。',
-    startLabel: '开始使用',
+      '不只是模板集合。这是小红书小工具（MiniTool）的开发脚手架：官方文档整站离线快照、9 套已满足沙箱约束的脚手架、一套本地校验脚本——告诉 Agent 受限 WebView 到底会拒绝什么，让第一次交付就是能上传的那一版。',
+    startLabel: '看快速开始',
     viewLabel: '在 GitHub 查看',
     terminal: [
-      'git clone https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills.git',
-      'cp -R xiaohongshu-miniapp-skills/skills/xiaohongshu-minitool .claude/skills/',
+      'npx skills add \'vibe-coding-labs/xiaohongshu-miniapp-skills#main\' --skill xiaohongshu-minitool --agent claude',
       'node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster',
       'node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster',
-      '# http://127.0.0.1:8787  ·  平台 Mock + 调用日志',
+      'node skills/xiaohongshu-minitool/scripts/lint-h5.mjs ./my-poster && node skills/xiaohongshu-minitool/scripts/pack.mjs ./my-poster',
+      '# http://127.0.0.1:8787  ·  平台 Mock + 调用日志'
     ]
   }
 }
+
+/** 「解决什么问题」：Agent 做 MiniTool 时最容易翻车的四件事，以及本仓库给出的对策。 */
+export interface Pain {
+  icon: string
+  problem: { en: string; zh: string }
+  answer: { en: string; zh: string }
+}
+
+export const pains: Pain[] = [
+  {
+    icon: 'wifiOff',
+    problem: {
+      en: 'It is a sandbox, not a browser: Chrome 61 / ES2017, no networking, no inline scripts, no eval or WASM.',
+      zh: '它是沙箱，不是普通浏览器：Chrome 61 / ES2017、禁联网、禁内联脚本、禁 eval 与 WASM。'
+    },
+    answer: {
+      en: 'lint-h5.mjs flags every modern-syntax or network call with file and line before you upload.',
+      zh: 'lint-h5.mjs 在上传前逐条给出违规文件与行号，现代语法与联网调用一个不漏。'
+    }
+  },
+  {
+    icon: 'scanLayers',
+    problem: {
+      en: 'window.xhs has version gates and failure objects, not exceptions you can catch.',
+      zh: 'window.xhs 有版本门槛和失败语义，不是随手 try/catch 就能兜住的异常。'
+    },
+    answer: {
+      en: 'references/api-cookbook.md plus a mock that follows official semantics: version gates, Promise and callback forms, pure failure results.',
+      zh: 'references/api-cookbook.md，加上按官方语义实现的 Mock：版本门槛、Promise 与回调双形态、纯对象失败结果。'
+    }
+  },
+  {
+    icon: 'archive',
+    problem: {
+      en: 'A ZIP that opens fine locally can still be rejected: one index.html at the root, relative paths only, 10 MiB / 2000 entries.',
+      zh: '本地能打开的 ZIP 也可能被拒：根目录唯一 index.html、只用相对路径、10 MiB / 2000 条目。'
+    },
+    answer: {
+      en: 'pack.mjs builds and checks the archive without system zip; regress.mjs runs all thirteen checks in one command.',
+      zh: 'pack.mjs 不依赖系统 zip 就完成打包与门禁；regress.mjs 一条命令跑完 13 项检查。'
+    }
+  },
+  {
+    icon: 'bookOpen',
+    problem: {
+      en: 'An agent has not read the official docs — it guesses, and the guess bakes in WeChat mini-program habits.',
+      zh: 'Agent 没读过官方文档，只能靠猜；一猜就带上微信小程序的习惯，写出来全是错的。'
+    },
+    answer: {
+      en: 'docs/official/ is the whole guide site offline, with a task-routing table in SKILL.md so the agent reads only what the task needs.',
+      zh: 'docs/official/ 是整站离线快照，SKILL.md 里按任务分诊，Agent 只读当前任务需要的那几篇。'
+    }
+  }
+]
+
+/** 两类使用者：Agent 直接读文件跑脚本，人类直接复用例会与页面。 */
+export const audience = [
+  {
+    icon: 'sparkle',
+    who: { en: 'For agents', zh: '给 Agent' },
+    body: {
+      en: 'Point the skill at your agent and it reads SKILL.md first, loads only the references the task needs, then runs new-project / lint / pack itself. Every command below is meant to be pasted into the agent, not just copied by hand.',
+      zh: '把 skill 装进 Agent，它会先读 SKILL.md，按任务只加载需要的 references，然后自己跑 new-project / lint / pack。下面每条指令都是让你整段粘进 Agent 对话框的，不只是给你手抄。'
+    }
+  },
+  {
+    icon: 'eye',
+    who: { en: 'For humans', zh: '给人' },
+    body: {
+      en: 'Browse the gallery, copy a scaffold, preview it with the platform mock on 127.0.0.1, and read the same lint output the upload page would give you. The matrix tells you which stack to pick before you write a line.',
+      zh: '看画廊挑一套脚手架，用 127.0.0.1 上的平台 Mock 预览，拿到的 lint 输出就是上传页会告诉你的那些问题。选型矩阵让你在写第一行代码之前就知道该用哪套栈。'
+    }
+  }
+] as const
 
 export const stats = [
   { value: '52', icon: 'doc', label: { en: 'official docs, offline', zh: '篇官方文档离线快照' } },
@@ -258,6 +332,12 @@ export const facts = [
 ] as const
 
 export const captions = {
+  pains: { en: 'Why this exists', zh: '为什么需要它' },
+  painsHead: {
+    problem: { en: 'What goes wrong without it', zh: '没有它会怎样' },
+    answer: { en: 'What this repo gives you', zh: '这里给什么' }
+  },
+  audience: { en: 'Who it is for', zh: '给谁用' },
   features: { en: 'What you get', zh: '核心能力' },
   scaffolds: { en: 'Scaffolds', zh: '脚手架' },
   rules: { en: 'Hard rules the linter enforces', zh: '静态检查强制的硬规则' },

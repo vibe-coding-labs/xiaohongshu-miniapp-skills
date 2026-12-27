@@ -445,6 +445,17 @@ async function main() {
         flowTitle: (document.querySelector('.flow-step .flow-title') || {}).textContent || '',
         cmdTitle: (document.querySelector('.cmd-card h3') || {}).textContent || '',
         copyLabel: (document.querySelector('.cmd-card .copy-text') || {}).textContent || '',
+        heroTitle: (document.querySelector('.hero h1') || {}).textContent || '',
+        heroKicker: (document.querySelector('.hero .kicker') || {}).textContent || '',
+        painRows: document.querySelectorAll('.pains .pain').length,
+        painIcons: document.querySelectorAll('.pains .pain .pain-problem svg').length,
+        painHead: Array.from(document.querySelectorAll('.pains-head > span')).map((el) => el.textContent.trim()),
+        painFirst: [
+          (document.querySelector('.pain .pain-problem span:last-child') || {}).textContent || '',
+          (document.querySelector('.pain .pain-answer span:last-child') || {}).textContent || ''
+        ],
+        audCards: document.querySelectorAll('.audience .aud-card').length,
+        audFirst: (document.querySelector('.aud-card h3') || {}).textContent || '',
         statValues: Array.from(document.querySelectorAll('.stat-value')).map((el) => el.textContent.trim()),
         overflow: root.scrollWidth - window.innerWidth,
         bodyVisible: Boolean(document.querySelector('main#top')) && document.body.innerText.length > 400,
@@ -532,6 +543,29 @@ async function main() {
       if (/^Install the skill$/.test(view.cmdTitle)) fail('命令卡标题仍显示英文原文')
     })
 
+    await visualCase('定位叙事区块渲染：痛点 4 条带图标、给谁用 2 张卡、hero 标题是定位而非旧口号', { lang: 'en-US', query: '?lang=en' }, (view, fail) => {
+      if (view.painRows !== 4) fail(`痛点 ${view.painRows} 条，期望 4`)
+      if (view.painIcons !== 4) fail(`痛点图标 ${view.painIcons} 个，期望每条一个`)
+      if (view.painHead.length !== 2) fail(`痛点表头 ${view.painHead.length} 列，期望问题/对策两列`)
+      if (!view.painFirst[0] || !view.painFirst[1]) fail('首个痛点缺少问题或对策文本')
+      if (view.audCards !== 2) fail(`给谁用 ${view.audCards} 张卡，期望 2`)
+      if (!/scaffolding|starter kit|MiniTool/i.test(view.heroTitle + view.heroKicker)) {
+        fail(`hero 标题没有定位表述="${view.heroKicker} / ${view.heroTitle}"`)
+      }
+      // 分区图标随页面增长（原 6 个 → 现在 11 个分区）。
+      if (view.sectionIcons < 10) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 10`)
+      if (view.overflow > 0) fail(`桌面宽度下横向溢出 ${view.overflow}px`)
+    })
+
+    await visualCase('切换中文后定位区块文案同步切换', { lang: 'zh-CN', query: '?lang=zh' }, (view, fail) => {
+      if (!/脚手架/.test(view.heroTitle + view.heroKicker)) fail(`中文 hero 没有「脚手架」="${view.heroKicker} / ${view.heroTitle}"`)
+      if (view.painRows !== 4 || view.audCards !== 2) fail('中文下定位区块数量不对')
+      if (!/[\u4e00-\u9fa5]/.test(view.painHead.join(''))) fail(`痛点表头没有中文="${view.painHead.join('|')}"`)
+      if (!/[\u4e00-\u9fa5]/.test(view.painFirst[0])) fail(`首个痛点问题没有中文="${view.painFirst[0]}"`)
+      if (!/[\u4e00-\u9fa5]/.test(view.painFirst[1])) fail(`首个痛点对策没有中文="${view.painFirst[1]}"`)
+      if (!/Agent/.test(view.audFirst) && !/[\u4e00-\u9fa5]/.test(view.audFirst)) fail(`首个使用者卡标题="${view.audFirst}"`)
+    })
+
     await visualCase('入场动画生效：js-motion 挂载、滚过的元素带 .in、指标数字滚到终值', {}, (view, fail) => {
       if (!view.motion) fail('html 上没有 js-motion 类（动效门控未开启）')
       if (view.revealCount < 10) fail(`data-reveal 元素只有 ${view.revealCount} 个，期望 ≥ 10`)
@@ -547,6 +581,7 @@ async function main() {
       if (!view.bodyVisible) fail('窄屏下正文没渲染')
       if (view.gallery !== 10 || view.facts !== 4) fail('窄屏下新内容块缺失')
       if (view.matrixRows !== 9 || view.flowSteps !== 4 || view.cmdCards !== 3) fail('窄屏下新区块缺失')
+      if (view.painRows !== 4 || view.audCards !== 2) fail('窄屏下定位区块缺失')
     })
 
     await visualCase('减少动效：不挂 js-motion、入场元素直接可见、内容完整', { reduced: true }, (view, fail) => {

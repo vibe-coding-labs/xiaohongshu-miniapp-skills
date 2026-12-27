@@ -339,6 +339,8 @@ export const THUMBS = {
 
 /** 分区 → 图标，供页面与自检共用，避免两处各写一份。 */
 export const SECTION_ICONS = {
+  pains: 'compass',
+  audience: 'eye',
   features: 'sparkle',
   scaffolds: 'layers',
   matrix: 'compass',

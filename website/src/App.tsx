@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
+  audience,
   captions,
   commands,
   DOCS,
@@ -8,6 +9,7 @@ import {
   flow,
   hero,
   matrix,
+  pains,
   REPO,
   rules,
   sandbox,
@@ -381,6 +383,43 @@ export default function App() {
               <span className="stat-label">{s.label[lang]}</span>
             </div>
           ))}
+        </section>
+
+        {/* 定位分区：先说清 Agent 在 MiniTool 上最容易翻车的四件事，再说谁能用。 */}
+        <section className="block" data-reveal>
+          <SectionTitle icon={SECTION_ICONS.pains} text={c.pains[lang]} />
+          <div className="pains">
+            <div className="pains-head" aria-hidden="true">
+              <span>{c.painsHead.problem[lang]}</span>
+              <span>{c.painsHead.answer[lang]}</span>
+            </div>
+            {pains.map((p, i) => (
+              <div className="pain" key={p.problem.en} style={{ '--i': i } as CSSProperties}>
+                <div className="pain-problem">
+                  <span className="pain-icon"><Icon name={p.icon} size={17} /></span>
+                  <span>{p.problem[lang]}</span>
+                </div>
+                <div className="pain-arrow" aria-hidden="true"><Icon name="cycle" size={14} /></div>
+                <div className="pain-answer">
+                  <span className="pain-check"><Icon name="check" size={15} /></span>
+                  <span>{p.answer[lang]}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="block" data-reveal>
+          <SectionTitle icon={SECTION_ICONS.audience} text={c.audience[lang]} />
+          <div className="audience">
+            {audience.map((a, i) => (
+              <article className="aud-card" key={a.who.en} data-reveal style={{ '--i': i } as CSSProperties}>
+                <span className="aud-icon"><Icon name={a.icon} size={20} /></span>
+                <h3>{a.who[lang]}</h3>
+                <p>{a.body[lang]}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="block" data-reveal>

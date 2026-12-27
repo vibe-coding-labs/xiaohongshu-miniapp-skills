@@ -4,7 +4,9 @@
 
 官网：https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/  （语言跟随浏览器：`zh` 环境默认简体中文，其余英文；右上角可切换、`?lang=zh|en` 可强制，并显示仓库实时 star 数）
 
-给 Agent 用的小红书小工具（MiniTool）开发知识库：**官方文档整站离线快照 + 压缩速查 + 开发/改写/API/打包流程 + 9 套开箱即用脚手架（零依赖 / Vite / Vue / React / WebGL / Three.js）+ 4 个可跑 demo + 6 个复制即用的小库（二维码 / 图表 / 补间 / 日期 / 文字排版 / 存储）+ 平台 API Mock、预览服务器与画廊 + 无头浏览器视觉自检 + 只依赖 Node 标准库的检查/回归脚本**。目标是让任何 Agent（Claude Code、Cursor、Codex…）在**没有网络、没有官方 CLI** 的情况下，也能写出符合容器约束、能过上传预检的小工具。
+**让 AI 一次就把小红书小工具（MiniTool）写对的开发脚手架。** 小工具是跑在小红书 App 受限沙箱 WebView 里的离线 H5（HTML/CSS/JS）：禁联网、禁内联脚本、Android 最低兼容 Chrome 61、ZIP 根目录必须只有一个 `index.html`。翻车都发生在这套约束上，所以这个仓库的作用是**在 Agent 动手之前就告诉它什么会被拒**：**官方文档整站离线快照 + 压缩速查 + 开发/改写/API/打包流程 + 9 套开箱即用脚手架（零依赖 / Vite / Vue / React / WebGL / Three.js）+ 4 个可跑 demo + 6 个复制即用的小库（二维码 / 图表 / 补间 / 日期 / 文字排版 / 存储）+ 平台 API Mock、预览服务器与画廊 + 无头浏览器视觉自检 + 只依赖 Node 标准库的检查/回归脚本**。
+
+它服务两类人：**Agent** 按 `SKILL.md` 的「按任务加载」表读对应文件、跑 `new-project.mjs`/`lint-h5.mjs`/`pack.mjs`；**人** 看画廊、在 `http://127.0.0.1:8787` 用平台 Mock 预览、照着命令原样复制。目标是在**没有网络、没有官方 CLI** 的情况下也能写出符合容器约束、能过上传预检的小工具。
 
 ## 这是什么
 
@@ -173,9 +175,9 @@ node scripts/linkcheck.mjs ../..
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # 回到仓库根目录执行：
-node website/scripts/check-site.mjs      # 233 项断言，纯离线：语言默认、star 缓存、图标与缩略图、
+node website/scripts/check-site.mjs      # 269 项断言，纯离线：语言默认、star 缓存、图标与缩略图、定位叙事文案、
                                          # 动效门控、一键复制各分支、打包产物、CI/README 同步
-node website/scripts/browser-check.mjs --require   # 无头 Chrome：6 条语言、4 条 star、新区块渲染、
+node website/scripts/browser-check.mjs --require   # 无头 Chrome：6 条语言、4 条 star、新区块渲染、定位区块渲染、
                                          # 入场动画、375px 无横向溢出、减少动效、无 IntersectionObserver 退化、
                                          # 复制成功与复制降级
 ```

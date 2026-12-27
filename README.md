@@ -4,13 +4,13 @@
 
 Website: https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/  (language follows the browser: 简体中文 for `zh` locales, English otherwise; header toggle, `?lang=zh|en`)
 
-Agent-facing knowledge base for building **Xiaohongshu MiniTool (RedNote MiniTool)**: an offline H5 app
-(HTML/CSS/JS) that runs inside a restricted sandbox WebView of the Xiaohongshu app.
-The repository ships an **offline snapshot of the entire official doc site**, condensed cheat sheets,
-workflows for greenfield / rewrite / API / packaging, **nine ready-to-run scaffolds** (zero-build, Vite, Vue, React,
+**The development scaffolding for Xiaohongshu MiniTool (RedNote MiniTool) that lets an AI get it right the first time.** A MiniTool is an offline H5 app (HTML/CSS/JS) that runs inside a restricted sandbox WebView of the Xiaohongshu app — no networking, no inline scripts, Chrome 61 baseline, and a ZIP whose root must hold exactly one `index.html`. That constraint set is where agents usually fail, so this repo is built to tell them what will be rejected before they write the code:
+an **offline snapshot of the entire official doc site** plus condensed cheat sheets, workflows for greenfield / rewrite / API / packaging, **nine ready-to-run scaffolds** (zero-build, Vite, Vue, React,
 WebGL, Three.js), **four runnable demos**, **six copy-in libraries** (QR, charts, tween, date, text layout, storage),
 a **platform API mock + preview server + gallery**, a **headless-browser visual check**, and **static check /
 packaging / regression scripts** that need nothing but Node.
+
+It serves two audiences: **agents** read `SKILL.md` (task-based loading table) and run the scripts; **humans** browse the gallery, preview at `http://127.0.0.1:8787`, and copy commands verbatim.
 
 ## What MiniTool is
 
@@ -198,11 +198,12 @@ are inline SVG, zero third-party libraries, zero external requests (only the Git
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # from the repository root:
-node website/scripts/check-site.mjs      # 233 assertions, offline: language default, star cache,
-                                         # icons/thumbnails, motion gating, copy branches, dist output, CI/README sync
+node website/scripts/check-site.mjs      # 269 assertions, offline: language default, star cache,
+                                         # icons/thumbnails, positioning copy, motion gating, copy branches,
+                                         # dist output, CI/README sync
 node website/scripts/browser-check.mjs --require   # headless Chrome: 6 language cases, 4 star cases,
-                                         # new sections, entrance motion, 375px overflow, reduced motion,
-                                         # no-IntersectionObserver fallback, copy success + copy fallback
+                                         # new sections, positioning sections, entrance motion, 375px overflow,
+                                         # reduced motion, no-IntersectionObserver fallback, copy success + copy fallback
 ```
 
 Both commands run in CI (`Website self-check` / `Website browser acceptance`) and in the goal validate step.

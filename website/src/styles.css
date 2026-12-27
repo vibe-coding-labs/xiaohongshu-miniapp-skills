@@ -577,6 +577,88 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .g-check { fill: none; stroke: var(--ok); stroke-width: 1.2; }
 .g-accent-soft-orbit { fill: none; stroke: var(--accent-soft); stroke-width: 0.9; opacity: 0.75; }
 
+/* ---------------- 为什么需要它 ----------------
+ * 左「没有它会怎样」→ 右「这里给什么」，成对读；窄屏改上下两段。
+ */
+.pains {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pains-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 18px;
+  font-size: 11.5px;
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pains-head span:last-child { color: var(--ok); }
+.pain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 14px 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 180ms ease;
+}
+.pain:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.pain-problem,
+.pain-answer { display: flex; gap: 10px; min-width: 0; font-size: 13.5px; line-height: 1.55; }
+.pain-problem { color: var(--muted); }
+.pain-answer { color: var(--text); }
+.pain-icon,
+.pain-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.pain-icon { color: var(--accent-soft); }
+.pain-check { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
+.pain-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+/* ---------------- 给谁用 ---------------- */
+.audience { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.aud-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.aud-card:hover { border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); transform: translateY(-2px); }
+.aud-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-soft);
+}
+.aud-card h3 { margin: 6px 0 0; font-size: 16px; }
+.aud-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
 /* ---------------- 选型矩阵 ----------------
  * 场景 → 技术栈 → 模板，三列对齐；窄屏改上下堆叠，避免短列被挤成竖排。
  */
@@ -926,6 +1008,10 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .gallery { grid-template-columns: 1fr 1fr; }
   .block-split { grid-template-columns: 1fr; gap: 40px; }
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .audience { grid-template-columns: minmax(0, 1fr); }
+  .pains-head { display: none; }
+  .pain { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pain-arrow { justify-self: start; padding-left: 8px; transform: rotate(90deg); }
   /* 两列时箭头只在同一行内相邻的两步之间出现，否则会指到空处。 */
   .flow-step + .flow-step::before { content: none; }
   .flow-step:nth-child(2n)::before {
@@ -953,6 +1039,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .rule-list li { font-size: 14px; }
   .fact { flex: 1 1 100%; }
   /* 窄屏矩阵与流程改成上下堆叠，避免三列被挤成一字一行。 */
+  .audience { grid-template-columns: minmax(0, 1fr); }
   .matrix-head { display: none; }
   .matrix-row { grid-template-columns: 1fr; gap: 4px; padding: 12px 14px; }
   .matrix-tpl { justify-self: start; }

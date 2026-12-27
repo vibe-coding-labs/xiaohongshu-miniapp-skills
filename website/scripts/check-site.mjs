@@ -565,7 +565,7 @@ if (need('copy')) {
 /* ---------------------------------------------------------------- 色彩/双语 */
 
 if (visual) {
-  const { captions, matrix, flow, commands, scaffolds, facts } = visual.content
+  const { captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero } = visual.content
   group('content · 新区块与双语')
 
   eq(matrix.length, 9, '选型矩阵 9 行（与 9 套脚手架一一对应）')
@@ -590,6 +590,8 @@ if (visual) {
   for (const key of ['features', 'scaffolds', 'rules', 'scripts', 'matrix', 'flow', 'commands']) {
     pairs.push([`captions.${key}`, captions[key]])
   }
+  for (const key of ['pains', 'audience']) pairs.push([`captions.${key}`, captions[key]])
+  for (const key of ['problem', 'answer']) pairs.push([`painsHead.${key}`, captions.painsHead[key]])
   for (const key of ['goal', 'pick', 'template']) pairs.push([`matrixHead.${key}`, captions.matrixHead[key]])
   pairs.push(['copy', captions.copy])
   const tech = matrix.map((m) => ['matrix.pick', m.pick])
@@ -604,6 +606,42 @@ if (visual) {
 
   // 命令 / 步骤文本本身不翻译，但标题必须双语；模板名保持代码原样。
   eq(matrix.every((m) => /^[a-z0-9-]+$/.test(m.template)), true, '模板列是代码标识符，不翻译')
+
+  group('content · 定位叙事')
+
+  // 定位必须写在页面上，而不是只存在于 README：hero 要直说「开发脚手架 + 给 AI 的知识库」。
+  for (const lang of ['en', 'zh']) {
+    const text = [hero[lang].kicker, hero[lang].title, hero[lang].sub].join(' ')
+    if (lang === 'zh') {
+      check(/脚手架/.test(text), 'zh hero 明确提到「脚手架」')
+      check(/AI|Agent/.test(text), 'zh hero 明确面向 AI/Agent')
+      check(/小红书小工具|MiniTool/.test(text), 'zh hero 点明是小红书小工具')
+      check(!/^做能在沙箱里跑住的小工具。$/.test(hero.zh.title), 'zh hero 标题已换成定位叙事（不再是旧口号）')
+    } else {
+      check(/scaffold/i.test(text), 'en hero 明确提到 scaffolding')
+      check(/agent|AI/i.test(text), 'en hero 明确面向 agents')
+      check(/MiniTool/.test(text), 'en hero 点明是 MiniTool')
+    }
+  }
+
+  // 痛点分区：至少 3 条具体痛点，每条都有「问题 → 对策」，且覆盖禁网/API 语义/ZIP 门禁。
+  check(pains.length >= 3, '「为什么需要它」至少 3 条痛点', `实际 ${pains.length} 条`)
+  check(pains.every((p) => p.problem.zh && p.answer.zh && p.problem.en && p.answer.en),
+    '每条痛点的问题与对策都双语齐全')
+  const painText = pains.map((p) => p.problem.en + p.problem.zh).join(' ')
+  check(/networking|联网/i.test(painText) || /inline|内联/i.test(painText), '痛点覆盖禁联网/禁内联脚本')
+  check(/window\.xhs/i.test(painText), '痛点覆盖 window.xhs API 语义')
+  check(/ZIP|index\.html/i.test(painText), '痛点覆盖 ZIP 结构与门禁')
+  check(pains.every((p) => visual.icons.ICONS[p.icon]), '每条痛点都有已定义的图标')
+
+  // 两类使用者必须都写在页面上：Agent 读文件跑脚本，人类点按钮复用。
+  check(audience.length === 2, '「给谁用」正好两类使用者')
+  const audText = audience.map((a) => a.who.zh + a.body.zh + a.who.en + a.body.en).join(' ')
+  check(/Agent/i.test(audText) && /SKILL\.md/i.test(audText), '写明 Agent 读 SKILL.md 并按任务加载')
+  check(/new-project|lint|pack/i.test(audText), '写明 Agent 会跑生成/检查/打包脚本')
+  check(/画廊|gallery|127\.0\.0\.1/i.test(audText), '写明人类可看画廊与本地预览')
+  check(audience.every((a) => a.who.en !== a.who.zh && a.body.en !== a.body.zh),
+    '两类使用者文案中英确实不同（不是英文照搬）')
 }
 
 /* ---------------------------------------------------------------- 动效 */
@@ -964,14 +1002,28 @@ if (need('docs')) {
   }
 
   // 描述准确性：README/CI 的口径要与实现一致（断言数量、浏览器用例数与视觉特性）。
-  check(/233|≥ 110|≥110/.test(readme) || /233|≥ 110|≥110/.test(readmeZh),
-    'README 标注的官网断言数量与当前一致或有下限说明')
+  // README 里标注的断言数量不能倒退（允许写"≥ N"的下限形式）。
+  const readmeCount = (text) => {
+    const m = text.match(/check-site\.mjs\s+#\s*([0-9]+) 项?断言|check-site\.mjs\s+#\s*([0-9]+) assertions/)
+    return m ? Number(m[1] || m[2]) : NaN
+  }
+  for (const [name, text] of [['README.md', readme], ['README.zh-CN.md', readmeZh]]) {
+    check(Number.isFinite(readmeCount(text)) && readmeCount(text) >= 200,
+      `${name} 标注的官网断言数量不低于 200`, `读到 ${readmeCount(text)}`)
+  }
   check(/新内容块|new section|选型矩阵|matrix|画廊|gallery/i.test(readme + readmeZh),
     'README 提到新视觉区块（画廊/矩阵），不再只描述纯文字页面')
   check(/一键复制|copy-to-clipboard|copy button/i.test(readme + readmeZh),
     'README 提到命令速查的一键复制')
   check(/prefers-reduced-motion|reduce motion|减少动效/i.test(readme + readmeZh),
     'README 说明动效尊重减少动效设置')
+
+  // 定位口径必须与首页一致：README 也说清「开发脚手架 + 给 Agent 的知识库」，而不是泛泛的工具集。
+  check(/scaffolding for Xiaohongshu MiniTool/i.test(readme), 'README.md 首段写明是 MiniTool 的开发脚手架')
+  check(/开发脚手架/.test(readmeZh), 'README.zh-CN.md 首段写明是开发脚手架')
+  check(/agents\*\* read `SKILL\.md`|Agent\*\* 按 `SKILL\.md`/.test(readme + readmeZh),
+    'README 写明 Agent 按 SKILL.md 按任务加载')
+  check(/127\.0\.0\.1:8787/.test(readme + readmeZh), 'README 给人类的本地预览地址与页面一致')
 
   const pagesYml = readFileSync(join(ROOT, '..', '.github', 'workflows', 'pages.yml'), 'utf8')
   check(/website/.test(pagesYml) && /deploy-pages|upload-pages-artifact/.test(pagesYml),
