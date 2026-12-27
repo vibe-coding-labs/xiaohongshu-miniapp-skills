@@ -834,6 +834,85 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .cmd-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
 
+/* 指令面板：每条都能整段粘贴。代码块独立占满一行（Agent prompt 是多行/长句），
+ * 元信息用 dt/dd 两行贴在一起，窄屏下自然折行，不靠表格也不横向滚动。 */
+.recipes-lead {
+  margin: -6px 0 16px;
+  max-width: 78ch;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.recipe:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.recipe-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.recipe-head h3 { margin: 0; font-size: 14.5px; min-width: 0; }
+.recipe-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-soft);
+}
+.recipe-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.recipe-where.is-agent { color: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.recipe-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+.recipe-code code {
+  flex: 1 1 14em;
+  min-width: 0;
+  color: var(--ok);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.recipe-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.recipe-meta dt { color: var(--accent-soft); white-space: nowrap; }
+.recipe-meta dd { margin: 0; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+
 .copy-wrap { position: relative; display: inline-flex; flex: none; }
 .copy-btn {
   display: inline-flex;
@@ -1020,6 +1099,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
     top: 34px;
   }
   .cmd-grid { grid-template-columns: minmax(0, 1fr); }
+  .recipes { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {

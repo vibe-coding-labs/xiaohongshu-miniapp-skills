@@ -60,6 +60,26 @@ export interface Command {
   note: { en: string; zh: string }
 }
 
+/**
+ * 复制即用的指令条目。
+ *
+ * 与命令卡的区别：命令卡是「速查」，这里是「能整段粘贴执行」的成套指令——
+ * 每条都写清执行位置（终端 / Agent 对话框）与前置条件，命令本身不依赖页面上下文。
+ * code 按语言分开：终端命令中英相同，Agent prompt 则各自写成该语言自然表达。
+ */
+export interface Recipe {
+  id: string
+  icon: string
+  title: { en: string; zh: string }
+  /** terminal = 粘到 shell；agent = 粘到 Agent 的对话框。 */
+  where: 'terminal' | 'agent'
+  requires: { en: string; zh: string }
+  /** 复制后真正粘贴的内容：可直接执行，或可直接发给 Agent。 */
+  code: { en: string; zh: string }
+  /** 执行后应该看到什么，用来判断这步有没有成功。 */
+  result: { en: string; zh: string }
+}
+
 export const WEBSITE = 'https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/'
 export const REPO = 'https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills'
 export const DOCS = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide/'
@@ -323,6 +343,124 @@ export const commands: Command[] = [
   }
 ]
 
+/**
+ * Agent 一键复制指令面板：7 条覆盖「装上 → 读懂 → 生成 → 预览 → 检查打包 → 上传预检 → 场景化开发」。
+ * 全部命令都在仓库根目录执行（安装那条除外，它把 skill 复制进 .claude/skills/）。
+ */
+export const recipes: Recipe[] = [
+  {
+    id: 'install',
+    icon: 'download',
+    title: { en: 'Install the skill', zh: '安装 Skill' },
+    where: 'terminal',
+    requires: { en: 'Node 22+ · runs in your project root', zh: 'Node 22+ · 在项目根目录执行' },
+    code: {
+      en: "npx skills add 'vibe-coding-labs/xiaohongshu-miniapp-skills#main' --skill xiaohongshu-minitool --agent claude",
+      zh: "npx skills add 'vibe-coding-labs/xiaohongshu-miniapp-skills#main' --skill xiaohongshu-minitool --agent claude"
+    },
+    result: {
+      en: 'The skill lands in your agent skill directory; the next turn can read SKILL.md.',
+      zh: 'Skill 装进 Agent 的技能目录，下一轮对话就能读到 SKILL.md。'
+    }
+  },
+  {
+    id: 'brief',
+    icon: 'bookOpen',
+    title: { en: 'Make the agent read the knowledge base first', zh: '先让 Agent 读知识库' },
+    where: 'agent',
+    requires: { en: 'Skill installed · start a new agent turn', zh: '已装好 Skill · 开一轮新的对话' },
+    code: {
+      en:
+        'Use the xiaohongshu-minitool skill. Before writing any code, read SKILL.md, then load references/platform-basics.md and the references listed in the "按任务加载" table for my task. My task: build a canvas poster tool that saves to the photo album. Tell me which files you will read and which scaffolds fit before you start.',
+      zh:
+        '用 xiaohongshu-minitool 这个 skill。写任何代码之前先读 SKILL.md，再按它的「按任务加载」表，读 references/platform-basics.md 和这次任务对应的那几篇。我的任务：做一个 Canvas 海报工具，能保存到相册。先说清你打算读哪些文件、用哪套脚手架，再动手。'
+    },
+    result: {
+      en: 'The agent answers with a file list + scaffold choice, not code it invented.',
+      zh: 'Agent 先回一份「要读的文件 + 选的脚手架」清单，而不是凭空开写。'
+    }
+  },
+  {
+    id: 'scaffold',
+    icon: 'plus',
+    title: { en: 'Generate a compliant project', zh: '生成一个合规项目' },
+    where: 'terminal',
+    requires: { en: 'Repo root · Node 22+', zh: '仓库根目录 · Node 22+' },
+    code: {
+      en: 'node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster',
+      zh: 'node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster'
+    },
+    result: {
+      en: 'my-poster/ appears and is linted immediately; --list shows all nine templates.',
+      zh: '生成 my-poster/ 并当场 lint 一遍；加 --list 可看全部 9 套模板。'
+    }
+  },
+  {
+    id: 'preview',
+    icon: 'server',
+    title: { en: 'Preview against the platform mock', zh: '用平台 Mock 预览' },
+    where: 'terminal',
+    requires: { en: 'Project generated · port 8787 free', zh: '项目已生成 · 8787 端口空闲' },
+    code: {
+      en: 'node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster',
+      zh: 'node skills/xiaohongshu-minitool/scripts/dev-server.mjs --dir ./my-poster'
+    },
+    result: {
+      en: 'Serves on http://127.0.0.1:8787 with a window.xhs mock and a call log.',
+      zh: '起在 http://127.0.0.1:8787，带 window.xhs 平台 Mock 与调用日志。'
+    }
+  },
+  {
+    id: 'check',
+    icon: 'clipboardCheck',
+    title: { en: 'Lint every constraint before packing', zh: '打包前把约束全查一遍' },
+    where: 'terminal',
+    requires: { en: 'Project generated · one line, two steps', zh: '项目已生成 · 一行跑两步' },
+    code: {
+      en:
+        'node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir ./my-poster && node skills/xiaohongshu-minitool/scripts/pack.mjs --dir ./my-poster --out ./my-poster.zip',
+      zh:
+        'node skills/xiaohongshu-minitool/scripts/lint-h5.mjs --dir ./my-poster && node skills/xiaohongshu-minitool/scripts/pack.mjs --dir ./my-poster --out ./my-poster.zip'
+    },
+    result: {
+      en: 'Lint reports file:line for banned patterns; pack enforces the 10 MiB / 2000-entry ZIP gates.',
+      zh: 'lint 把禁用写法报到文件:行号；pack 校验 10 MiB / 2000 条目等 ZIP 门禁。'
+    }
+  },
+  {
+    id: 'upload',
+    icon: 'archive',
+    title: { en: 'Pre-flight the ZIP like the uploader does', zh: '按上传方口径预检 ZIP' },
+    where: 'terminal',
+    requires: { en: 'my-poster.zip built · network for the CLI (optional)', zh: '已打出 my-poster.zip · 用 CLI 时需要联网（可选）' },
+    code: {
+      en: 'node skills/xiaohongshu-minitool/scripts/pack.mjs --check-only ./my-poster.zip',
+      zh: 'node skills/xiaohongshu-minitool/scripts/pack.mjs --check-only ./my-poster.zip'
+    },
+    result: {
+      en: 'Structure/size/integrity re-checked offline. If the official CLI is installed: redminitool upload --file ./my-poster.zip --type pkg --dry-run --json.',
+      zh: '离线复查结构/体积/完整性。装了官方 CLI 可再跑 redminitool upload --file ./my-poster.zip --type pkg --dry-run --json。'
+    }
+  },
+  {
+    id: 'scenario',
+    icon: 'sparkle',
+    title: { en: 'Scenario prompt: rewrite an existing page', zh: '场景化 prompt：改写已有页面' },
+    where: 'agent',
+    requires: { en: 'Skill installed · paste your page path', zh: '已装好 Skill · 把页面路径换成你的' },
+    code: {
+      en:
+        'Use the xiaohongshu-minitool skill to turn ./old-page into a Xiaohongshu MiniTool. Read references/workflow-rewrite.md and references/platform-basics.md first, replace every blocked capability (fetch/WebSocket, inline scripts, eval, WASM) with a sandbox-safe equivalent, list the window.xhs version gates per API you touch, then lint and pack it and report the ZIP gate results.',
+      zh:
+        '用 xiaohongshu-minitool 这个 skill 把 ./old-page 改写成小红书小工具。先读 references/workflow-rewrite.md 和 references/platform-basics.md，把被禁的能力（fetch/WebSocket、内联脚本、eval、WASM）逐项换成沙箱内可用的写法，逐个列出用到的 window.xhs API 的版本门槛，最后跑 lint 和 pack，把 ZIP 门禁结果报给我。'
+    },
+    result: {
+      en: 'A rewrite plan + changed files + lint/pack output, not a partial diff without checks.',
+      zh: '拿到改写清单、改动后的文件与 lint/pack 输出，而不是没跑检查的半成品。'
+    }
+  }
+]
+
 /** 底部信息条：版本 / 基线 / 许可。 */
 export const facts = [
   { icon: 'tag', k: { en: 'Skill version', zh: 'Skill 版本' }, v: 'v0.3.0' },
@@ -332,6 +470,15 @@ export const facts = [
 ] as const
 
 export const captions = {
+  recipes: { en: 'Commands to copy, paste, run', zh: '复制即用的指令' },
+  recipesLead: {
+    en: 'Seven instructions that work standalone. Each says where to paste it and what you should see; nothing depends on another block on this page.',
+    zh: '七条各自独立可用的指令。每条都写着粘到哪里、执行后该看到什么，不依赖本页其他内容。'
+  },
+  whereTerminal: { en: 'Terminal', zh: '终端' },
+  whereAgent: { en: 'Agent prompt', zh: 'Agent 对话框' },
+  needsLabel: { en: 'Needs', zh: '前置条件' },
+  expectLabel: { en: 'You should see', zh: '预期结果' },
   pains: { en: 'Why this exists', zh: '为什么需要它' },
   painsHead: {
     problem: { en: 'What goes wrong without it', zh: '没有它会怎样' },

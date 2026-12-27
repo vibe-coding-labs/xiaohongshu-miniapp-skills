@@ -341,6 +341,7 @@ export const THUMBS = {
 export const SECTION_ICONS = {
   pains: 'compass',
   audience: 'eye',
+  recipes: 'terminal',
   features: 'sparkle',
   scaffolds: 'layers',
   matrix: 'compass',

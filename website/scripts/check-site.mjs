@@ -13,7 +13,7 @@
 //   node scripts/check-site.mjs --only=lang|stars|dist
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
@@ -565,7 +565,7 @@ if (need('copy')) {
 /* ---------------------------------------------------------------- 色彩/双语 */
 
 if (visual) {
-  const { captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero } = visual.content
+  const { captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero, recipes } = visual.content
   group('content · 新区块与双语')
 
   eq(matrix.length, 9, '选型矩阵 9 行（与 9 套脚手架一一对应）')
@@ -642,6 +642,63 @@ if (visual) {
   check(/画廊|gallery|127\.0\.0\.1/i.test(audText), '写明人类可看画廊与本地预览')
   check(audience.every((a) => a.who.en !== a.who.zh && a.body.en !== a.body.zh),
     '两类使用者文案中英确实不同（不是英文照搬）')
+
+  /* ---- 指令面板：能整段粘贴执行，且命令指向真实存在的脚本 ---- */
+  group('content · 一键复制指令')
+
+  const scriptsDir = join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'scripts')
+  const realScripts = readdirSync(scriptsDir).filter((f) => f.endsWith('.mjs'))
+  check(realScripts.length >= 8, 'skills/xiaohongshu-minitool/scripts 下脚本已枚举',
+    `实际 ${realScripts.length} 个 .mjs`)
+
+  check(recipes.length >= 6, '指令面板至少 6 条', `实际 ${recipes.length} 条`)
+  eq(recipes.length, 7, '指令面板当前 7 条（安装/读库/生成/预览/检查打包/上传预检/场景 prompt）')
+  eq(new Set(recipes.map((r) => r.id)).size, recipes.length, '每条指令 id 唯一（React key 不会撞）')
+  for (const r of recipes) {
+    const label = r.id
+    check(r.title.zh && r.title.en, `${label} 有中英标题`)
+    check(r.where === 'terminal' || r.where === 'agent', `${label} 标明执行位置是终端或 Agent 对话框`)
+    check(r.requires.zh && r.requires.en, `${label} 写明前置条件（中英）`)
+    check(r.result.zh && r.result.en, `${label} 写明预期结果（中英）`)
+    check(r.code.zh && r.code.en, `${label} 有可复制的指令原文（中英两份）`)
+    check(visual.icons.ICONS[r.icon] !== undefined, `${label} 的图标 ${r.icon} 已定义`)
+    // 「可整体粘贴直接执行」的基本要求：非空、不夹带网页专用占位符。
+    check(r.code.zh.split('\n').length >= 1 && r.code.zh.trim().length > 20, `${label} 指令长度足够直接粘贴`)
+    check(!/\{\{|\}\}|lorem|TODO|placeholder/i.test(r.code.zh + r.code.en), `${label} 指令里没有模板占位符`)
+  }
+
+  // 覆盖度：安装、读库、生成、预览、检查、打包、上传预检、场景 prompt 都要有。
+  const kinds = recipes.map((r) => r.id)
+  for (const need of ['install', 'brief', 'scaffold', 'preview', 'check', 'upload', 'scenario']) {
+    check(kinds.includes(need), `指令覆盖 ${need}`)
+  }
+  eq(recipes.filter((r) => r.where === 'agent').length, 2, '有 2 条发给 Agent 的对话框 prompt')
+  check(recipes.filter((r) => r.where === 'terminal').length >= 4, '终端指令至少 4 条')
+
+  // 命令里出现的每个脚本名都必须真实存在于 skill 的 scripts 目录。
+  const allCodes = recipes.map((r) => r.code.zh + '\n' + r.code.en).join('\n')
+  const referenced = Array.from(allCodes.matchAll(/scripts\/([a-z0-9-]+\.mjs)/g)).map((m) => m[1])
+  check(referenced.length >= 5, '指令至少引用 5 个不同的 skill 脚本', `实际 ${referenced.length} 处`)
+  const deduped = Array.from(new Set(referenced))
+  eq(deduped.filter((s) => !realScripts.includes(s)), [], '指令里提到的脚本都在 scripts/ 目录里存在')
+  for (const s of ['new-project.mjs', 'dev-server.mjs', 'lint-h5.mjs', 'pack.mjs']) {
+    check(deduped.includes(s), `指令覆盖 ${s}`)
+  }
+
+  // 安装指令必须与 README 的安装方式一致（避免页面上教一套、README 教另一套）。
+  const install = recipes.find((r) => r.id === 'install')
+  const readmeEn = readFileSync(join(ROOT, '..', 'README.md'), 'utf8')
+  const readmeZhText = readFileSync(join(ROOT, '..', 'README.zh-CN.md'), 'utf8')
+  check(install.code.en.includes("npx skills add 'vibe-coding-labs/xiaohongshu-miniapp-skills#main'"),
+    '安装指令用 README 同一条 npx skills add')
+  check(/npx skills add 'vibe-coding-labs\/xiaohongshu-miniapp-skills#main'/.test(readmeEn + readmeZhText),
+    'README 也给出同一条 npx skills add')
+
+  // 附件字段必须真的渲染（不是只写在数据里）：标题、位置、前置条件、预期结果。
+  for (const key of ['recipes', 'recipesLead', 'whereTerminal', 'whereAgent', 'needsLabel', 'expectLabel']) {
+    check(captions[key] && captions[key].en && captions[key].zh, `captions.${key} 双语齐全`)
+  }
+  check(captions.recipes.en !== captions.recipes.zh, '指令面板标题中英不同')
 }
 
 /* ---------------------------------------------------------------- 动效 */

@@ -169,17 +169,17 @@ node scripts/linkcheck.mjs ../..
 
 ### 官网自检
 
-官网是一页式总览：hero 沙箱示意图、模板画廊（每套脚手架一张手绘 SVG 缩略图）、场景 → 技术栈 → 模板的选型矩阵、四步流程图，以及带一键复制的命令速查卡。全部图形为内联 SVG，无第三方库、无外部请求（只有 star 数是实时调用 GitHub 接口）。
+官网是一页式总览：hero 沙箱示意图、模板画廊（每套脚手架一张手绘 SVG 缩略图）、场景 → 技术栈 → 模板的选型矩阵、四步流程图，以及带一键复制的命令速查卡和 7 条可整段粘贴的 Agent 指令。全部图形为内联 SVG，无第三方库、无外部请求（只有 star 数是实时调用 GitHub 接口）。
 
 ```sh
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # 回到仓库根目录执行：
-node website/scripts/check-site.mjs      # 269 项断言，纯离线：语言默认、star 缓存、图标与缩略图、定位叙事文案、
-                                         # 动效门控、一键复制各分支、打包产物、CI/README 同步
+node website/scripts/check-site.mjs      # 355 项断言，纯离线：语言默认、star 缓存、图标与缩略图、定位叙事文案、
+                                         # 复制即用指令（脚本必须真实存在）、动效门控、一键复制各分支、打包产物、CI/README 同步
 node website/scripts/browser-check.mjs --require   # 无头 Chrome：6 条语言、4 条 star、新区块渲染、定位区块渲染、
-                                         # 入场动画、375px 无横向溢出、减少动效、无 IntersectionObserver 退化、
-                                         # 复制成功与复制降级
+                                         # 7 条复制指令逐条点击都有反馈、入场动画、375px 无横向溢出、减少动效、
+                                         # 无 IntersectionObserver 退化、复制成功与复制降级
 ```
 
 两条命令同时跑在 CI（`Website self-check` / `Website browser acceptance`）与 goal 的 validate 里。入场动画只在 `html.js-motion` 下生效：脚本失败或开启「减少动效」时页面保持完整可见、完全静态。

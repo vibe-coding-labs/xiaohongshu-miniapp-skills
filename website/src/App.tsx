@@ -10,6 +10,7 @@ import {
   hero,
   matrix,
   pains,
+  recipes,
   REPO,
   rules,
   sandbox,
@@ -386,6 +387,39 @@ export default function App() {
         </section>
 
         {/* 定位分区：先说清 Agent 在 MiniTool 上最容易翻车的四件事，再说谁能用。 */}
+        <section className="block" data-reveal>
+          <SectionTitle icon={SECTION_ICONS.recipes} text={c.recipes[lang]} />
+          <p className="recipes-lead">{c.recipesLead[lang]}</p>
+          <div className="recipes">
+            {recipes.map((r, i) => {
+              const code = r.code[lang]
+              const where = r.where === 'terminal' ? c.whereTerminal[lang] : c.whereAgent[lang]
+              return (
+                <article className="recipe" key={r.id} style={{ '--i': i } as CSSProperties} data-where={r.where}>
+                  <header className="recipe-head">
+                    <span className="recipe-icon"><Icon name={r.icon} size={17} /></span>
+                    <h3>{r.title[lang]}</h3>
+                    <span className={'recipe-where is-' + r.where}>
+                      <Icon name={r.where === 'terminal' ? 'terminal' : 'sparkle'} size={12} />
+                      {where}
+                    </span>
+                  </header>
+                  <div className="recipe-code">
+                    <code data-copy>{code}</code>
+                    <CopyButton code={code} lang={lang} label={c.copy[lang]} />
+                  </div>
+                  <dl className="recipe-meta">
+                    <dt>{c.needsLabel[lang]}</dt>
+                    <dd>{r.requires[lang]}</dd>
+                    <dt>{c.expectLabel[lang]}</dt>
+                    <dd>{r.result[lang]}</dd>
+                  </dl>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+
         <section className="block" data-reveal>
           <SectionTitle icon={SECTION_ICONS.pains} text={c.pains[lang]} />
           <div className="pains">

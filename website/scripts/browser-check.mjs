@@ -456,6 +456,14 @@ async function main() {
         ],
         audCards: document.querySelectorAll('.audience .aud-card').length,
         audFirst: (document.querySelector('.aud-card h3') || {}).textContent || '',
+        recipeCards: document.querySelectorAll('.recipes .recipe').length,
+        recipeCopies: document.querySelectorAll('.recipes .recipe .copy-btn').length,
+        recipeCodes: document.querySelectorAll('.recipes .recipe code[data-copy]').length,
+        recipeWhere: Array.from(document.querySelectorAll('.recipe-where')).map((el) => el.textContent.trim()),
+        recipeNeeds: Array.from(document.querySelectorAll('.recipe-meta dt')).map((el) => el.textContent.trim()),
+        recipeFirstTitle: (document.querySelector('.recipe h3') || {}).textContent || '',
+        recipeFirstCode: (document.querySelector('.recipe code[data-copy]') || {}).textContent || '',
+        recipeLead: (document.querySelector('.recipes-lead') || {}).textContent || '',
         statValues: Array.from(document.querySelectorAll('.stat-value')).map((el) => el.textContent.trim()),
         overflow: root.scrollWidth - window.innerWidth,
         bodyVisible: Boolean(document.querySelector('main#top')) && document.body.innerText.length > 400,
@@ -525,9 +533,9 @@ async function main() {
       if (view.matrixIcons !== 9) fail(`选型矩阵图标 ${view.matrixIcons} 个，期望每个场景一份`)
       if (view.flowSteps !== 4) fail(`流程步骤 ${view.flowSteps} 步，期望 4`)
       if (view.cmdCards !== 3) fail(`命令速查卡 ${view.cmdCards} 张，期望 3`)
-      if (view.copyButtons !== 3) fail(`复制按钮 ${view.copyButtons} 个，期望每张命令卡一个`)
-      // 流程 4 条 + 命令 3 条都能作为复制目标。
-      if (view.copyCodes !== 7) fail(`可复制命令 ${view.copyCodes} 条，期望 7（4 步流程 + 3 张命令卡）`)
+      if (view.copyButtons !== 10) fail(`复制按钮 ${view.copyButtons} 个，期望 10（3 张命令卡 + 7 条指令）`)
+      // 流程 4 条 + 命令 3 条 + 指令 7 条都能作为复制目标。
+      if (view.copyCodes !== 14) fail(`可复制命令 ${view.copyCodes} 条，期望 14（4 步流程 + 3 张命令卡 + 7 条指令）`)
       if (view.sectionIcons < 8) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 8（新区块各带一个）`)
       if (!view.bodyVisible) fail('页面正文没有渲染出来')
     })
@@ -564,6 +572,64 @@ async function main() {
       if (!/[\u4e00-\u9fa5]/.test(view.painFirst[0])) fail(`首个痛点问题没有中文="${view.painFirst[0]}"`)
       if (!/[\u4e00-\u9fa5]/.test(view.painFirst[1])) fail(`首个痛点对策没有中文="${view.painFirst[1]}"`)
       if (!/Agent/.test(view.audFirst) && !/[\u4e00-\u9fa5]/.test(view.audFirst)) fail(`首个使用者卡标题="${view.audFirst}"`)
+    })
+
+    await visualCase('指令面板渲染：7 条指令、每条都有位置/前置条件/预期结果与复制按钮', { lang: 'en-US', query: '?lang=en' }, (view, fail) => {
+      if (view.recipeCards !== 7) fail(`指令 ${view.recipeCards} 条，期望 7`)
+      if (view.recipeCopies !== 7) fail(`复制按钮 ${view.recipeCopies} 个，期望每条一个`)
+      if (view.recipeCodes !== 7) fail(`可复制原文 ${view.recipeCodes} 条，期望每条一段`)
+      if (view.recipeWhere.length !== 7) fail(`执行位置标签 ${view.recipeWhere.length} 个，期望每条一个`)
+      if (!view.recipeWhere.includes('Terminal') || !view.recipeWhere.includes('Agent prompt')) {
+        fail(`位置标签缺少终端或 Agent：${view.recipeWhere.join('|')}`)
+      }
+      // Needs / You should see 各 7 个（两条 dt 一条指令）。
+      if (view.recipeNeeds.length !== 14) fail(`元信息标签 ${view.recipeNeeds.length} 个，期望 14（每条 2 个）`)
+      if (!/npx skills add/.test(view.recipeFirstCode)) fail(`首条指令不是安装命令="${view.recipeFirstCode.slice(0, 40)}"`)
+      if (view.recipeLead.trim().length < 40) fail(`面板缺少引导说明="${view.recipeLead}"`)
+      if (view.copyCodes !== 14) fail(`可复制块 ${view.copyCodes} 条，期望 14（4 流程 + 3 命令卡 + 7 指令）`)
+      if (view.overflow > 0) fail(`桌面宽度下横向溢出 ${view.overflow}px`)
+    })
+
+    // 逐条点一遍复制按钮：每一条都必须给出可见反馈（成功或降级选中），不能点了没反应。
+    {
+      const pageSid = await openPage({ lang: 'en-US', query: '?lang=en', wait: 900 })
+      await send('Browser.grantPermissions',
+        { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {})
+      const count = await evaluate(send, pageSid, `document.querySelectorAll('.recipes .recipe .copy-btn').length`)
+      const before = failures
+      for (let i = 0; i < Number(count); i += 1) {
+        await evaluate(send, pageSid, `(() => {
+          const btns = document.querySelectorAll('.recipes .recipe .copy-btn')
+          btns[${i}].scrollIntoView({ block: 'center' })
+          btns[${i}].click()
+          return true
+        })()`)
+        const settled = await waitFor(send, pageSid,
+          `(() => {
+            const b = document.querySelectorAll('.recipes .recipe .copy-btn')[${i}]
+            return b && (b.className.includes('is-ok') || b.className.includes('is-select') || b.className.includes('is-fail'))
+          })()`, 4000)
+        if (!settled) {
+          failures += 1
+          console.log(`  ✗ 逐条复制：第 ${i + 1} 条点击后没有进入任何反馈状态`)
+        }
+        // 等提示自动收起，避免上一次的 toast 干扰下一次断言。
+        await new Promise((r) => setTimeout(r, 1700))
+      }
+      if (failures === before) console.log(`  ✓ 逐条复制：${count} 条指令点击后都有可见反馈`)
+    }
+
+    await visualCase('切换中文后指令面板说明同步切换', { lang: 'zh-CN', query: '?lang=zh' }, (view, fail) => {
+      if (view.recipeCards !== 7) fail(`中文下指令 ${view.recipeCards} 条，期望 7`)
+      if (!view.recipeWhere.includes('终端') || !view.recipeWhere.includes('Agent 对话框')) {
+        fail(`中文位置标签不对：${view.recipeWhere.join('|')}`)
+      }
+      if (!view.recipeNeeds.some((t) => /前置条件/.test(t))) fail('中文下缺少「前置条件」标签')
+      if (!view.recipeNeeds.some((t) => /预期结果/.test(t))) fail('中文下缺少「预期结果」标签')
+      if (!/[\u4e00-\u9fa5]/.test(view.recipeFirstTitle)) fail(`首条指令标题没有中文="${view.recipeFirstTitle}"`)
+      if (!/[\u4e00-\u9fa5]/.test(view.recipeLead)) fail('中文下引导说明没有翻译')
+      // 命令本身不翻译：安装命令必须仍是英文原文。
+      if (!/npx skills add/.test(view.recipeFirstCode)) fail('中文下安装命令被翻译了')
     })
 
     await visualCase('入场动画生效：js-motion 挂载、滚过的元素带 .in、指标数字滚到终值', {}, (view, fail) => {
