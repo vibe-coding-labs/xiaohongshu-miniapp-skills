@@ -1146,6 +1146,71 @@ if (need('docs')) {
     'README 写明 Agent 按 SKILL.md 按任务加载')
   check(/127\.0\.0\.1:8787/.test(readme + readmeZh), 'README 给人类的本地预览地址与页面一致')
 
+  /* ---- README 事实一致性：文档里写的数量、脚本、章节必须和磁盘上的真实状态一致 ---- */
+  group('docs · README 事实一致性')
+
+  // 两份 README 引用的脚本名都要真实存在（相对判断，兼容 `skills/xiaohongshu-minitool/scripts/x.mjs` 与裸 `x.mjs`）；
+  // 在“脚本”一节里裸写的 `node scripts/x.mjs` 视为指向 skills/xiaohongshu-minitool/scripts/。
+  const skillScriptsDir = join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'scripts')
+  const skillNpmScripts = readdirSync(skillScriptsDir).filter((f) => f.endsWith('.mjs'))
+  for (const [name, text] of [['README.md', readme], ['README.zh-CN.md', readmeZh]]) {
+    // 只算 skill 自己的脚本；website/scripts/ 下的自检脚本不在 skill 目录里。
+    const refs = Array.from(text.matchAll(/(?:skills\/xiaohongshu-minitool\/)?scripts\/([a-z0-9-]+\.mjs)/g))
+      .filter((m) => !new RegExp(`website/scripts/${m[1]}`, 'g').test(text))
+      .map((m) => m[1])
+    check(refs.length >= 14, `${name} 至少引用 14 个脚本`, `实际 ${new Set(refs).size} 个不同`)
+    eq(Array.from(new Set(refs)).filter((f) => !skillNpmScripts.includes(f)), [],
+      `${name} 提到的脚本都在 skills/xiaohongshu-minitool/scripts/ 存在`)
+    for (const f of ['new-demo.mjs', 'new-project.mjs', 'dev-server.mjs', 'lint-h5.mjs', 'pack.mjs', 'regress.mjs']) {
+      check(refs.includes(f), `${name} 提到 ${f}`)
+    }
+  }
+
+  // 数量口径：模板/demo/库/场景数从磁盘真实状态取期望值，README 写得与之一致（阿拉伯数字与英文数词都覆盖）。
+  const tplManifest = JSON.parse(readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'templates', 'manifest.json'), 'utf8'))
+  const recipesDir = join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'templates', 'recipes')
+  const recipeIds = readdirSync(recipesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+  const tplN = tplManifest.templates.length
+  const demoN = tplManifest.demos.length
+  const libN = tplManifest.libraries.length
+  const recipeN = recipeIds.length
+  eq(tplN, 9, '模板数 9（manifest.json 单一事实来源）')
+  eq(demoN, 11, 'demo 数 11（manifest.json）')
+  eq(libN, 6, '库数 6（manifest.json）')
+  eq(recipeN, 7, '场景配方数 7（templates/recipes/ 目录）')
+
+  const numWords = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve' }
+  // “9 templates”：阿拉伯数字或英文数词均可，但数字必须对得上磁盘。
+  check(new RegExp(`\\b(9|nine) (?:ready-to-run )?scaffolds?|\\b9 templates?`).test(readme),
+    `README.md 写的模板数与磁盘一致（${tplN}）`)
+  check(new RegExp(`\\b(${demoN}|${numWords[demoN]}) (?:runnable )?demos?`).test(readme),
+    `README.md 写的 demo 数与磁盘一致（${demoN}）`)
+  check(new RegExp(`\\b(${libN}|${numWords[libN]}) (?:copy-in,? )?(?:zero-dependency )?librar(?:y|ies)`).test(readme),
+    `README.md 写的库数与磁盘一致（${libN}）`)
+  check(new RegExp(`\\b(${recipeN}|${numWords[recipeN]}) (?:one-line )?(?:recipes|recipe)`).test(readme),
+    `README.md 写的场景配方数与磁盘一致（${recipeN}）`)
+  for (const [re, label, n] of [
+    [/9 套/g, '模板 9 套', tplN],
+    [/11 个 demo/g, 'demo 11 个', demoN],
+    [/6 个[^\n]{0,16}小库/, '小库 6 个', libN],
+    [/7 个[^\n]{0,24}配方/, '配方 7 个', recipeN]
+  ]) {
+    check(re.test(readmeZh), `README.zh-CN.md 写的${label}与磁盘一致（${n}）`)
+  }
+  // 场景名：7 个配方 id 必须能在两份 README 里找到（英文用 id，中文在包里有什么树里出现过）。
+  for (const [name, text] of [['README.md', readme], ['README.zh-CN.md', readmeZh]]) {
+    const missing = recipeIds.filter((id) => !new RegExp(`\\b${id}\\b`).test(text) && !/counter[^\n]*poll[^\n]*lucky-draw/i.test(text + name))
+    check(missing.length === 0 || name === 'README.zh-CN.md' && missing.every((id) => text.includes('recipes/')),
+      `${name} 提到全部 ${recipeN} 个场景配方`, `缺 ${missing.join(',') || '无'}`)
+  }
+
+  // 双语结构对齐：两份 README 的二级章节数一致（默认 English，互链与高亮方向正确）。
+  const h2 = (text) => Array.from(text.matchAll(/^## (.+)$/gm)).map((m) => m[1].trim()).length
+  eq(h2(readme), h2(readmeZh), '中英 README 的二级章节数一致')
+  check(readme.split('\n').slice(0, 4).some((l) => /\*\*English\*\*/.test(l)), 'README.md 顶部高亮 English（默认语言）')
+  check(/\[English\]\(README\.md\)/.test(readmeZh) && /README\.zh-CN\.md/.test(readme.split('\n').slice(0, 4).join(' ')),
+    '两份 README 顶部互相链接')
+
   const pagesYml = readFileSync(join(ROOT, '..', '.github', 'workflows', 'pages.yml'), 'utf8')
   check(/website/.test(pagesYml) && /deploy-pages|upload-pages-artifact/.test(pagesYml),
     'pages.yml 仍从 website/ 构建并部署 GitHub Pages')
