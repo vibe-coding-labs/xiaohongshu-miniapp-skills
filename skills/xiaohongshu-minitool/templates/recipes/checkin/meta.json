@@ -1,0 +1,8 @@
+{
+  "title": "打卡",
+  "use": "每天点一次打卡，连续天数与历史记录存进平台 Storage",
+  "primaryAction": "今日打卡",
+  "capabilities": ["Storage 持久化 9.46", "震动反馈 9.50"],
+  "keywords": ["打卡", "连续打卡", "习惯", "签到", "每日", "checkin", "streak"],
+  "libraries": ["date-lite"]
+}

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-27",
-  "note": "模板 / 库 / demo 的唯一元数据来源。new-project.mjs、regress.mjs、test-templates.mjs 都读这里，新增一项只需登记一条。",
+  "updated": "2026-12-29",
+  "note": "模板 / 库 / demo 的唯一元数据来源。new-project.mjs、regress.mjs、test-templates.mjs 都读这里，新增一项只需登记一条。group=demo 中带 scene 字段的条目由 new-demo.mjs --asset 生成，场景源在 templates/recipes/<id>/。",
   "templates": [
     {
       "name": "starter",
@@ -245,6 +245,128 @@
         "date-lite",
         "anim-lite"
       ]
+    },
+    {
+      "name": "counter",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "storage"
+      ],
+      "use": "一句话场景生成的计数器：点一下加一，数字存平台 Storage",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 5.0 KiB / 解压 12.0 KiB",
+      "libraries": [],
+      "scene": "templates/recipes/counter",
+      "primaryAction": "加一"
+    },
+    {
+      "name": "poll",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "storage"
+      ],
+      "use": "一句话场景生成的投票器：三个选项点选投票，票数实时汇总进平台 Storage",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 5.3 KiB / 解压 13.6 KiB",
+      "libraries": [],
+      "scene": "templates/recipes/poll",
+      "primaryAction": "投给这个"
+    },
+    {
+      "name": "lucky-draw",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "canvas",
+        "anim",
+        "storage"
+      ],
+      "use": "一句话场景生成的抽奖转盘：Canvas 画盘 + anim-lite 缓动 + 结果存平台 Storage",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 10.8 KiB / 解压 27.0 KiB",
+      "libraries": [
+        "anim-lite",
+        "storage-lite"
+      ],
+      "scene": "templates/recipes/lucky-draw",
+      "primaryAction": "开始抽奖"
+    },
+    {
+      "name": "countdown",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "storage",
+        "timer"
+      ],
+      "use": "一句话场景生成的倒计时：墙钟计时切后台不乱，结束时震动并常亮提醒",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 8.2 KiB / 解压 20.8 KiB",
+      "libraries": [
+        "date-lite"
+      ],
+      "scene": "templates/recipes/countdown",
+      "primaryAction": "开始倒计时"
+    },
+    {
+      "name": "scoreboard",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "storage"
+      ],
+      "use": "一句话场景生成的记分板：双方加减分，比分存平台 Storage 并可一键重开",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 4.9 KiB / 解压 12.6 KiB",
+      "libraries": [],
+      "scene": "templates/recipes/scoreboard",
+      "primaryAction": "给 A 加分"
+    },
+    {
+      "name": "checkin",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "storage",
+        "date"
+      ],
+      "use": "一句话场景生成的打卡：每天一次，连续天数与历史存平台 Storage",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 7.6 KiB / 解压 18.3 KiB",
+      "libraries": [
+        "date-lite"
+      ],
+      "scene": "templates/recipes/checkin",
+      "primaryAction": "今日打卡"
+    },
+    {
+      "name": "todo",
+      "group": "demo",
+      "kind": "plain",
+      "layers": [
+        "core",
+        "storage"
+      ],
+      "use": "一句话场景生成的待办清单：输入、勾选完成，清单存平台 Storage",
+      "deps": "无（零构建）",
+      "entry": "index.html",
+      "bundle": "ZIP 5.3 KiB / 解压 13.0 KiB",
+      "libraries": [],
+      "scene": "templates/recipes/todo",
+      "primaryAction": "添加待办"
     }
   ]
 }

@@ -1,0 +1,18 @@
+<div class="stage">
+  <div class="time" id="time">03:00</div>
+  <p class="hint" id="hint">选一个常用时长，或自己输入秒数</p>
+</div>
+<div class="presets">
+  <button id="preset60" type="button" data-seconds="60">1 分钟</button>
+  <button id="preset180" type="button" data-seconds="180">3 分钟</button>
+  <button id="preset300" type="button" data-seconds="300">5 分钟</button>
+</div>
+<div class="row">
+  <input id="secondsInput" type="text" inputmode="numeric" maxlength="7" placeholder="自定义秒数">
+  <button id="setBtn" type="button">设定</button>
+</div>
+<div class="row">
+  <button id="mainBtn" class="primary" type="button">开始倒计时</button>
+  <button id="resetBtn" class="ghost" type="button">重置</button>
+</div>
+<p class="meta" id="meta"></p>

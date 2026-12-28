@@ -1,0 +1,8 @@
+{
+  "title": "计数器",
+  "use": "点一下加一，整数自动存到平台 Storage，重进小工具数字还在",
+  "primaryAction": "加一",
+  "capabilities": ["Storage 持久化 9.46", "震动反馈 9.50"],
+  "keywords": ["计数器", "计数", "点名", "打卡次数", "数数", "加一", "counter", "count"],
+  "libraries": []
+}

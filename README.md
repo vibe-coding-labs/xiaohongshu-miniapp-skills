@@ -87,7 +87,7 @@ skills/xiaohongshu-minitool/
     ├── dev-server.mjs           # Local preview + window.xhs mock (binds 127.0.0.1 only; --gallery lists all templates)
     ├── lib/dev-mock.js          # Mock implementation following official API semantics
     ├── new-project.mjs          # Generate a project from any template
-    ├── test-mock.mjs            # Mock self-test (version gates / argument validation / failure injection)
+    ├── test-mock.mjs            # Mock self-test (version gates / validation / failure injection / AI error codes / call log export)
     ├── test-templates.mjs       # Template smoke test (each template runs against a DOM stub)
     ├── linkcheck.mjs            # Markdown relative link checker
     ├── visual-check.mjs         # Headless-Chrome check: every template/demo, zero console errors, --shots
@@ -97,7 +97,12 @@ skills/xiaohongshu-minitool/
 ## Quick start
 
 ```sh
-# List / scaffold from any of the 9 templates or 4 demos
+# One-liner: render a whole mini tool from a scene
+node skills/xiaohongshu-minitool/scripts/new-demo.mjs --list
+node skills/xiaohongshu-minitool/scripts/new-demo.mjs --match "make me a poll"
+node skills/xiaohongshu-minitool/scripts/new-demo.mjs --scene poll --dir ./my-poll
+
+# List / scaffold from any of the 9 templates or 11 demos
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --list
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --template demos/pomodoro --dir ./my-timer
@@ -147,14 +152,16 @@ node scripts/check-docs.mjs --sync --prune
 # Local preview / mock (binds 127.0.0.1 only; injection never lands in the ZIP)
 node scripts/dev-server.mjs --dir ./dist
 node scripts/dev-server.mjs --gallery           # gallery of all 9 templates + 4 demos
-node scripts/dev-server.mjs --selftest          # preview server self-test (17 assertions)
+node scripts/dev-server.mjs --selftest          # preview server self-test (26 assertions, incl. gallery, /__calls.json, --log-json)
+node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED   # AI error codes: NOT_ALLOWED / CONTENT_BLOCKED / QUOTA_EXCEEDED
+node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json                # call log to disk; inspect via /__calls.json
 
 # Headless browser check (0 console errors required; --shots writes .visual-shots/, gitignored)
 node scripts/visual-check.mjs
 node scripts/visual-check.mjs --shots
 
 # Self-tests
-node scripts/test-mock.mjs                      # mock behavior, 50 assertions
+node scripts/test-mock.mjs                      # mock behavior, 75 assertions (AI error codes / empty choices / call log export)
 node scripts/test-templates.mjs                 # template + demo smoke, 209 assertions
 
 # Product checks and packaging

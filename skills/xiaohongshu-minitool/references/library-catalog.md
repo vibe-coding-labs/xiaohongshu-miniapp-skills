@@ -103,7 +103,7 @@ StorageLite.set('todos', list).then(r => {
 ## 3. 快速 demo（`templates/demos/`）
 
 每个 demo 都是独立小工具：根目录唯一 `index.html`，可直接 `new-project` 复制、
-`dev-server` 预览、`pack` 打包上传。全部进 `test-templates.mjs` 冒烟（4 种客户端版本组合）。
+`dev-server` 预览、`pack` 打包上传。全部进 `test-templates.mjs` 冒烟（current / 9.42 / 9.41 / none 四种客户端版本组合）。
 
 | demo | 体积（ZIP / 解压） | 组合的库 | 演示点 |
 | --- | --- | --- | --- |
@@ -111,6 +111,31 @@ StorageLite.set('todos', list).then(r => {
 | `qr-card` | 15.4 / 38.8 KiB | qr-lite + layout-lite | 二维码名片：编码 / 纠错等级 / 超容量报错 / 相册保存 / SVG 导出 |
 | `spend-track` | 14.2 / 36.1 KiB | storage-lite + date-lite + chart-mini | 今日记账：分类柱状图、日切开新账本、非法输入拒绝 |
 | `pomodoro` | 9.9 / 23.5 KiB | date-lite + anim-lite | 番茄钟：进度环、墙钟倒计时（切后台不乱）、预设时长 |
+
+### 3.1 一句话场景生成（`new-demo.mjs`）
+
+`templates/demos/` 里以下 7 个 demo 不是手写的，而是由 `scripts/new-demo.mjs --asset` 从
+`templates/recipes/<id>/`（`meta.json` + `body.html` + `style.css` + `app.js`）渲染出来的：
+
+```bash
+node scripts/new-demo.mjs --list                             # 看全部场景：中文名 / 用途 / 所需能力
+node scripts/new-demo.mjs --match "做个投票器"                # 一句话需求 → 最接近的场景
+node scripts/new-demo.mjs --scene poll --dir ./my-poll        # 生成完整小工具（自动 lint + pack）
+node scripts/new-demo.mjs --scene poll --dir templates/demos/poll --asset --force  # 重渲染 demo 资产
+```
+
+生成器自动补：三件套版本守卫、平台 Storage 持久化、能力缺失时降级（绝不回退浏览器存储）、
+安全区与 viewport、状态说明位；生成完自动跑 `lint-h5`（0 error）与 `pack`（ZIP ≤ 2 MiB）。
+
+| 场景 | 体积（ZIP / 解压） | 组合的库 | 演示点 |
+| --- | --- | --- | --- |
+| `counter` | 5.0 / 12.0 KiB | 无 | 计数器：点一下加一，数字存平台 Storage，低版本明确「仅本次会话」 |
+| `poll` | 5.3 / 13.6 KiB | 无 | 投票器：三个选项点选投票，票数实时汇总并持久化 |
+| `lucky-draw` | 10.8 / 27.0 KiB | anim-lite + storage-lite | 抽奖转盘：Canvas 画盘、缓动旋转、候选与最近结果入库 |
+| `countdown` | 8.2 / 20.8 KiB | date-lite | 倒计时：墙钟计时切后台不乱，结束震动 + 常亮提醒 |
+| `scoreboard` | 4.9 / 12.6 KiB | 无 | 记分板：双方加减分、比分入库、一键重开 |
+| `checkin` | 7.6 / 18.3 KiB | date-lite | 打卡：一天一次、连续天数与历史入库 |
+| `todo` | 5.3 / 13.0 KiB | 无 | 待办清单：输入、勾选完成、清单入库 |
 
 ## 4. 用哪个？
 
@@ -122,15 +147,18 @@ StorageLite.set('todos', list).then(r => {
 | 表单式业务、组件多 | `vue-starter`（体积小一半）或 `react-starter` |
 | 需要看平台每个 API 的真实返回 | `api-playground` |
 | 扫码分享、名片、口令 | `demos/qr-card` + `qr-lite` |
-| 倒计时 / 抽奖 / 随机 | `demos/pomodoro`、`demos/lucky-wheel` |
+| 倒计时 / 抽奖 / 随机 | `demos/pomodoro`、`demos/lucky-wheel`、`new-demo --scene countdown|lucky-draw` |
+| 计数器 / 投票 / 记分 / 打卡 / 待办 | `new-demo --match "<一句话需求>"` 自动选场景并生成 |
 
 ## 5. 自检命令
 
 ```bash
 node scripts/new-project.mjs --list                      # 列全部模板 / demo / 库（含体积）
-node scripts/test-templates.mjs                          # 模板 + demo 冒烟（当前 209 项）
-node scripts/regress.mjs --fast                          # 全量回归 13 项（含 libraries、dev-server、visual-check）
-node scripts/dev-server.mjs --gallery                    # 画廊：9 模板 + 4 demo 一页看全
+node scripts/test-templates.mjs                          # 模板 + demo 冒烟
+node scripts/test-new-demo.mjs                           # 一句话场景生成链路（含平台 API 成功/降级冒烟）
+node scripts/test-fix.mjs                                # lint --fix 自动修复（可修规则 + unfixable 说明 + 幂等）
+node scripts/regress.mjs --fast                          # 全量回归 15 项（含 libraries、dev-server、visual-check）
+node scripts/dev-server.mjs --gallery                    # 画廊：9 模板 + 11 demo 一页看全
 node scripts/visual-check.mjs --shots                    # 无头 Chrome 真跑一遍，0 控制台错误 + 截图
 node scripts/dev-server.mjs --dir templates/demos/qr-card # 本地预览（127.0.0.1:8787）
 ```

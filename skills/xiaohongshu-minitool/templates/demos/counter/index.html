@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>计数器</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; --brand: #ff2e4d; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #fff7f8; color: #25181b; }
+    .app { padding: calc(20px + var(--safe-top)) 20px calc(28px + var(--safe-bottom)); display: grid; gap: 16px; justify-items: center; }
+    h1 { font-size: 19px; margin: 0; }
+    .stage { width: 100%; padding: 28px 0 20px; border-radius: 18px; background: #fff; border: 1px solid #ffe0e5; display: grid; gap: 6px; justify-items: center; }
+    .big { font-size: 76px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--brand); }
+    .hint { margin: 0; font-size: 13px; color: #9b7e83; }
+    .row { display: flex; gap: 10px; width: 100%; }
+    .row button { flex: 1; min-height: 46px; border-radius: 12px; font-size: 15px; border: 0; }
+    .primary { background: var(--brand); color: #fff; }
+    .ghost { background: #fff; color: #25181b; border: 1px solid #ffd6dd; }
+    .ghost:active, .primary:active { transform: scale(.97); }
+    .meta { margin: 0; font-size: 12px; color: #9b7e83; text-align: center; min-height: 18px; }
+    #status { margin: 0; font-size: 12px; color: #9b7e83; text-align: center; min-height: 18px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1b1213; color: #f5e8ea; }
+      .stage { background: #251a1c; border-color: #4a2c31; }
+      .ghost { background: #251a1c; color: #f5e8ea; border-color: #4a2c31; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app" data-scene="counter">
+    <h1>计数器</h1>
+    <div class="stage">
+      <div class="big" id="count" aria-live="polite">0</div>
+      <p class="hint" id="hint">点一下记一次</p>
+    </div>
+    <div class="row">
+      <button id="mainBtn" class="primary" type="button" data-step="1">加一</button>
+      <button id="minusBtn" class="ghost" type="button" data-step="-1">减一</button>
+      <button id="resetBtn" class="ghost" type="button">归零</button>
+    </div>
+    <p class="meta" id="meta"></p>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <script src="./platform.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

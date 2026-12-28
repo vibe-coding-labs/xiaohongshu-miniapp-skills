@@ -134,6 +134,19 @@ function createDom(html, ctxStub, glMode) {
   }
 
   for (const id of ids) byId[id] = make('div', id)
+  // 带 id 的元素上的 data-* / aria-* 属性要跟真实 HTML 一致（场景脚本靠 getAttribute 读它们）
+  for (const m of html.matchAll(/<[a-z]+[^>]*\bid="([^"]+)"[^>]*>/gi)) {
+    const el = byId[m[1]]
+    if (!el) continue
+    for (const a of m[0].matchAll(/\b(data-[a-z-]+|aria-[a-z-]+)="([^"]*)"/g)) {
+      el._attrs[a[1]] = a[2]
+      if (a[1].startsWith('data-')) el.dataset[a[1].slice(5)] = a[2]
+    }
+    const w = /\bwidth="(\d+)"/.exec(m[0])
+    const h = /\bheight="(\d+)"/.exec(m[0])
+    if (w) el.width = Number(w[1])
+    if (h) el.height = Number(h[1])
+  }
 
   // 带 data-* 的按钮（版式 / 尺寸等 chip 组）
   const dataButtons = []
@@ -387,6 +400,154 @@ const DEMO_CASES = [
         els.saveBtn.dispatch('click')
         await settle(60)
         check(`${label}: 9.41 保存明确不可用`, /不支持/.test(els.status.textContent), els.status.textContent)
+      }
+    }
+  },
+
+  // ---- new-demo 场景生成的 demo 资产（与 templates/recipes/<id>/ 同源） ----
+  // 每个场景都断言：点主按钮后本地状态前进；current 写到平台 Storage；
+  // 9.42（低于 9.46 门槛）必须明确降级且不写平台 Storage。
+  {
+    name: 'counter',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 初始计数为 0`, els.count.textContent === '0', els.count.textContent)
+      els.mainBtn.dispatch('click')
+      await settle(80)
+      check(`${label}: 加一后计数变 1`, els.count.textContent === '1', els.count.textContent)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage' && l.outcome === 'ok')
+        check(`${label}: 计数写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 给出已保存提示`, /已保存/.test(els.meta.textContent), els.meta.textContent)
+      }
+      if (variant === '9.42') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 低于 9.46 不写平台 Storage`, calls.length === 0, 'setStorage=' + calls.length)
+        check(`${label}: 明确降级说明`, /仅本次会话/.test(els.meta.textContent), els.meta.textContent)
+      }
+    }
+  },
+  {
+    name: 'poll',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 初始票数为 0`, els.tallyA.textContent === '0 票', els.tallyA.textContent)
+      els.optA.dispatch('click')
+      await settle(20)
+      check(`${label}: 选中后主按钮指向选项 A`, /投给 选项 A/.test(els.mainBtn.textContent), els.mainBtn.textContent)
+      els.mainBtn.dispatch('click')
+      await settle(80)
+      check(`${label}: 投一票后 A 票数为 1`, els.tallyA.textContent === '1 票', els.tallyA.textContent)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage' && l.outcome === 'ok')
+        check(`${label}: 票数写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 给出已保存提示`, /已保存/.test(els.meta.textContent), els.meta.textContent)
+      }
+      if (variant === '9.42') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 低于 9.46 不写平台 Storage`, calls.length === 0, 'setStorage=' + calls.length)
+        check(`${label}: 明确降级说明`, /仅本次会话/.test(els.meta.textContent), els.meta.textContent)
+      }
+    }
+  },
+  {
+    name: 'lucky-draw',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 转盘已绘制`, ctx.stats.arcs >= 6, 'arcs=' + ctx.stats.arcs)
+      els.mainBtn.dispatch('click')
+      await settle(220)
+      check(`${label}: 抽奖给出结果`, /抽到了：/.test(els.result.textContent), els.result.textContent)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage' && l.outcome === 'ok')
+        check(`${label}: 候选与结果写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 给出已保存提示`, /已保存/.test(els.meta.textContent), els.meta.textContent)
+      }
+      if (variant === '9.42') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 低于存储门槛不写平台 Storage`, calls.length === 0, 'setStorage=' + calls.length)
+        check(`${label}: 明确降级说明`, /仅本次会话/.test(els.meta.textContent), els.meta.textContent)
+      }
+    }
+  },
+  {
+    name: 'countdown',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 默认 3 分钟`, els.time.textContent === '03:00', els.time.textContent)
+      els.preset60.dispatch('click')
+      await settle(60)
+      check(`${label}: 选 1 分钟预设后显示 01:00`, els.time.textContent === '01:00', els.time.textContent)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage' && l.outcome === 'ok')
+        check(`${label}: 设定值写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 给出已保存提示`, /已保存/.test(els.meta.textContent), els.meta.textContent)
+      }
+      if (variant === '9.42') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 低于 9.46 不写平台 Storage`, calls.length === 0, 'setStorage=' + calls.length)
+        check(`${label}: 明确降级说明`, /仅本次会话/.test(els.meta.textContent), els.meta.textContent)
+      }
+    }
+  },
+  {
+    name: 'scoreboard',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 初始比分 0:0`, els.scoreA.textContent === '0' && els.scoreB.textContent === '0')
+      els.mainBtn.dispatch('click')
+      await settle(80)
+      check(`${label}: 主按钮给 A 加一分`, els.scoreA.textContent === '1', els.scoreA.textContent)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage' && l.outcome === 'ok')
+        check(`${label}: 比分写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 给出已保存提示`, /已保存/.test(els.meta.textContent), els.meta.textContent)
+      }
+      if (variant === '9.42') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 低于 9.46 不写平台 Storage`, calls.length === 0, 'setStorage=' + calls.length)
+        check(`${label}: 明确降级说明`, /仅本次会话/.test(els.meta.textContent), els.meta.textContent)
+      }
+    }
+  },
+  {
+    name: 'checkin',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      check(`${label}: 初始连续天数为 0`, els.streak.textContent === '0', els.streak.textContent)
+      els.mainBtn.dispatch('click')
+      await settle(80)
+      check(`${label}: 打卡后连续天数变 1`, els.streak.textContent === '1', els.streak.textContent)
+      check(`${label}: 今天已打卡后按钮变禁用文案`, /今天打过了/.test(els.mainBtn.textContent), els.mainBtn.textContent)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage' && l.outcome === 'ok')
+        check(`${label}: 打卡记录写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 给出已保存提示`, /已保存/.test(els.meta.textContent), els.meta.textContent)
+      }
+      if (variant === '9.42') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 低于 9.46 不写平台 Storage`, calls.length === 0, 'setStorage=' + calls.length)
+        check(`${label}: 明确降级说明`, /仅本次会话/.test(els.meta.textContent), els.meta.textContent)
+      }
+    }
+  },
+  {
+    name: 'todo',
+    run: async (label, ctx, variant) => {
+      const els = ctx.dom.byId
+      els.textInput.value = '买菜'
+      els.mainBtn.dispatch('click')
+      await settle(80)
+      check(`${label}: 添加后清空输入框`, els.textInput.value === '', els.textInput.value)
+      if (variant === 'current') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage' && l.outcome === 'ok')
+        check(`${label}: 清单写入平台 Storage`, calls.length >= 1, 'setStorage=' + calls.length)
+        check(`${label}: 给出已保存提示`, /已保存/.test(els.meta.textContent), els.meta.textContent)
+      }
+      if (variant === '9.42') {
+        const calls = (ctx.sandbox.__MINITOOL_DEV_LOG__ || []).filter((l) => l.api === 'setStorage')
+        check(`${label}: 低于 9.46 不写平台 Storage`, calls.length === 0, 'setStorage=' + calls.length)
+        check(`${label}: 明确降级说明`, /仅本次会话/.test(els.meta.textContent), els.meta.textContent)
       }
     }
   }

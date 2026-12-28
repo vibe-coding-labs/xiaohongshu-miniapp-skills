@@ -1,0 +1,8 @@
+{
+  "title": "投票器",
+  "use": "几个选项点一下投票，结果实时汇总进平台 Storage",
+  "primaryAction": "投给这个",
+  "capabilities": ["Storage 持久化 9.46", "震动反馈 9.50"],
+  "keywords": ["投票", "投票器", "选项", "选哪个", "表决", "poll", "vote"],
+  "libraries": []
+}

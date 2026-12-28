@@ -72,20 +72,29 @@ skills/xiaohongshu-minitool/
     ├── check-docs.mjs           # 比对修订号 / --sync 重新抓取整站
     ├── lint-h5.mjs              # 静态约束检查（内联脚本、外联、eval、WASM、文件类型…）
     ├── pack.mjs                 # 打包 ZIP + 结构/体积/完整性检查（不依赖系统 zip）
-    ├── dev-server.mjs           # 本地预览 + window.xhs Mock（只绑 127.0.0.1；--gallery 列出全部模板）
+    ├── dev-server.mjs           # 本地预览 + window.xhs Mock（只绑 127.0.0.1；--gallery 列出全部模板；/__calls.json 导出调用记录）
     ├── lib/dev-mock.js          # Mock 实现（按官方 API 语义）
     ├── new-project.mjs          # 从任一模板一键生成项目
-    ├── test-mock.mjs            # Mock 行为自测（版本门槛/参数校验/失败注入）
+    ├── test-mock.mjs            # Mock 行为自测（版本门槛/参数校验/失败注入/AI 失败码/调用日志导出）
     ├── test-templates.mjs       # 模板冒烟（DOM 替身里跑每个模板）
+    ├── new-demo.mjs             # 一句话场景生成：--list / --match / 生成后自动 lint + pack
+    ├── test-new-demo.mjs        # 场景生成链路自测（含平台 API 成功/降级冒烟）
+    ├── test-fix.mjs             # lint-h5 --fix 自动修复自测
+    ├── recipes/                 # 场景源四件套（meta.json / body.html / style.css / app.js）
     ├── linkcheck.mjs            # Markdown 相对链接检查
     ├── visual-check.mjs         # 无头 Chrome 自检：全部模板/demo 0 控制台错误，--shots 出截图
-    └── regress.mjs              # 全量回归 13 项（lint + pack + 库 + mock + 模板 + 链接 + 浏览器）
+    └── regress.mjs              # 全量回归 15 项（lint + pack + 库 + mock + 模板 + 场景生成 + lint 自动修 + 链接 + 浏览器）
 ```
 
 ## 快速开始
 
 ```sh
-# 从 9 套模板 / 4 个 demo 任选一个生成项目
+# 一句话生成：按场景直接产出可用小工具（counter/poll/lucky-draw/countdown/scoreboard/checkin/todo）
+node skills/xiaohongshu-minitool/scripts/new-demo.mjs --list
+node skills/xiaohongshu-minitool/scripts/new-demo.mjs --match "帮我做个投票器"
+node skills/xiaohongshu-minitool/scripts/new-demo.mjs --scene poll --dir ./my-poll
+
+# 从 9 套模板 / 11 个 demo 任选一个生成项目
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --list
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --template canvas-poster --dir ./my-poster
 node skills/xiaohongshu-minitool/scripts/new-project.mjs --template demos/pomodoro --dir ./my-timer
@@ -138,9 +147,13 @@ node scripts/dev-server.mjs --dir ./dist
 node scripts/dev-server.mjs --selftest          # 预览服务自检
 
 # 自测
-node scripts/test-mock.mjs                      # Mock 行为 50 项
-node scripts/test-templates.mjs                 # 全部模板 + demo 冒烟 209 项
-node scripts/dev-server.mjs --selftest          # 预览服务器自测 17 项（含画廊模式）
+node scripts/test-mock.mjs                      # Mock 行为 75 项（含 AI 失败码/空 choices/调用日志导出）
+node scripts/test-templates.mjs                 # 全部模板 + demo 冒烟
+node scripts/test-new-demo.mjs                  # 一句话场景生成链路（含平台 API 成功/降级）
+node scripts/test-fix.mjs                       # lint-h5 --fix 自动修复
+node scripts/dev-server.mjs --selftest          # 预览服务器自测 26 项（含画廊模式、/__calls.json、--log-json）
+node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED   # AI 失败码：NOT_ALLOWED / CONTENT_BLOCKED / QUOTA_EXCEEDED
+node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json                # 调用日志实时落盘，curl /__calls.json 自查
 node scripts/visual-check.mjs --shots           # 无头浏览器跑全部条目，0 控制台错误 + 截图
 
 # 产物检查与打包

@@ -1,0 +1,8 @@
+{
+  "title": "待办清单",
+  "use": "输入一条待办，勾选完成，清单存进平台 Storage",
+  "primaryAction": "添加待办",
+  "capabilities": ["Storage 持久化 9.46"],
+  "keywords": ["待办", "清单", "todo", "任务", "提醒事项", "checklist"],
+  "libraries": []
+}

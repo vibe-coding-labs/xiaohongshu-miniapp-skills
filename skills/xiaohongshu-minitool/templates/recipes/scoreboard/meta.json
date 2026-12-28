@@ -1,0 +1,8 @@
+{
+  "title": "记分板",
+  "use": "两个人分别加减分，比分存进平台 Storage，一键重开",
+  "primaryAction": "给 A 加分",
+  "capabilities": ["Storage 持久化 9.46", "震动反馈 9.50"],
+  "keywords": ["记分", "记分板", "比分", "计分", "对局", "scoreboard", "score"],
+  "libraries": []
+}

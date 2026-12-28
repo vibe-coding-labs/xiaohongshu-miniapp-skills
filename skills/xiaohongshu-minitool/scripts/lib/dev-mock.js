@@ -12,7 +12,15 @@
  *     failCode: { "saveImageToPhotosAlbum": 20001 },  // 逐 API 指定 errCode
  *     latencyMs: 0,
  *     panel: true,
+ *     aiMode: "AI_NOT_ALLOWED" | "AI_QUOTA_EXCEEDED" | "AI_CONTENT_BLOCKED", // fail 含 "AI" 时用哪条拒绝原因
+ *     aiEmptyChoices: false,                          // true = 成功时返回空 choices（模拟内容为空）
+ *     callsExport: { intervalMs: function, send: function }, // 有则周期性上报 __MINITOOL_DEV_LOG__（dev-server 用）
  *   }
+ *
+ * AI 失败语义（与真实客户端对齐，业务按 errMsg 分发）：
+ *   AI_NOT_ALLOWED       10002  用户没勾选「AI 对话」能力
+ *   AI_QUOTA_EXCEEDED    10004  当日/单次配额用完
+ *   AI_CONTENT_BLOCKED   10003  输入或输出命中内容风控
  *
  * 注意：Mock 的行为按官方文档的「参数校验 / 返回结构 / errMsg / errCode」实现，
  * 但它是本仓库的本地替身，不能代替创服模拟器与真机验收。
@@ -25,6 +33,9 @@
   var failList = Array.isArray(config.fail) ? config.fail.slice() : [];
   var failCode = config.failCode || {};
   var latencyMs = Number(config.latencyMs) || 0;
+  var AI_FAIL_CODES = { AI_NOT_ALLOWED: 10002, AI_CONTENT_BLOCKED: 10003, AI_QUOTA_EXCEEDED: 10004 };
+  var aiMode = typeof config.aiMode === "string" && AI_FAIL_CODES[config.aiMode] ? config.aiMode : "AI_NOT_ALLOWED";
+  var aiEmptyChoices = config.aiEmptyChoices === true;
 
   // ---- 版本换算：buildVersion 末 3 位是编译序号 ----
   function parseClientVersion(text) {
@@ -95,16 +106,18 @@
     return new Date().toISOString();
   }
 
-  function record(name, args, outcome, detail) {
+  function record(name, args, outcome, detail, errCode) {
     counters.seq += 1;
-    log.push({
+    var entry = {
       seq: counters.seq,
       at: nowIso(),
       api: name,
       outcome: outcome,
       detail: detail || "",
+      errCode: typeof errCode === "number" ? errCode : null,
       args: summarize(args)
-    });
+    };
+    log.push(entry);
     if (log.length > 300) log.shift();
     if (typeof global.dispatchEvent === "function" && typeof global.CustomEvent === "function") {
       try {
@@ -190,7 +203,7 @@
           }
         } else {
           var errValue = outcome.value;
-          record(name, options, "fail", errValue.errCode);
+          record(name, options, "fail", errValue.errCode, errValue.errCode);
           if (typeof options.fail === "function") options.fail(errValue);
           if (typeof options.complete === "function") options.complete(errValue);
           reject(errValue);
@@ -778,8 +791,16 @@
     });
   });
 
-  // ---- AI（按 window.xhs.AI 提供；失败注入用 AI_NOT_ALLOWED 模拟未勾选「AI 对话」） ----
+  // ---- AI（按 window.xhs.AI 提供）----
+  // 失败注入：fail 含 "AI" 时按 config.aiMode 选拒绝原因（默认 AI_NOT_ALLOWED），
+  // errCode 依次为 AI_NOT_ALLOWED 10002 / AI_CONTENT_BLOCKED 10003 / AI_QUOTA_EXCEEDED 10004，
+  // 可用 failCode.AI 覆盖。成功时 config.aiEmptyChoices 为 true 则返回空 choices。
   function buildAI() {
+    function mockReply(modelName, text) {
+      var usage = text ? { promptTokens: text.length + 8, completionTokens: text.length, totalTokens: text.length * 2 + 8 }
+        : { promptTokens: 8, completionTokens: 0, totalTokens: 8 };
+      return { choices: [], usage: usage, model: modelName || "unknown" };
+    }
     return {
       createModel: function (modelName) {
         record("AI.createModel", { model: modelName }, "ok", "");
@@ -789,9 +810,10 @@
               var delay = typeof setTimeout === "function" ? setTimeout : function (fn) { fn(); };
               delay(function () {
                 if (failList.indexOf("AI") !== -1) {
-                  record("AI.generateText", params, "fail", "AI_NOT_ALLOWED");
-                  var err = failure("AI.generateText", failErrCode("AI", 10002), "AI_NOT_ALLOWED");
-                  err.errMsg = "AI_NOT_ALLOWED";
+                  var code = failErrCode("AI", AI_FAIL_CODES[aiMode]);
+                  record("AI.generateText", params, "fail", aiMode, code);
+                  var err = failure("AI.generateText", code, aiMode);
+                  err.errMsg = aiMode;
                   reject(err);
                   return;
                 }
@@ -799,12 +821,12 @@
                 var lastUser = "";
                 messages.forEach(function (m) { if (m && m.role === "user") lastUser = String(m.content || ""); });
                 record("AI.generateText", params, "ok", modelName);
-                var text = "（Mock 模型 " + (modelName || "unknown") + "）收到：" +
+                var text = aiEmptyChoices ? "" : "（Mock 模型 " + (modelName || "unknown") + "）收到：" +
                   (lastUser ? lastUser.slice(0, 60) : "空输入") +
                   "。这里是本地预览返回的示例文本。";
-                resolve({
-                  choices: [{ message: { role: "assistant", content: text } }]
-                });
+                var reply = mockReply(modelName, text);
+                if (text) reply.choices = [{ message: { role: "assistant", content: text }, finishReason: "stop" }];
+                resolve(reply);
               }, latencyMs);
             });
           }
@@ -828,6 +850,39 @@
       xhs.AI = buildAI();
     }
     global.xhs = xhs;
+  }
+
+  // ---- 调用日志导出（dev-server 的 /__calls.json 与 --log-json 用）----
+  // 页面里跑，返回 JSON 字符串：{ items: [{seq,at,api,args,outcome,detail,errCode}], state: {clientVersion} }。
+  // dev-server 把 mock 作为静态源码下发，拿不到这里的闭包，所以由页面侧整形、服务端只负责存与回。
+  global.__MINITOOL_DEV_EXPORT__ = function () {
+    return JSON.stringify({
+      items: log.map(function (e) {
+        return {
+          seq: e.seq,
+          at: e.at,
+          api: e.api,
+          args: e.args,
+          outcome: e.outcome,
+          detail: e.detail,
+          errCode: typeof e.errCode === "number" ? e.errCode : null
+        };
+      }),
+      state: { clientVersion: CLIENT_VERSION }
+    });
+  };
+
+  // 有 callsExport 配置时周期性上报（dev-server 注入的脚本用它 POST 到 /__minitool_dev/calls 落盘）
+  var exportCfg = config.callsExport;
+  if (exportCfg && typeof exportCfg.send === "function" && typeof global.setInterval === "function") {
+    var intervalMs = typeof exportCfg.intervalMs === "function" ? Number(exportCfg.intervalMs()) : Number(exportCfg.intervalMs);
+    if (Number.isFinite(intervalMs) && intervalMs > 0) {
+      global.setInterval(function () {
+        try {
+          exportCfg.send(global.__MINITOOL_DEV_EXPORT__());
+        } catch (e) { /* 忽略：上报失败不影响页面 */ }
+      }, intervalMs);
+    }
   }
 
   global.__MINITOOL_DEV_LOG__ = log;

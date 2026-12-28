@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>倒计时</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; --brand: #ff5a3c; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #fffaf5; color: #2a221c; }
+    .app { padding: calc(20px + var(--safe-top)) 20px calc(28px + var(--safe-bottom)); display: grid; gap: 14px; justify-items: center; }
+    h1 { font-size: 19px; margin: 0; }
+    .stage { width: 100%; padding: 30px 16px 22px; border-radius: 18px; background: #fff; border: 1px solid #f1ddcb; display: grid; gap: 6px; justify-items: center; }
+    .time { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; color: var(--brand); }
+    .time.over { color: #9b8a7c; }
+    .hint { margin: 0; font-size: 13px; color: #8a7363; }
+    .presets { display: flex; gap: 8px; }
+    .presets button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #ffe8d6; color: #2a221c; font-size: 13px; }
+    .presets button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+    .row { display: flex; gap: 10px; width: 100%; }
+    input { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #f1ddcb; background: #fff; color: inherit; font-size: 15px; }
+    .row button { min-height: 44px; border-radius: 12px; font-size: 15px; border: 0; padding: 0 16px; }
+    .primary { flex: 1; background: var(--brand); color: #fff; }
+    .ghost { flex: 1; background: #fff; color: #2a221c; border: 1px solid #f1ddcb; }
+    .meta { margin: 0; font-size: 12px; color: #8a7363; text-align: center; min-height: 18px; }
+    #status { margin: 0; font-size: 12px; color: #8a7363; text-align: center; min-height: 18px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #17120e; color: #f5ebdf; }
+      .stage { background: #211a14; border-color: #3d2f23; }
+      input, .ghost { background: #211a14; border-color: #3d2f23; color: #f5ebdf; }
+      .presets button { background: #3a2a1d; color: #f5ebdf; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app" data-scene="countdown">
+    <h1>倒计时</h1>
+    <div class="stage">
+      <div class="time" id="time">03:00</div>
+      <p class="hint" id="hint">选一个常用时长，或自己输入秒数</p>
+    </div>
+    <div class="presets">
+      <button id="preset60" type="button" data-seconds="60">1 分钟</button>
+      <button id="preset180" type="button" data-seconds="180">3 分钟</button>
+      <button id="preset300" type="button" data-seconds="300">5 分钟</button>
+    </div>
+    <div class="row">
+      <input id="secondsInput" type="text" inputmode="numeric" maxlength="7" placeholder="自定义秒数">
+      <button id="setBtn" type="button">设定</button>
+    </div>
+    <div class="row">
+      <button id="mainBtn" class="primary" type="button">开始倒计时</button>
+      <button id="resetBtn" class="ghost" type="button">重置</button>
+    </div>
+    <p class="meta" id="meta"></p>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <script src="./platform.js"></script>
+  <script src="./date-lite.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

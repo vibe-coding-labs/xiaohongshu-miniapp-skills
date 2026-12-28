@@ -65,8 +65,22 @@ node scripts/new-project.mjs --template lucky-wheel --dir ../my-wheel   # 直接
 | `react-starter` | react ^18.3 + vite ^6 | 47.9 KiB | React 18（已钉 production NODE_ENV） |
 | `three-scene` | three ^0.160 + vite ^6 | 113.1 KiB | Three.js r160（最后支持 WebGL1 的版本） |
 
-**四套快速 demo**（`templates/demos/`，独立小工具，可直接复制/打包）：`lucky-wheel`（抽奖轮盘）、
-`qr-card`（二维码名片）、`spend-track`（记账 + 柱状图）、`pomodoro`（番茄钟）。
+**十一套快速 demo**（`templates/demos/`，独立小工具，可直接复制/打包）：`lucky-wheel`（抽奖轮盘）、
+`qr-card`（二维码名片）、`spend-track`（记账 + 柱状图）、`pomodoro`（番茄钟）；另 7 套由「一句话场景生成」产出：
+`counter`（计数器）、`poll`（投票器）、`lucky-draw`（抽奖转盘）、`countdown`（倒计时）、`scoreboard`（记分板）、
+`checkin`（打卡）、`todo`（待办清单）。
+
+**一句话生成小工具**（`scripts/new-demo.mjs`，按场景渲染整份 demo）：
+
+```sh
+node scripts/new-demo.mjs --list                     # 场景清单：中文名 / 用途 / 所需平台能力
+node scripts/new-demo.mjs --match "做个投票器"         # 一句话需求 → 最接近的场景 + 生成命令
+node scripts/new-demo.mjs --scene poll --dir ./my-poll # 生成完整小工具（自动 lint 0 error + pack ≤ 2 MiB）
+```
+
+场景源在 `templates/recipes/<id>/`（`meta.json` + `body.html` + `style.css` + `app.js` 四件套）。生成器负责
+拼 `index.html`、复制 `platform.js` 与场景声明的库、替换存储命名空间，并保证**三件套版本守卫**
+（`window.xhs.miniTool` → 版本达标 → 方法存在）与**能力缺失时降级**（版本未知一律拒绝，绝不回退浏览器存储）。
 
 **六个可直接复制的库**（`libraries/`，经典脚本 IIFE，合计 51.8 KiB）：
 `anim-lite`（补间/缓动）、`chart-mini`（柱状/折线/环形图）、`date-lite`（日期/倒计时）、
@@ -85,7 +99,7 @@ node scripts/new-project.mjs --template lucky-wheel --dir ../my-wheel   # 直接
 ## 本地预览与调试（平台 Mock + 画廊 + 无头自检）
 
 ```sh
-node scripts/dev-server.mjs --gallery          # 画廊：一个页面列出全部 9 模板 + 4 demo，逐个可点开
+node scripts/dev-server.mjs --gallery          # 画廊：一个页面列出全部 9 模板 + 11 demo，逐个可点开
 node scripts/dev-server.mjs --dir templates/canvas-poster
 # 打开 http://127.0.0.1:8787/ ；只绑 127.0.0.1，Mock 只注入预览响应，不进产物
 node scripts/dev-server.mjs --dir ./dist --client-version 9.42.0          # 低版本：9.49+ 能力消失
@@ -93,8 +107,21 @@ node scripts/dev-server.mjs --dir ./dist --client-version unknown         # 版�
 node scripts/dev-server.mjs --dir ./dist --client-version none            # 完全没有 window.xhs
 node scripts/dev-server.mjs --dir ./dist --no-minitool                    # 有 launchOptions 无 miniTool
 node scripts/dev-server.mjs --dir ./dist --fail share --fail-code share=10001   # 失败注入
-node scripts/dev-server.mjs --dir ./dist --fail AI                        # AI 失败注入 AI_NOT_ALLOWED
+node scripts/dev-server.mjs --dir ./dist --fail AI                        # AI 失败注入，默认 AI_NOT_ALLOWED
+node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED    # 或 AI_CONTENT_BLOCKED
+node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json         # 调用日志实时落盘
+# 写完代码自查「我调了哪些 API、什么顺序、有没有走降级」：
+curl -s http://127.0.0.1:8787/__calls.json | head -c 2000
 ```
+
+**AI 失败码**（业务按 `errMsg` 分发，别用 `errCode` 硬编码做文案）：`AI_NOT_ALLOWED`（10002，用户没勾选 AI 能力）、
+`AI_CONTENT_BLOCKED`（10003，命中内容风控）、`AI_QUOTA_EXCEEDED`（10004，配额用完）；`--fail-code AI=xxxx` 可覆盖数字。
+成功时 Mock 返回 `{choices:[{message:{role,content},finishReason}], usage, model}`；本地替身不调真模型。
+
+**调用日志导出**：Mock 把每次 `window.xhs` 调用记进 `__MINITOOL_DEV_LOG__`，注入的采集脚本每秒把
+`__MINITOOL_DEV_EXPORT__()` 的 `{items,state}` POST 回服务；`GET /__calls.json` 读最新快照，每条含
+`api / args / outcome / errCode / at`。开 `--log-json <路径>` 时服务端整份覆盖写盘，进程退出/崩溃也留下最后一次完好快照；
+不开就只在内存里。Agent 可以用 `POST /__calls.json` 直接手工灌一条（body 同 `{items,state}`），便于脱离浏览器测试。
 
 `--gallery` 模式把 `/` 渲染成零外链的画廊页，每个条目走 `/preview/<名字>/`（同样注入 Mock）；
 构建型模板预览 `dist/`，没构建就标「先 npm run build」而不是 404。加 `--client-version`/`--fail`
@@ -121,9 +148,9 @@ WebGL1 上下文。`scripts/regress.mjs` 的 `10. visual-check` 已覆盖它：�
 - `docs/llms.txt`、`docs/skill.md`、`docs/topics.json`、`docs/install.md`：官方 Agent 入口文件快照（4 个入口全部离线化，`manifest.json` 的 `entries` 记录各自 etag/修订号）。
 - `references/further-reading.md`：官方正文引用的 23 条站外链接，按主题登记并写明「为什么读」与对应官方章节。
 - `references/`：`platform-basics.md`（离线速查）、`docs-index.md`（52 篇→该读哪篇）、`further-reading.md`（站外外链清单）、`workflow-from-scratch.md`、`workflow-rewrite.md`、`api-cookbook.md`、`zip-acceptance.md`、`constraints.md`、`doc-sync.md`、`tech-stack.md`（技术栈选型）、`library-catalog.md`（模板/库/demo 总索引 + 体积预算 + 选型表）。
-- `templates/`：9 套模板（`starter`、`canvas-poster`、`todo-storage`、`api-playground`、`webgl-lite`、`vite-starter`、`vue-starter`、`react-starter`、`three-scene`）、4 套 demo（`demos/lucky-wheel`、`demos/qr-card`、`demos/spend-track`、`demos/pomodoro`）、`_shared/platform.js`（共用能力守卫）、`manifest.json`（全量元数据，脚本的唯一事实来源）。
+- `templates/`：9 套模板（`starter`、`canvas-poster`、`todo-storage`、`api-playground`、`webgl-lite`、`vite-starter`、`vue-starter`、`react-starter`、`three-scene`）、11 套 demo（`demos/lucky-wheel`、`demos/qr-card`、`demos/spend-track`、`demos/pomodoro` + 7 套 new-demo 场景产物 `counter`/`poll`/`lucky-draw`/`countdown`/`scoreboard`/`checkin`/`todo`）、`recipes/`（7 个场景的四件素材，`new-demo.mjs --asset` 据此重渲染 demo）、`_shared/platform.js`（共用能力守卫）、`manifest.json`（全量元数据，脚本的唯一事实来源）。
 - `libraries/`：6 个可直接复制的零依赖小库（`anim-lite`、`chart-mini`、`date-lite`、`layout-lite`、`qr-lite`、`storage-lite`），体积 5.0~16.8 KiB，均已 lint 通过。
-- `scripts/`：`check-docs.mjs`（文档比对/同步）、`lint-h5.mjs`（静态约束检查）、`pack.mjs`（打包 + 门禁）、`dev-server.mjs` + `lib/dev-mock.js`（本地预览与平台 Mock）、`test-mock.mjs`（Mock 行为自测）、`test-templates.mjs`（模板与 demo 冒烟，当前 209 项）、`linkcheck.mjs`（文档链接检查）、`new-project.mjs`（从模板/demo 生成项目）、`visual-check.mjs`（无头 Chrome 视觉/运行时自检，自带 CDP 客户端不依赖 puppeteer）、`regress.mjs`（全量回归 13 项，含 `libraries/` 逐个语法+lint+全局名检查、`dev-server` 自测与画廊模式、`visual-check`）。除 `visual-check` 需要本机浏览器外全部只用 Node 标准库。
+- `scripts/`：`check-docs.mjs`（文档比对/同步）、`lint-h5.mjs`（静态约束检查，`--fix` 自动修内联脚本/行内事件/外域 URL/绝对路径/浏览器存储）、`pack.mjs`（打包 + 门禁）、`dev-server.mjs` + `lib/dev-mock.js`（本地预览与平台 Mock）、`test-mock.mjs`（Mock 行为自测）、`test-templates.mjs`（模板与 demo 冒烟）、`new-demo.mjs`（一句话场景生成）、`test-new-demo.mjs`（场景生成链路自测，含平台 API 成功/降级冒烟）、`test-fix.mjs`（`--fix` 自动修复自测）、`linkcheck.mjs`（文档链接检查）、`new-project.mjs`（从模板/demo 生成项目）、`visual-check.mjs`（无头 Chrome 视觉/运行时自检，自带 CDP 客户端不依赖 puppeteer）、`regress.mjs`（全量回归 15 项，含 `libraries/` 逐个语法+lint+全局名检查、`dev-server` 自测与画廊模式、`visual-check`）。除 `visual-check` 需要本机浏览器外全部只用 Node 标准库。
 
 ## 铁律（写代码前记住）
 
@@ -144,6 +171,10 @@ node scripts/check-docs.mjs            # 或 node scripts/check-docs.mjs --sync
 
 # 2) 写完后静态自检（有 error 必须修，warning 按 constraints.md 判断）
 node scripts/lint-h5.mjs --dir ./dist
+#    能机械修的常见违规可以直接自动修：内联脚本、行内 onclick、外域 URL、
+#    根绝对路径、localStorage/sessionStorage。修完会重跑检查，残留的 error
+#    进 unfixable 并给出手动修改原因（eval / WASM / fetch 这类不会被乱改）。
+node scripts/lint-h5.mjs --dir ./dist --fix
 
 # 3) 打包并做结构/体积/完整性检查
 node scripts/pack.mjs --dir ./dist --out ./tool.zip

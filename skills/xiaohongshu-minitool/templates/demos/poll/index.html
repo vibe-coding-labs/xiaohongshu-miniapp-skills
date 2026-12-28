@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>投票器</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; --brand: #ff2e4d; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f7f8ff; color: #1b1d2b; }
+    .app { padding: calc(20px + var(--safe-top)) 20px calc(28px + var(--safe-bottom)); display: grid; gap: 16px; justify-items: center; }
+    h1 { font-size: 19px; margin: 0; }
+    .stage { width: 100%; padding: 18px; border-radius: 18px; background: #fff; border: 1px solid #e2e5ff; display: grid; gap: 10px; }
+    .hint { margin: 0; font-size: 13px; color: #767c99; }
+    .options { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .options li { display: flex; align-items: center; gap: 10px; }
+    .opt { flex: 1; min-height: 46px; border-radius: 12px; border: 1px solid #dfe3ff; background: #f5f6ff; color: #1b1d2b; font-size: 15px; text-align: left; padding: 0 14px; }
+    .opt.selected { border-color: var(--brand); background: #ffe9ee; }
+    .tally { min-width: 56px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: #767c99; }
+    .row { display: flex; gap: 10px; width: 100%; }
+    .row button { flex: 1; min-height: 46px; border-radius: 12px; font-size: 15px; border: 0; }
+    .primary { background: var(--brand); color: #fff; }
+    .ghost { background: #fff; color: #1b1d2b; border: 1px solid #dfe3ff; }
+    .meta { margin: 0; font-size: 12px; color: #767c99; text-align: center; min-height: 18px; }
+    #status { margin: 0; font-size: 12px; color: #767c99; text-align: center; min-height: 18px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #14151f; color: #eceeff; }
+      .stage { background: #1e2030; border-color: #353a55; }
+      .opt { background: #262a40; border-color: #353a55; color: #eceeff; }
+      .opt.selected { background: #3a1d24; border-color: var(--brand); }
+      .ghost { background: #1e2030; color: #eceeff; border-color: #353a55; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app" data-scene="poll">
+    <h1>投票器</h1>
+    <div class="stage">
+      <p class="hint">每个选项点一下记一票，点过的选项会高亮</p>
+      <ul id="options" class="options">
+        <li><button id="optA" class="opt" type="button" data-idx="0">选项 A</button><span class="tally" id="tallyA">0 票</span></li>
+        <li><button id="optB" class="opt" type="button" data-idx="1">选项 B</button><span class="tally" id="tallyB">0 票</span></li>
+        <li><button id="optC" class="opt" type="button" data-idx="2">选项 C</button><span class="tally" id="tallyC">0 票</span></li>
+      </ul>
+    </div>
+    <div class="row">
+      <button id="mainBtn" class="primary" type="button">投给选中项</button>
+      <button id="resetBtn" class="ghost" type="button">清空票数</button>
+    </div>
+    <p class="meta" id="meta"></p>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <script src="./platform.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "title": "抽奖",
+  "use": "输入候选后转盘抽一个，轮盘用 anim-lite 缓动、结果存进平台 Storage",
+  "primaryAction": "开始抽奖",
+  "capabilities": ["Canvas 2D 转盘", "Storage 持久化 9.46", "震动反馈 9.50"],
+  "keywords": ["抽奖", "转盘", "随机", "抽一个", "决定吃什么", "lucky", "draw", "wheel"],
+  "libraries": ["anim-lite", "storage-lite"]
+}

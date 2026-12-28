@@ -60,6 +60,8 @@ if (args.includes('--list')) {
   console.log('  7b. dev-server         预览服务器自测：注入顺序/越界拦截/画廊模式（dev-server.mjs --selftest）')
   console.log('  8. template-smoke      模板与 demo 冒烟（test-templates.mjs）')
   console.log('  9. new-project         从全部模板与 demo 各生成一次项目并自检')
+  console.log('  9b. new-demo           一句话场景生成：--list / --match / 生成后 lint+pack / 平台 API 成功与降级冒烟')
+  console.log('  9c. lint-fix           lint-h5 --fix 自动修复：内联脚本/行内事件/外域 URL/绝对路径/浏览器存储 + unfixable 说明')
   console.log(' 10. visual-check       无头 Chrome 打开每个模板与 demo，0 控制台错误（无浏览器则标记 skip，--no-visual 跳过）')
   console.log(' 11. docs-drift          官方文档修订号（需网络，只告警，--fast 跳过）')
   process.exit(0)
@@ -304,6 +306,14 @@ function checkSmoke() {
   const r = node('test-templates.mjs')
   return { exit: r.status, summary: lastLines(r.stdout, 1), detail: lastLines(r.stderr, 6) }
 }
+function checkNewDemo() {
+  const r = node('test-new-demo.mjs')
+  return { exit: r.status, summary: lastLines(r.stdout, 1), detail: lastLines(r.stderr, 6) }
+}
+function checkFix() {
+  const r = node('test-fix.mjs')
+  return { exit: r.status, summary: lastLines(r.stdout, 1), detail: lastLines(r.stderr, 6) }
+}
 
 // ---------- 10. 文档漂移（需网络，只告警） ----------
 function checkDrift() {
@@ -329,6 +339,8 @@ const tasks = [
   ['7b. dev-server', checkDevServer()],
   ['8. template-smoke', checkSmoke()],
   ['9. new-project', await checkNewProject()],
+  ['9b. new-demo', checkNewDemo()],
+  ['9c. lint-fix', checkFix()],
   ['10. visual-check', noVisual ? { exit: 0, warnOnly: true, summary: '--no-visual：跳过（浏览器自检需要本机 Chrome）' } : checkVisual()],
   ['11. docs-drift', checkDrift()]
 ]

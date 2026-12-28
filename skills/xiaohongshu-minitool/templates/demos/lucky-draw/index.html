@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>抽奖</title>
+  <style>
+    :root { --safe-top: 0px; --safe-bottom: 0px; --brand: #ff5a3c; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #fffaf3; color: #2a2018; }
+    .app { padding: calc(20px + var(--safe-top)) 20px calc(28px + var(--safe-bottom)); display: grid; gap: 14px; justify-items: center; }
+    h1 { font-size: 19px; margin: 0; }
+    .stage { width: 100%; display: grid; gap: 10px; justify-items: center; }
+    canvas { width: min(74vw, 300px); height: min(74vw, 300px); }
+    .result { font-size: 17px; font-weight: 700; min-height: 24px; text-align: center; }
+    .row { display: flex; gap: 10px; width: 100%; }
+    input { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #f0ddca; background: #fff; color: inherit; font-size: 15px; }
+    .row button { min-height: 44px; border-radius: 12px; font-size: 15px; border: 0; padding: 0 16px; }
+    .primary { background: var(--brand); color: #fff; flex: 1; }
+    .ghost { background: #fff; color: #2a2018; border: 1px solid #f0ddca; flex: 1; }
+    button:disabled { opacity: .5; }
+    .candidates { margin: 0; font-size: 12px; color: #96775c; text-align: center; line-height: 1.6; }
+    #status { margin: 0; font-size: 12px; color: #96775c; text-align: center; min-height: 18px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1410; color: #f3e9dc; }
+      input, .ghost { background: #261d16; border-color: #46362a; color: #f3e9dc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app" data-scene="lucky-draw">
+    <h1>抽奖</h1>
+    <div class="stage">
+      <canvas id="wheel" width="600" height="600" aria-label="抽奖转盘"></canvas>
+      <div class="result" id="result">候选准备好了就开抽</div>
+    </div>
+    <div class="row">
+      <input id="addInput" type="text" maxlength="12" placeholder="加一个候选，回车或点添加">
+      <button id="addBtn" type="button">添加</button>
+    </div>
+    <div class="row">
+      <button id="mainBtn" class="primary" type="button">开始抽奖</button>
+      <button id="resetBtn" class="ghost" type="button">恢复默认候选</button>
+    </div>
+    <p class="candidates" id="candidates"></p>
+    <p class="meta" id="meta"></p>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <script src="./platform.js"></script>
+  <script src="./anim-lite.js"></script>
+  <script src="./storage-lite.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "title": "倒计时",
+  "use": "设定秒数后墙钟倒计时，切后台也不乱，结束时震动提醒",
+  "primaryAction": "开始倒计时",
+  "capabilities": ["Storage 持久化 9.46", "震动反馈 9.50", "常亮 9.55"],
+  "keywords": ["倒计时", "计时", "计时器", "还剩多少", "秒表", "timer", "countdown"],
+  "libraries": ["date-lite"]
+}

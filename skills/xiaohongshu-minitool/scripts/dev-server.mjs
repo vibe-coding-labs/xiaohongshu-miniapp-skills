@@ -10,15 +10,24 @@
 //   node scripts/dev-server.mjs --dir ./dist --fail-code saveImageToPhotosAlbum=20001
 //   node scripts/dev-server.mjs --dir ./dist --no-minitool      # 只有 launchOptions，没有 miniTool
 //   node scripts/dev-server.mjs --dir ./dist --client-version none  # 完全不注入 window.xhs
+//   node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED
+//   node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json   # 调用日志实时落盘
 //   node scripts/dev-server.mjs --selftest                  # 自检：起服务、抓页面、验证注入与隔离
+//
+// 调用日志：页面里的 Mock 把每次 window.xhs 调用记在 __MINITOOL_DEV_LOG__；
+// 注入的采集脚本（calls-collector.js）每 1 秒把 __MINITOOL_DEV_EXPORT__() POST 回
+// /__minitool_dev/calls，服务端整份落盘（--log-json 指定路径），所以
+//   GET /__calls.json 读到的就是最近一次落盘的调用记录（api/args/outcome/errCode/at），
+// 没开 --log-json 时日志只留在服务端内存里，进程退出即丢。
 //
 // 只监听 127.0.0.1（脚本拒绝 0.0.0.0 等对外地址），只用于本机预览。
 // Mock 只存在于预览响应里，不会写进任何产物目录或 ZIP。
 
 import { createServer } from 'node:http'
-import { readFile, stat, readdir, access } from 'node:fs/promises'
-import { join, extname, resolve, normalize, sep } from 'node:path'
+import { readFile, writeFile, mkdir, stat, readdir, access, rm } from 'node:fs/promises'
+import { join, extname, resolve, normalize, sep, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { tmpdir } from 'node:os'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const SKILL_DIR = resolve(HERE, '..')
@@ -52,7 +61,9 @@ function parseArgs(argv) {
     latencyMs: 0,
     panel: true,
     gallery: false,
-    selftest: false
+    selftest: false,
+    aiMode: null,
+    logJson: null
   }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -76,19 +87,30 @@ function parseArgs(argv) {
       const eq = pair.indexOf('=')
       if (eq <= 0) { console.error('--fail-code 格式为 <api>=<errCode>'); process.exit(2) }
       opts.failCode[pair.slice(0, eq)] = Number(pair.slice(eq + 1))
-    } else if (arg === '--latency') opts.latencyMs = Number(next())
+    } else if (arg === '--ai-mode') {
+      const mode = next()
+      if (!/^(AI_NOT_ALLOWED|AI_QUOTA_EXCEEDED|AI_CONTENT_BLOCKED)$/.test(mode)) {
+        console.error('--ai-mode 取值：AI_NOT_ALLOWED | AI_QUOTA_EXCEEDED | AI_CONTENT_BLOCKED')
+        process.exit(2)
+      }
+      opts.aiMode = mode
+      if (!opts.fail.includes('AI')) opts.fail.push('AI')
+    } else if (arg === '--log-json') opts.logJson = resolve(next())
+    else if (arg === '--latency') opts.latencyMs = Number(next())
     else if (arg === '--no-panel') opts.panel = false
     else if (arg === '--gallery') opts.gallery = true
     else if (arg === '--selftest') opts.selftest = true
     else if (arg === '--help' || arg === '-h') {
-      console.log('用法: node scripts/dev-server.mjs [--dir <产物目录> | --gallery] [--port 8787] [--client-version 9.55.0|current|unknown|none] [--fail api] [--fail-code api=code] [--no-minitool] [--latency ms] [--no-panel] [--selftest]')
+      console.log('用法: node scripts/dev-server.mjs [--dir <产物目录> | --gallery] [--port 8787] [--client-version 9.55.0|current|unknown|none] [--fail api] [--fail-code api=code] [--ai-mode AI_NOT_ALLOWED|AI_QUOTA_EXCEEDED|AI_CONTENT_BLOCKED] [--log-json <路径>] [--no-minitool] [--latency ms] [--no-panel] [--selftest]')
+      console.log('      AI 失败：--fail AI --ai-mode AI_QUOTA_EXCEEDED；调用日志：GET /__calls.json')
       process.exit(0)
     } else {
       console.error(`未知参数: ${arg}`)
       process.exit(2)
     }
   }
-  if (!Number.isFinite(opts.port) || opts.port < 1 || opts.port > 65535) {
+  // 0 = 让系统分配空闲端口（selftest / 测试用），绑定后会在启动日志里打实际端口
+  if (!Number.isFinite(opts.port) || opts.port < 0 || opts.port > 65535) {
     console.error('端口非法')
     process.exit(2)
   }
@@ -120,6 +142,8 @@ const devConfig = (opts) => JSON.stringify({
   noMiniTool: opts.noMiniTool,
   fail: opts.fail,
   failCode: opts.failCode,
+  aiMode: opts.aiMode || undefined,
+  aiEmptyChoices: opts.aiEmptyChoices === true,
   latencyMs: opts.latencyMs,
   panel: opts.panel
 }).replace(/</g, '\\u003c')
@@ -128,7 +152,8 @@ function inject(html, opts) {
   // 配置必须先于 mock 落地，所以两行都插在 </head> 前（没有 head 时退回 </body> / 文档开头）。
   // 这一行内联脚本只存在于预览响应里，永远不会写进产物目录或 ZIP。
   const boot = '<script>window.__MINITOOL_DEV_CONFIG__ = ' + devConfig(opts) + ';</script>\n' +
-    '<script src="/__minitool_dev/mock.js"></script>\n'
+    '<script src="/__minitool_dev/mock.js"></script>\n' +
+    '<script src="/__minitool_dev/calls.js"></script>\n'
   if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, boot + '</head>')
   if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, boot + '</body>')
   return boot + html
@@ -219,8 +244,85 @@ ${sections}
 </main></body></html>`
 }
 
+// 注入到预览页面的调用日志采集脚本（只存在于预览响应里）。
+// dev-server 把 dev-mock.js 当静态源码下发、拿不到 Mock 闭包，所以由页面侧
+// __MINITOOL_DEV_EXPORT__() 整形，这里只负责定时 POST 回 /__minitool_dev/calls。
+const CALLS_COLLECTOR = [
+  '(function () {',
+  '  "use strict";',
+  '  var last = "";',
+  '  function push() {',
+  '    if (typeof window.__MINITOOL_DEV_EXPORT__ !== "function") return;',
+  '    var body = "";',
+  '    try { body = window.__MINITOOL_DEV_EXPORT__(); } catch (e) { return; }',
+  '    if (!body || body === last) return;',
+  '    last = body;',
+  '    try {',
+  '      if (typeof fetch === "function") {',
+  '        fetch("/__minitool_dev/calls", { method: "POST", headers: { "content-type": "application/json" }, body: body }).catch(function () {});',
+  '      } else if (typeof XMLHttpRequest === "function") {',
+  '        var xhr = new XMLHttpRequest();',
+  '        xhr.open("POST", "/__minitool_dev/calls", true);',
+  '        xhr.setRequestHeader("content-type", "application/json");',
+  '        xhr.send(body);',
+  '      }',
+  '    } catch (e) { /* 忽略：上报失败不影响页面 */ }',
+  '  }',
+  '  window.addEventListener("minitool-mock-log", push);',
+  '  if (typeof setInterval === "function") setInterval(push, 1000);',
+  '})();'
+].join('\n')
+
+// 调用日志的服务端状态：--log-json 时整份落盘（每次覆盖写，进程退出后文件即最后一次
+// 已上报的完整快照，不会只剩半截），不带 --log-json 时只留在内存。
+async function makeCallStore(logJsonPath) {
+  let state = { items: [], state: { clientVersion: null }, updatedAt: null }
+  if (logJsonPath) {
+    try {
+      const text = await readFile(logJsonPath, 'utf8')
+      const parsed = JSON.parse(text)
+      if (Array.isArray(parsed.items)) state.items = parsed.items
+      if (parsed.state) state.state = parsed.state
+      state.updatedAt = parsed.updatedAt || null
+    } catch {
+      // 文件不存在 / 不是合法 JSON：从空开始，第一次上报时整份覆盖
+    }
+    await mkdir(dirname(logJsonPath), { recursive: true })
+    // 启动时就把（读回来的或空的）快照写一份，保证文件先存在，
+    // 崩溃/直接 SIGKILL 也留下最后一次完好的 JSON
+    state.updatedAt = state.updatedAt || new Date().toISOString()
+    await writeFile(logJsonPath, JSON.stringify(state, null, 2) + '\n').catch(() => {})
+  }
+  let writing = Promise.resolve()
+  return {
+    snapshot() { return state },
+    accept(body) {
+      let parsed
+      try {
+        parsed = JSON.parse(body)
+      } catch {
+        return { ok: false, reason: 'invalid-json' }
+      }
+      if (!parsed || !Array.isArray(parsed.items)) return { ok: false, reason: 'items-required' }
+      state = {
+        items: parsed.items,
+        state: parsed.state && typeof parsed.state === 'object' ? parsed.state : { clientVersion: null },
+        updatedAt: new Date().toISOString()
+      }
+      if (logJsonPath) {
+        const text = JSON.stringify(state, null, 2) + '\n'
+        // 串行写，避免两次上报同时落到同一文件造成半截内容
+        writing = writing.then(() => writeFile(logJsonPath, text)).catch(() => {})
+      }
+      return { ok: true, count: state.items.length }
+    },
+    flush() { return writing }
+  }
+}
+
 async function makeServer(opts, root) {
   const mockSource = await readFile(MOCK_PATH, 'utf8')
+  const callStore = await makeCallStore(opts.logJson)
   const galleryEntriesCache = opts.gallery ? await galleryEntries() : null
 
   async function handle(req, res) {
@@ -238,6 +340,31 @@ async function makeServer(opts, root) {
     if (urlPath === '/__minitool_dev/config') {
       res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' })
       res.end(devConfig(opts))
+      return
+    }
+    if (urlPath === '/__minitool_dev/calls.js') {
+      res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' })
+      res.end(CALLS_COLLECTOR)
+      return
+    }
+    // 上报入口：/__minitool_dev/calls（注入的采集脚本用）与 /__calls.json POST（Agent 手 curl 用）等价
+    if ((urlPath === '/__minitool_dev/calls' || urlPath.split('?')[0] === '/__calls.json') && req.method === 'POST') {
+      let body = ''
+      await new Promise((resolvePromise, reject) => {
+        req.setEncoding('utf8')
+        req.on('data', (chunk) => { body += chunk })
+        req.on('end', resolvePromise)
+        req.on('error', reject)
+      })
+      const result = callStore.accept(body)
+      res.writeHead(result.ok ? 200 : 400, { 'content-type': MIME['.json'], 'cache-control': 'no-store' })
+      res.end(JSON.stringify(result))
+      return
+    }
+    if (urlPath.split('?')[0] === '/__calls.json') {
+      const snapshot = callStore.snapshot()
+      res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' })
+      res.end(JSON.stringify(snapshot))
       return
     }
 
@@ -342,6 +469,20 @@ async function selftest() {
     check('注入只发生在响应里', page.includes('/__minitool_dev/config') === false && page.includes('__MINITOOL_DEV_CONFIG__'))
     const mock = await (await fetch(base + '/__minitool_dev/mock.js')).text()
     check('mock 源码可取', mock.includes('miniTool.saveImageToPhotosAlbum') || mock.includes('saveImageToPhotosAlbum'))
+    check('页面注入调用日志采集脚本', page.includes('/__minitool_dev/calls.js'))
+    const collector = await (await fetch(base + '/__minitool_dev/calls.js')).text()
+    check('采集脚本 POST 回 /__minitool_dev/calls', collector.includes('__MINITOOL_DEV_EXPORT__') && collector.includes('/__minitool_dev/calls'))
+    const calls = await (await fetch(base + '/__calls.json')).json()
+    check('GET /__calls.json 返回 {items, state}', Array.isArray(calls.items) && !!calls.state, JSON.stringify(calls).slice(0, 60))
+    const badReport = await fetch(base + '/__minitool_dev/calls', { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'not-json' })
+    check('上报非法 JSON 回 400', badReport.status === 400, 'status=' + badReport.status)
+    const okReport = await (await fetch(base + '/__calls.json', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ items: [{ api: 'getWindowInfo', outcome: 'ok', errCode: null, at: '2026-01-01T00:00:00.000Z', args: '{}' }], state: { clientVersion: 9570 } })
+    })).json()
+    check('POST /__calls.json 写入并回 {ok, count}', okReport.ok === true && okReport.count === 1, JSON.stringify(okReport))
+    const reread = await (await fetch(base + '/__calls.json')).json()
+    check('回读能看到刚上报的调用', reread.items.length === 1 && reread.items[0].api === 'getWindowInfo')
     check('mock 不落在产物目录', !(await readdir(root)).some((n) => n.includes('mock')))
 
     // 越界访问应 403 或 404
@@ -380,7 +521,8 @@ async function selftest() {
   }
 
   // 用不同配置起第二次，验证注入内容随参数变化
-  const server2 = await makeServer(parseArgsFrom(['--fail', 'saveImageToPhotosAlbum', '--fail-code', 'saveImageToPhotosAlbum=20001', '--client-version', '9.42.0']), root)
+  const tmpLog = join(tmpdir(), 'minitool-selftest-' + process.pid + '.json')
+  const server2 = await makeServer(parseArgsFrom(['--fail', 'saveImageToPhotosAlbum', '--fail-code', 'saveImageToPhotosAlbum=20001', '--client-version', '9.42.0', '--ai-mode', 'AI_QUOTA_EXCEEDED', '--log-json', tmpLog]), root)
   const address2 = await listen(server2, 0)
   const base2 = `http://${HOST}:${address2.port}`
   try {
@@ -388,6 +530,11 @@ async function selftest() {
     check('--fail 进入配置', cfg.fail.includes('saveImageToPhotosAlbum'))
     check('--fail-code 进入配置', cfg.failCode.saveImageToPhotosAlbum === 20001)
     check('--client-version 进入配置', cfg.clientVersion === '9.42.0')
+    check('--ai-mode 进入配置并自动注入 fail AI', cfg.aiMode === 'AI_QUOTA_EXCEEDED' && cfg.fail.includes('AI'), JSON.stringify(cfg.fail))
+    check('--log-json 启动即生成文件', await stat(tmpLog).then(() => true, () => false))
+    const logFile = JSON.parse(await readFile(tmpLog, 'utf8'))
+    check('--log-json 初始结构合法', Array.isArray(logFile.items) && logFile.items.length === 0)
+    await rm(tmpLog, { force: true })
   } finally {
     await close(server2)
   }
