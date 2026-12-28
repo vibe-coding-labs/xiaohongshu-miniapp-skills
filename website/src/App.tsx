@@ -324,7 +324,7 @@ export default function App() {
             <ul className="hero-chips" data-reveal aria-label="At a glance">
               <li><Icon name="shield" size={14} />{lang === 'zh' ? '离线可跑' : 'Works offline'}</li>
               <li><Icon name="archive" size={14} />{lang === 'zh' ? 'ZIP ≤ 10 MiB' : 'ZIP ≤ 10 MiB'}</li>
-              <li><Icon name="check" size={14} />{lang === 'zh' ? '13 项回归' : '13 checks'}</li>
+              <li><Icon name="check" size={14} />{lang === 'zh' ? '15 项回归' : '15 checks'}</li>
             </ul>
           </div>
 

@@ -652,7 +652,7 @@ if (visual) {
     `实际 ${realScripts.length} 个 .mjs`)
 
   check(recipes.length >= 6, '指令面板至少 6 条', `实际 ${recipes.length} 条`)
-  eq(recipes.length, 7, '指令面板当前 7 条（安装/读库/生成/预览/检查打包/上传预检/场景 prompt）')
+  eq(recipes.length, 8, '指令面板当前 8 条（安装/读库/一句话生成/生成/预览/检查打包/上传预检/场景 prompt）')
   eq(new Set(recipes.map((r) => r.id)).size, recipes.length, '每条指令 id 唯一（React key 不会撞）')
   for (const r of recipes) {
     const label = r.id
@@ -667,12 +667,18 @@ if (visual) {
     check(!/\{\{|\}\}|lorem|TODO|placeholder/i.test(r.code.zh + r.code.en), `${label} 指令里没有模板占位符`)
   }
 
-  // 覆盖度：安装、读库、生成、预览、检查、打包、上传预检、场景 prompt 都要有。
+  // 覆盖度：安装、读库、一句话生成、生成、预览、检查、打包、上传预检、场景 prompt 都要有。
   const kinds = recipes.map((r) => r.id)
-  for (const need of ['install', 'brief', 'scaffold', 'preview', 'check', 'upload', 'scenario']) {
+  for (const need of ['install', 'brief', 'recipe', 'scaffold', 'preview', 'check', 'upload', 'scenario']) {
     check(kinds.includes(need), `指令覆盖 ${need}`)
   }
-  eq(recipes.filter((r) => r.where === 'agent').length, 2, '有 2 条发给 Agent 的对话框 prompt')
+  eq(recipes.filter((r) => r.where === 'agent').length, 3, '有 3 条发给 Agent 的对话框 prompt（一句话生成 / 场景改写 / 场景 prompt）')
+
+  // 「一句话生成」那条必须是可粘贴的 agent 指令：说清需求、指向 new-demo.mjs、并提到真实场景名。
+  const recipeCard = recipes.find((r) => r.id === 'recipe')
+  eq(recipeCard.where, 'agent', '一句话生成是一条发给 Agent 的对话框 prompt')
+  check(/new-demo\.mjs/.test(recipeCard.code.zh + recipeCard.code.en), '一句话生成指令引用 new-demo.mjs')
+  check(/--match/.test(recipeCard.code.zh + recipeCard.code.en), '一句话生成指令引用 --match 场景匹配')
   check(recipes.filter((r) => r.where === 'terminal').length >= 4, '终端指令至少 4 条')
 
   // 命令里出现的每个脚本名都必须真实存在于 skill 的 scripts 目录。
@@ -681,9 +687,20 @@ if (visual) {
   check(referenced.length >= 5, '指令至少引用 5 个不同的 skill 脚本', `实际 ${referenced.length} 处`)
   const deduped = Array.from(new Set(referenced))
   eq(deduped.filter((s) => !realScripts.includes(s)), [], '指令里提到的脚本都在 scripts/ 目录里存在')
-  for (const s of ['new-project.mjs', 'dev-server.mjs', 'lint-h5.mjs', 'pack.mjs']) {
+  for (const s of ['new-demo.mjs', 'new-project.mjs', 'dev-server.mjs', 'lint-h5.mjs', 'pack.mjs']) {
     check(deduped.includes(s), `指令覆盖 ${s}`)
   }
+
+  // 指令里出现的场景名必须是 new-demo.mjs 真实支持的场景（跑一遍 --list 取 id，而不是硬编码）。
+  const { spawnSync } = await import('node:child_process')
+  const listRun = spawnSync(process.execPath, [join(scriptsDir, 'new-demo.mjs'), '--list'], { encoding: 'utf8' })
+  check(listRun.status === 0, 'new-demo.mjs --list 能跑通', String(listRun.stderr || '').slice(0, 200))
+  const sceneIds = Array.from(String(listRun.stdout).matchAll(/（([a-z][a-z0-9-]{2,24})）/g)).map((m) => m[1])
+  check(sceneIds.length === 7, 'new-demo.mjs --list 列出 7 个场景', `实际 ${sceneIds.join(', ')}`)
+  const sceneRefs = Array.from(allCodes.matchAll(/--scene\s+([a-z][a-z0-9-]{2,24})/g)).map((m) => m[1])
+  check(sceneRefs.length >= 1, '指令里至少给出 1 个 --scene 生成命令', `实际 ${sceneRefs.length} 处`)
+  eq(sceneRefs.filter((id) => !sceneIds.includes(id)), [],
+    '指令里 --scene 用到的场景都在 new-demo.mjs --list 里存在')
 
   // 安装指令必须与 README 的安装方式一致（避免页面上教一套、README 教另一套）。
   const install = recipes.find((r) => r.id === 'install')

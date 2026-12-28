@@ -82,6 +82,24 @@ node scripts/new-demo.mjs --scene poll --dir ./my-poll # 生成完整小工具�
 拼 `index.html`、复制 `platform.js` 与场景声明的库、替换存储命名空间，并保证**三件套版本守卫**
 （`window.xhs.miniTool` → 版本达标 → 方法存在）与**能力缺失时降级**（版本未知一律拒绝，绝不回退浏览器存储）。
 
+**从一句需求到 ZIP 的 5 步**（用户只给一句话时，Agent 照这五步走，不要从空目录手写）：
+
+| 步 | 做什么 | 命令 / 依据 |
+| --- | --- | --- |
+| 1 选场景 | 用需求关键词匹配最接近的配方，拿到场景 id 与所需平台能力 | `new-demo.mjs --match "<用户原话>"`；没命中就用 `--list` 挑最接近的 |
+| 2 生成 | 按场景渲染整份项目（`index.html` + `platform.js` + 命中的库 + `app.js`） | `new-demo.mjs --scene <id> --dir ./<name>`（已自动 lint + pack） |
+| 3 定制 | **只改**场景里的文案、配色与业务字段；`app.js` 的守卫/降级/存储命名空间保持不动 | 改 `templates/recipes/<id>/{body.html,style.css,app.js}` 对应的生成产物 |
+| 4 预览 | 用 Mock 跑一遍正常态、低版本态、能力缺失态 | `dev-server.mjs --dir ./<name>`（`--client-version 9.42.0` / `unknown`） |
+| 5 检查打包 | 零 error 后打包，确认 ZIP 门禁 | `lint-h5.mjs --fix ./<name>` → `pack.mjs ./<name>` → `zip-acceptance.md` |
+
+**定制边界**（五步里最容易做坏的）：
+
+- 改文案/配色/题面字段：直接改，不影响守卫。
+- 增删功能涉及的平台能力（Storage / vibrate / 排行榜 / 分享）：必须同步 `meta.json` 的 `requires`，
+  让生成器把它写进 `getMiniToolForClient(minClientVersion, methodNames)` 的方法清单；能力缺失时保持「内存态 + 明确提示」的降级路径。
+- **不要**把守卫换成 `typeof window.xhs !== 'undefined'` 一类的弱判断，也不要在守卫失败时回退浏览器存储——
+  生成器写好的 `XhsPlatform` 已经是平台唯一认可的写法，改了就等于自断版本判断。
+
 **六个可直接复制的库**（`libraries/`，经典脚本 IIFE，合计 51.8 KiB）：
 `anim-lite`（补间/缓动）、`chart-mini`（柱状/折线/环形图）、`date-lite`（日期/倒计时）、
 `layout-lite`（Canvas 文字折行/排版）、`qr-lite`（离线二维码编码，已对拍 Python qrcode 逐模块一致）、

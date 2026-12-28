@@ -53,6 +53,23 @@ async function getMiniTool(minimumClientVersion, methodNames) {
 - 能力不可用时**降级**：停用入口、给出提示、只在内存里保留未保存内容；不要伪造成功，也不要回退浏览器存储。
 - 每个平台调用都要处理 `fail` / reject 的 `errCode`。
 
+## 3.5 一句话场景：先看有没有现成配方（先查再用）
+
+高频小工具（计数器、投票、抽奖、倒计时、记分板、打卡、待办）已经有踩过坑的配方，
+**不要从零手写**：先按需求匹配场景，再在生成的骨架里改文案与逻辑。
+
+```sh
+node scripts/new-demo.mjs --list                      # 7 个场景：中文名 / 用途 / 平台能力 / 关键词
+node scripts/new-demo.mjs --match "做个投票器"          # 一句话需求 → 最接近的场景 + 生成命令
+node scripts/new-demo.mjs --scene poll --dir ./my-poll  # 生成完整项目（自动 lint + pack）
+```
+
+- 命中场景：按 `--match` 输出的建议把 `--dir` 换成你要的目录名，生成后只改场景里的文案、配色和题面字段。
+- 没命中：拿最接近的场景当脚手架（三件套守卫、Storage 命名空间、降级提示都已写好），
+  对照 `templates/recipes/<id>/` 四件套（`meta.json` / `body.html` / `style.css` / `app.js`）看每个字段的作用，
+  或从 `templates/starter/` 起手按下面的流程写。
+- 生成的 `app.js` 已经做了「平台不可用 → 只留内存态 + 明确提示」，改逻辑时不要把它删掉改回去。
+
 ## 4. 本地预览
 
 普通浏览器可做初步冒烟（此时 `window.xhs` 为 `undefined`，所有平台能力应优雅降级，不报错）。

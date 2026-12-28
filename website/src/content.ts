@@ -89,7 +89,7 @@ export const hero = {
     kicker: 'Agent Skill · Xiaohongshu MiniTool starter kit',
     title: 'The scaffolding that lets AI get MiniTool right.',
     sub:
-      'Not a pile of templates. It is the development starter kit for Xiaohongshu MiniTool: the whole official doc site as an offline snapshot, nine sandbox-compliant scaffolds, and local checks that tell an agent exactly what a restricted WebView will refuse — so the first build is the one that ships.',
+      'Not a pile of templates. It is the development starter kit for Xiaohongshu MiniTool: the whole official doc site as an offline snapshot, nine sandbox-compliant scaffolds, seven one-line recipe demos, and local checks that tell an agent exactly what a restricted WebView will refuse — so the first build is the one that ships.',
     startLabel: 'Read the quick start',
     viewLabel: 'View on GitHub',
     terminal: [
@@ -104,7 +104,7 @@ export const hero = {
     kicker: 'Agent Skill · 小红书小工具开发脚手架',
     title: '让 AI 一次就把小红书小工具写对。',
     sub:
-      '不只是模板集合。这是小红书小工具（MiniTool）的开发脚手架：官方文档整站离线快照、9 套已满足沙箱约束的脚手架、一套本地校验脚本——告诉 Agent 受限 WebView 到底会拒绝什么，让第一次交付就是能上传的那一版。',
+      '不只是模板集合。这是小红书小工具（MiniTool）的开发脚手架：官方文档整站离线快照、9 套已满足沙箱约束的脚手架、7 个「一句话」场景 demo、一套本地校验脚本——告诉 Agent 受限 WebView 到底会拒绝什么，让第一次交付就是能上传的那一版。',
     startLabel: '看快速开始',
     viewLabel: '在 GitHub 查看',
     terminal: [
@@ -154,8 +154,8 @@ export const pains: Pain[] = [
       zh: '本地能打开的 ZIP 也可能被拒：根目录唯一 index.html、只用相对路径、10 MiB / 2000 条目。'
     },
     answer: {
-      en: 'pack.mjs builds and checks the archive without system zip; regress.mjs runs all thirteen checks in one command.',
-      zh: 'pack.mjs 不依赖系统 zip 就完成打包与门禁；regress.mjs 一条命令跑完 13 项检查。'
+      en: 'pack.mjs builds and checks the archive without system zip; regress.mjs runs all fifteen checks in one command.',
+      zh: 'pack.mjs 不依赖系统 zip 就完成打包与门禁；regress.mjs 一条命令跑完 15 项检查。'
     }
   },
   {
@@ -194,10 +194,10 @@ export const audience = [
 export const stats = [
   { value: '52', icon: 'doc', label: { en: 'official docs, offline', zh: '篇官方文档离线快照' } },
   { value: '9', icon: 'blocks', label: { en: 'ready-to-use scaffolds', zh: '套开箱即用脚手架' } },
-  { value: '4', icon: 'play', label: { en: 'runnable demos', zh: '个可跑 demo' } },
+  { value: '11', icon: 'play', label: { en: 'runnable demos', zh: '个可跑 demo' } },
   { value: '6', icon: 'puzzle', label: { en: 'copy-in libraries', zh: '个即拷即用小库' } },
   { value: '30+', icon: 'plug', label: { en: 'mocked platform APIs', zh: '个平台 API 已 Mock' } },
-  { value: '13', icon: 'gauge', label: { en: 'regression checks, one command', zh: '项回归检查一条命令' } }
+  { value: '15', icon: 'gauge', label: { en: 'regression checks, one command', zh: '项回归检查一条命令' } }
 ] as Stat[]
 
 export const features: Feature[] = [
@@ -261,7 +261,7 @@ export const scaffolds: Scaffold[] = [
   { name: 'vue-starter', dep: 'vue 3', thumb: 'vue-starter', size: '29.2 KiB', kind: 'build', use: { en: 'Vue 3 single-file components, runtime-only, ZIP 29 KiB', zh: 'Vue 3 单文件组件、runtime-only，ZIP 29 KiB' }, tag: { en: 'framework', zh: '框架' } },
   { name: 'react-starter', dep: 'react 18', thumb: 'react-starter', size: '47.9 KiB', kind: 'build', use: { en: 'React 18 + JSX, production NODE_ENV, ZIP 48 KiB', zh: 'React 18 + JSX，production NODE_ENV，ZIP 48 KiB' }, tag: { en: 'framework', zh: '框架' } },
   { name: 'three-scene', dep: 'three r160', thumb: 'three-scene', size: '113 KiB', kind: 'build', use: { en: '3D scene on WebGL1, ZIP 113 KiB', zh: 'WebGL1 上的 3D 场景，ZIP 113 KiB' }, tag: { en: '3d', zh: '3D' } },
-  { name: 'demos/', dep: 'none', thumb: 'demos', size: '4 demos', kind: 'zero', use: { en: 'lucky-wheel, qr-card, spend-track, pomodoro — runnable today', zh: '抽奖轮盘、二维码名片、记账、番茄钟——开箱即跑' }, tag: { en: 'demo', zh: 'demo' } }
+  { name: 'demos/', dep: 'none', thumb: 'demos', size: '11 demos', kind: 'zero', use: { en: 'lucky-wheel, qr-card, spend-track, pomodoro + 7 one-line recipe demos (counter, poll, lucky-draw, countdown, scoreboard, checkin, todo)', zh: '抽奖轮盘、二维码名片、记账、番茄钟 + 7 个「一句话」场景 demo（计数器、投票、抽奖转盘、倒计时、记分板、打卡、待办）' }, tag: { en: 'demo', zh: 'demo' } }
 ]
 
 export const scripts: Script[] = [
@@ -271,9 +271,9 @@ export const scripts: Script[] = [
   { name: 'lint-h5.mjs', icon: 'clipboardCheck', what: { en: 'Static constraint linter', zh: '静态约束检查' } },
   { name: 'pack.mjs', icon: 'archive', what: { en: 'ZIP build + structure/size gates', zh: 'ZIP 打包 + 结构/体积门禁' } },
   { name: 'check-docs.mjs', icon: 'sync', what: { en: 'Doc revision compare / --sync', zh: '文档修订号比对 / --sync' } },
-  { name: 'test-mock.mjs', icon: 'beaker', what: { en: 'Mock behavior, 50 assertions', zh: 'Mock 行为 50 项断言' } },
+  { name: 'test-mock.mjs', icon: 'beaker', what: { en: 'Mock behavior + AI error codes + call log, 75 assertions', zh: 'Mock 行为 + AI 失败码 + 调用日志，75 项断言' } },
   { name: 'test-templates.mjs', icon: 'cpu', what: { en: 'Template smoke, DOM stub', zh: '模板冒烟，DOM 替身' } },
-  { name: 'regress.mjs', icon: 'cycle', what: { en: 'All 13 checks in one command', zh: '一条命令跑完 13 项检查' } }
+  { name: 'regress.mjs', icon: 'cycle', what: { en: 'All 15 checks in one command', zh: '一条命令跑完 15 项检查' } }
 ]
 
 export const rules: Rule[] = [
@@ -333,7 +333,7 @@ export const commands: Command[] = [
     icon: 'play',
     title: { en: 'Run one command regression', zh: '一条命令全量回归' },
     code: 'node skills/xiaohongshu-minitool/scripts/regress.mjs --fast',
-    note: { en: '13 checks: lint, pack, mock, templates, docs.', zh: '13 项：lint、打包、Mock、模板、文档。' }
+    note: { en: '15 checks: lint, pack, mock, templates, demos, docs.', zh: '15 项：lint、打包、Mock、模板、场景 demo、文档。' }
   },
   {
     icon: 'eye',
@@ -344,7 +344,7 @@ export const commands: Command[] = [
 ]
 
 /**
- * Agent 一键复制指令面板：7 条覆盖「装上 → 读懂 → 生成 → 预览 → 检查打包 → 上传预检 → 场景化开发」。
+ * Agent 一键复制指令面板：8 条覆盖「装上 → 读懂 → 一句话生成 → 生成 → 预览 → 检查打包 → 上传预检 → 场景化改写」。
  * 全部命令都在仓库根目录执行（安装那条除外，它把 skill 复制进 .claude/skills/）。
  */
 export const recipes: Recipe[] = [
@@ -378,6 +378,23 @@ export const recipes: Recipe[] = [
     result: {
       en: 'The agent answers with a file list + scaffold choice, not code it invented.',
       zh: 'Agent 先回一份「要读的文件 + 选的脚手架」清单，而不是凭空开写。'
+    }
+  },
+  {
+    id: 'recipe',
+    icon: 'sparkle',
+    title: { en: 'One sentence → a working tool', zh: '一句话 → 一个能跑的小工具' },
+    where: 'agent',
+    requires: { en: 'Skill installed · say what the tool should do', zh: '已装好 Skill · 直接说工具要做什么' },
+    code: {
+      en:
+        'Use the xiaohongshu-minitool skill to build a daily check-in tool for a workout habit: tap once a day, show the current streak and a 14-day history, persist locally on the platform. First run node skills/xiaohongshu-minitool/scripts/new-demo.mjs --match "每日打卡" to pick the closest recipe, then generate it with --scene checkin --dir ./my-checkin, and change only copy, colors and the streak rules. Finish with lint --fix and pack, and tell me which window.xhs APIs and version gates the generated code relies on.',
+      zh:
+        '用 xiaohongshu-minitool 这个 skill 做一个健身习惯的每日打卡小工具：每天点一次，显示连续天数与最近 14 天记录，本地持久化。先跑 node skills/xiaohongshu-minitool/scripts/new-demo.mjs --match "每日打卡" 匹配最接近的场景，再用 --scene checkin --dir ./my-checkin 生成，只改文案、配色和连续天数规则。最后跑 lint --fix 和 pack，并告诉我生成的代码依赖哪些 window.xhs API 与版本门槛。'
+    },
+    result: {
+      en: 'A generated project directory, its lint/pack output, and the API version list — not a hand-written empty skeleton.',
+      zh: '拿到生成好的项目目录、lint/pack 输出与 API 版本清单，而不是手写的空骨架。'
     }
   },
   {
@@ -609,7 +626,7 @@ export const captions = {
   flow: { en: 'From idea to upload', zh: '从想法到上传' },
   commands: { en: 'Commands you will actually run', zh: '真正会用到的命令' },
   copy: { en: 'Copy', zh: '复制' },
-  regress: { en: 'One command, thirteen checks', zh: '一条命令，13 项检查' },
+  regress: { en: 'One command, fifteen checks', zh: '一条命令，15 项检查' },
   regressOutput: [
     '✓ 1. skill-format      frontmatter valid, skills-ref validate: Valid',
     '✓ 2. docs-snapshot     4 entries + 23 external links registered',
@@ -618,11 +635,11 @@ export const captions = {
     '✓ 5. pack-templates    ZIP 2.3 – 15.4 KiB, gates pass',
     '✓ 6. libraries         6 libraries, 51.8 KiB, lint + globals OK',
     '✓ 6b. build-templates  minify + production define, three pinned WebGL1',
-    '✓ 7. mock-behavior     50/50',
-    '✓ 7b. dev-server       17/17 (gallery mode 7)',
-    '✓ 8. template-smoke    209/209',
-    '✓ 9. new-project       13 generated (9 templates + 4 demos)',
-    '✓ 10. visual-check     13 entries, 0 console errors',
+    '✓ 7. mock-behavior     75/75',
+    '✓ 7b. dev-server       26/26 (gallery mode 7)',
+    '✓ 8. template-smoke    325/325',
+    '✓ 9. new-project       20 generated (9 templates + 11 demos)',
+    '✓ 10. visual-check     20 entries, 0 console errors',
     '✓ 11. docs-drift       snapshot matches live revisions'
   ],
   footerNote: {

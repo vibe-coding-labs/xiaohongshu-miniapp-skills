@@ -6,11 +6,13 @@ Website: https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/  (langua
 
 **The development scaffolding for Xiaohongshu MiniTool (RedNote MiniTool) that lets an AI get it right the first time.** A MiniTool is an offline H5 app (HTML/CSS/JS) that runs inside a restricted sandbox WebView of the Xiaohongshu app — no networking, no inline scripts, Chrome 61 baseline, and a ZIP whose root must hold exactly one `index.html`. That constraint set is where agents usually fail, so this repo is built to tell them what will be rejected before they write the code:
 an **offline snapshot of the entire official doc site** plus condensed cheat sheets, workflows for greenfield / rewrite / API / packaging, **nine ready-to-run scaffolds** (zero-build, Vite, Vue, React,
-WebGL, Three.js), **four runnable demos**, **six copy-in libraries** (QR, charts, tween, date, text layout, storage),
+WebGL, Three.js), **eleven runnable demos**, **seven one-line recipes** (counter, poll, lucky draw, countdown,
+scoreboard, check-in, todo — a single sentence in, a lint-clean packable project out, via `new-demo.mjs --match/--scene`),
+**six copy-in libraries** (QR, charts, tween, date, text layout, storage),
 a **platform API mock + preview server + gallery**, a **headless-browser visual check**, and **static check /
 packaging / regression scripts** that need nothing but Node.
 
-It serves two audiences: **agents** read `SKILL.md` (task-based loading table) and run the scripts; **humans** browse the gallery, preview at `http://127.0.0.1:8787`, and copy commands verbatim.
+It serves two audiences: **agents** read `SKILL.md` (task-based loading table), turn one sentence into a project with `new-demo.mjs`, and run the scripts; **humans** browse the gallery, preview at `http://127.0.0.1:8787`, and copy commands verbatim.
 
 ## What MiniTool is
 
@@ -151,7 +153,7 @@ node scripts/check-docs.mjs --sync --prune
 
 # Local preview / mock (binds 127.0.0.1 only; injection never lands in the ZIP)
 node scripts/dev-server.mjs --dir ./dist
-node scripts/dev-server.mjs --gallery           # gallery of all 9 templates + 4 demos
+node scripts/dev-server.mjs --gallery           # gallery of all 9 templates + 11 demos
 node scripts/dev-server.mjs --selftest          # preview server self-test (26 assertions, incl. gallery, /__calls.json, --log-json)
 node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED   # AI error codes: NOT_ALLOWED / CONTENT_BLOCKED / QUOTA_EXCEEDED
 node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json                # call log to disk; inspect via /__calls.json
@@ -198,14 +200,14 @@ node scripts/linkcheck.mjs ../..
 ### Website checks
 
 The site is a single-page overview: hero with a sandbox diagram, a template gallery (one hand-drawn SVG thumbnail per
-scaffold), a scenario → stack → template matrix, a four-step flow, and command cards with one-click copy. All graphics
+scaffold), a scenario → stack → template matrix, a six-step Agent workflow, and command cards with one-click copy. All graphics
 are inline SVG, zero third-party libraries, zero external requests (only the GitHub star API is called live).
 
 ```sh
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # from the repository root:
-node website/scripts/check-site.mjs      # 417 assertions, offline: language default, star cache,
+node website/scripts/check-site.mjs      # 434 assertions, offline: language default, star cache,
                                          # icons/thumbnails, positioning copy, copy-paste recipes (scripts must
                                          # exist on disk), agent workflow steps vs SKILL.md loading table,
                                          # motion gating, copy branches, dist output, CI/README sync
