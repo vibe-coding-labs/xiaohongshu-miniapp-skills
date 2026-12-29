@@ -1211,6 +1211,141 @@ if (need('docs')) {
   check(/\[English\]\(README\.md\)/.test(readmeZh) && /README\.zh-CN\.md/.test(readme.split('\n').slice(0, 4).join(' ')),
     '两份 README 顶部互相链接')
 
+  /* ---- 顶部一键安装提示词：仓库里最重要的东西，必须真的在 README 最顶上、且官网同文 ---- */
+  // 用户只做两件事：把 README 顶上的提示词复制给自己的 Agent，Agent 就自己把 skill 装好。
+  // 所以这条链路要被测试钉死：位置（前 40 行、先于徽章）、必备要素、中英对齐、官网同文。
+
+  /** 取文本里第一个 fenced text 块的行；没有则返回 null。 */
+  const textBlock = (text) => {
+    const lines = text.split('\n')
+    const start = lines.findIndex((l) => l.trim() === '```text')
+    if (start < 0) return null
+    const end = lines.findIndex((l, i) => i > start && l.trim() === '```')
+    if (end < 0) return null
+    return { start: start + 1, lines: lines.slice(start + 1, end) }
+  }
+
+  const P = 'vibe-coding-labs/xiaohongshu-miniapp-skills'
+  const promptMusts = [
+    [P, '仓库 URL'],
+    ['cp -R', '复制 skill 目录的命令'],
+    ['skills/xiaohongshu-minitool', '要复制的目标目录'],
+    ['regress.mjs --fast', '装完自检命令'],
+    ['SKILL.md', '装完要读的入口文件'],
+    ['v18', 'Node 版本门槛']
+  ]
+
+  for (const [name, text] of [['README.md', readme], ['README.zh-CN.md', readmeZh]]) {
+    const blk = textBlock(text)
+    check(Boolean(blk), `${name} 有可一键复制的提示词代码块（第一个 fenced text 块）`)
+    if (!blk) continue
+    // 位置：代码块必须在前 40 行内（README 比它长十倍，放到中部就等于没人看见）。
+    check(blk.start <= 40, `${name} 的提示词代码块在前 40 行内`, `起始行 ${blk.start}`)
+    // 顺序：提示词必须排在 star 徽章前面——徽章是装饰，提示词是入口。
+    const shieldsAt = text.indexOf('img.shields.io')
+    check(shieldsAt < 0 || text.indexOf('```text') < shieldsAt,
+      `${name} 的提示词排在 star 徽章之前`)
+    for (const [needle, label] of promptMusts) {
+      check(blk.lines.some((l) => l.includes(needle)), `${name} 提示词含${label}（${needle}）`)
+    }
+  }
+
+  // 中英两块要素一致：把「必须同时出现在两侧」的锚点逐个比对，防止只改一侧。
+  {
+    const en = textBlock(readme)
+    const zh = textBlock(readmeZh)
+    check(Boolean(en && zh), '中英 README 都带提示词代码块')
+    if (en && zh) {
+      const anchorsFor = (lines) =>
+        [P, 'cp -R', 'skills/xiaohongshu-minitool', 'regress.mjs --fast', 'SKILL.md', '--match']
+          .filter((a) => lines.some((l) => l.includes(a)))
+      check(anchorsFor(en.lines).length === anchorsFor(zh.lines).length,
+        '中英提示词的必备要素一致', `en ${anchorsFor(en.lines).length} / zh ${anchorsFor(zh.lines).length}`)
+      // 「复制到的东西要一样」：行数一致（步骤条数不歪）。
+      check(en.lines.length === zh.lines.length, '中英提示词行数一致', `en ${en.lines.length} / zh ${zh.lines.length}`)
+    }
+  }
+
+  // 官网区块标题/引子必须与 README 顶部同样的措辞（用户先看文档再进官网，文案不能漂）。
+  {
+    const body = (t) => t.split('\n').slice(0, 12).join(' ').replace(/\s+/g, ' ')
+    const enTitle = /Copy this into your Claude[^\n]*installs itself/.exec(readme)
+    const zhTitle = /把这段提示词复制给你的 Claude[^\n]*装好/.exec(readmeZh)
+    check(Boolean(enTitle), 'README.md 顶部标题是「复制给你的 Claude，它会自己装好」')
+    check(Boolean(zhTitle), 'README.zh-CN.md 顶部标题同义')
+    const srcTop = readFileSync(join(ROOT, 'src', 'content.ts'), 'utf8')
+    check(/kicker: \{ en: 'The most important thing in this repo', zh: '整个仓库里最重要的东西' \}/.test(srcTop),
+      '官网区块引子与 README 正文同一句话')
+    check(/^## .*Copy this into your Claude/m.test(readme) && /^## .*把这段提示词复制给你的 Claude/m.test(readmeZh),
+      '中英 README 的提示词是一个二级标题（不会缩进成小字）')
+    check(/The most important thing in this repo/.test(readme), 'README.md 正文点明这是仓库里最重要的东西')
+    check(/整个仓库里最重要的东西/.test(readmeZh), 'README.zh-CN.md 正文点明这是仓库里最重要的东西')
+    check(/你一条命令都不用敲|you don't type a single command/.test(readme + readmeZh),
+      'README 说明用户一条命令都不用敲')
+    void body
+  }
+
+  // 官网首页那段提示词必须与 README 逐行同文（用户在哪复制都一样）。
+  {
+    const src = readFileSync(join(ROOT, 'src', 'content.ts'), 'utf8')
+    const i0 = src.indexOf('export const installPrompt')
+    check(i0 >= 0, 'src/content.ts 导出 installPrompt')
+    if (i0 >= 0) {
+      const seg = src.slice(i0, src.indexOf('} as const', i0))
+      const litLines = (from) => {
+        const a = seg.indexOf(from)
+        const b = seg.indexOf('].join', a)
+        const raw = seg.slice(seg.indexOf('[', a) + 1, seg.lastIndexOf(']', b))
+        // 逐字符扫描单引号字面量（内容里没有 ' 以外的需要解析的语法）。
+        const out = []
+        let i = 0
+        while (i < raw.length) {
+          if (raw[i] !== "'") {
+            i += 1
+            continue
+          }
+          let j = i + 1
+          let buf = ''
+          while (j < raw.length) {
+            if (raw[j] === '\\') {
+              buf += raw[j + 1]
+              j += 2
+              continue
+            }
+            if (raw[j] === "'") break
+            buf += raw[j]
+            j += 1
+          }
+          out.push(buf)
+          i = j + 1
+        }
+        return out
+      }
+      const siteEn = litLines('en: [')
+      const siteZh = litLines('zh: [')
+      for (const [name, siteLines, readmeText] of [
+        ['README.md', siteEn, readme],
+        ['README.zh-CN.md', siteZh, readmeZh]
+      ]) {
+        const blk = textBlock(readmeText)
+        check(Boolean(blk) && blk.lines.length === siteLines.length,
+          `官网 installPrompt 与 ${name} 提示词行数一致`, `官网 ${siteLines.length} / 文档 ${blk ? blk.lines.length : '无'}`)
+        if (!blk) continue
+        const diffs = []
+        for (let i = 0; i < Math.min(blk.lines.length, siteLines.length); i += 1) {
+          if (blk.lines[i].trim() !== siteLines[i].trim()) diffs.push(i + 1)
+        }
+        check(diffs.length === 0, `官网 installPrompt 与 ${name} 提示词逐行一致`, `不同行 ${diffs.join(',') || '无'}`)
+      }
+    }
+    // 首页源码真的渲染它（不是只写进数据数组）。
+    const appSrc = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8')
+    check(/installPrompt\.body\[lang\]/.test(appSrc), 'App.tsx 用 installPrompt.body[lang] 渲染提示词')
+    check(/data-install-prompt/.test(appSrc), 'App.tsx 给提示词块打 data-install-prompt 标记')
+    check(/className="install-ai"[^]*CopyButton/.test(appSrc) || /<CopyButton[^]*copyLabel\[lang\]/.test(appSrc),
+      '安装区块复用 CopyButton 组件')
+  }
+
   const pagesYml = readFileSync(join(ROOT, '..', '.github', 'workflows', 'pages.yml'), 'utf8')
   check(/website/.test(pagesYml) && /deploy-pages|upload-pages-artifact/.test(pagesYml),
     'pages.yml 仍从 website/ 构建并部署 GitHub Pages')

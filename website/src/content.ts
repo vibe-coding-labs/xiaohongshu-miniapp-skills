@@ -583,6 +583,56 @@ export const workflow: WorkflowStep[] = [
   }
 ]
 
+/**
+ * 首屏安装提示词：整段粘给 Claude（或任何能跑 shell 的 Agent），它自己 clone、复制进 .claude/skills/、
+ * 跑 regress --fast 自检再汇报。文案与仓库 README 顶部区块保持一致（check-site 会比对关键要素）。
+ */
+export const installPrompt = {
+  // 与两份 README 顶部「复制给你的 Claude」代码块逐字一致（check-site 会逐行比对），
+  // 用户在文档里复制到的和页面上复制到的是同一段提示词。
+  // 区块标题与 README 顶部的二级标题逐字一致：用户先看文档再进官网，措辞不能漂。
+  kicker: { en: 'The most important thing in this repo', zh: '整个仓库里最重要的东西' },
+  copyLabel: { en: 'Copy the prompt', zh: '复制提示词' },
+  body: {
+    en: [
+      'Install the Xiaohongshu MiniTool Skill from https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills, then tell me what is in it.',
+      '',
+      'Steps (do them in order, and stop instead of guessing):',
+      '1. Confirm you can run shell commands and that `node --version` already prints v18 or higher. If either is false, stop and tell me.',
+      '2. From the project where you are working, run:',
+      '   mkdir -p .claude/skills',
+      '   git clone --depth 1 https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills.git /tmp/xhs-minitool-skills',
+      '   cp -R /tmp/xhs-minitool-skills/skills/xiaohongshu-minitool .claude/skills/',
+      '   If your own agent uses a different skills directory, copy the same folder there instead of `.claude/skills/`.',
+      '3. Verify the install from the clone:',
+      '   cd /tmp/xhs-minitool-skills && node skills/xiaohongshu-minitool/scripts/regress.mjs --fast',
+      '   It must end with "全部 15 项通过". If it does not, stop and show me the last 30 lines.',
+      '   If it hangs or Chrome crashes, run it once more with `MINITOOL_CHROME=none` in front (skips the browser-only check) and say that you did.',
+      '4. Read `.claude/skills/xiaohongshu-minitool/SKILL.md` and follow its "load by task" table for what I ask next.',
+      '5. Do not npm install, do not run scripts from languages other than Node, and make no network requests beyond the two git clone/mkdir/cp steps above. Never touch files outside the project\'s skills directory and `/tmp/xhs-minitool-skills`.',
+      '6. Reply with: the install path you used, the regress result, the three-part version guard in one sentence, and the exact command that turns a one-sentence idea into a project (`new-demo.mjs --match`).'
+    ].join('\n'),
+    zh: [
+      '从 https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills 把这个小红书小工具 Skill 装好，然后告诉我它里面有什么。',
+      '',
+      '步骤（按顺序做，做不了就停，不要猜）：',
+      '1. 先确认你能执行 shell 命令，且 `node --version` 已经输出 v18 或更高。任一不满足，停下来告诉我。',
+      '2. 在当前工作的项目根目录执行：',
+      '   mkdir -p .claude/skills',
+      '   git clone --depth 1 https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills.git /tmp/xhs-minitool-skills',
+      '   cp -R /tmp/xhs-minitool-skills/skills/xiaohongshu-minitool .claude/skills/',
+      '   如果你用的 Agent 的 skills 目录不是 `.claude/skills/`，把同一个文件夹复制到那个目录。',
+      '3. 在克隆目录里验证安装：',
+      '   cd /tmp/xhs-minitool-skills && node skills/xiaohongshu-minitool/scripts/regress.mjs --fast',
+      '   输出结尾必须是「全部 15 项通过」。不是的话停下来，把最后 30 行贴给我；',
+      '   若卡住或 Chrome 崩溃，在命令前加 `MINITOOL_CHROME=none` 再跑一次（会跳过无头浏览器自检），并告诉我你加了。',
+      '4. 读 `.claude/skills/xiaohongshu-minitool/SKILL.md`，之后我要你做的事都按它的「按任务加载」表取对应文件。',
+      '5. 不要 npm install，不要用 Node 以外的语言跑脚本，除第 2 步的 mkdir / git clone / cp 之外不要发任何网络请求；不要碰项目 skills 目录与 `/tmp/xhs-minitool-skills` 以外的文件。',
+      '6. 汇报：你用的安装路径、regress 结果、一句话说明三件套版本守卫、把一句需求变成项目的确切命令（`new-demo.mjs --match`）。'
+    ].join('\n')
+  }
+} as const
+
 /** 底部信息条：版本 / 基线 / 许可。 */
 export const facts = [
   { icon: 'tag', k: { en: 'Skill version', zh: 'Skill 版本' }, v: 'v0.3.0' },
@@ -599,6 +649,7 @@ export const captions = {
     produceLabel: { en: 'Produces', zh: '产出' }
   },
   recipes: { en: 'Commands to copy, paste, run', zh: '复制即用的指令' },
+  install: { en: 'Copy this prompt into your Claude — it installs itself', zh: '把这段提示词复制给你的 Claude，它会自己装好' },
   recipesLead: {
     en: 'Seven instructions that work standalone. Each says where to paste it and what you should see; nothing depends on another block on this page.',
     zh: '七条各自独立可用的指令。每条都写着粘到哪里、执行后该看到什么，不依赖本页其他内容。'

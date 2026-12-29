@@ -238,8 +238,16 @@ async function main() {
   const { ws, send } = await connect(chrome.port)
 
   try {
+    // 语言环境用例也逐条换新页面：不关掉的旧页面会持续跑动画、吃 CPU，把后面的用例拖慢。
+    let lastLangTargetId = null
+
     for (const t of tests) {
+      if (lastLangTargetId) {
+        await send('Target.closeTarget', { targetId: lastLangTargetId }).catch(() => {})
+        lastLangTargetId = null
+      }
       const target = await send('Target.createTarget', { url: 'about:blank' })
+      lastLangTargetId = target.targetId
       const attached = await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })
       const sid = attached.sessionId
       await send('Page.enable', {}, sid)
@@ -447,6 +455,11 @@ async function main() {
         copyLabel: (document.querySelector('.cmd-card .copy-text') || {}).textContent || '',
         heroTitle: (document.querySelector('.hero h1') || {}).textContent || '',
         heroKicker: (document.querySelector('.hero .kicker') || {}).textContent || '',
+        installAi: Boolean(document.querySelector('.install-ai')),
+        installTitle: (document.querySelector('.install-ai h2') || {}).textContent || '',
+        installKicker: (document.querySelector('.install-ai .install-ai-kicker') || {}).textContent || '',
+        installPre: (document.querySelector('.install-ai pre[data-install-prompt]') || {}).textContent || '',
+        installCopyBtn: document.querySelectorAll('.install-ai .copy-btn').length,
         painRows: document.querySelectorAll('.pains .pain').length,
         painIcons: document.querySelectorAll('.pains .pain .pain-problem svg').length,
         painHead: Array.from(document.querySelectorAll('.pains-head > span')).map((el) => el.textContent.trim()),
@@ -482,12 +495,26 @@ async function main() {
       }
     })()`
 
-    async function openPage({ lang = 'en-US', query = '', reduced = false, width = 0, wait = 700 } = {}) {
+    // 每个用例都开新页面；不关掉的旧页面会继续跑入场动画与数字滚动（还有常驻的
+    // pulse 动画），十几个累积下来把无头浏览器 CPU 吃满，后面用例的 IntersectionObserver
+    // 回调就来不及触发（实测入场动画用例从 44/44 掉到 13/44）。所以换页前先关上一页。
+    let lastPageTargetId = null
+
+    async function openPage({ lang = 'en-US', query = '', reduced = false, width = 0, wait = 700, noClipboard = false } = {}) {
+      if (lastPageTargetId) {
+        await send('Target.closeTarget', { targetId: lastPageTargetId }).catch(() => {})
+        lastPageTargetId = null
+      }
       const target = await send('Target.createTarget', { url: 'about:blank' })
+      lastPageTargetId = target.targetId
+      await send('Target.activateTarget', { targetId: target.targetId }).catch(() => {})
       const attached = await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })
       const pageSid = attached.sessionId
       await send('Page.enable', {}, pageSid)
       await send('Runtime.enable', {}, pageSid)
+      // 无头浏览器里新开的 target 默认可能是 hidden 的：页面 hidden 时浏览器不产生渲染帧，
+      // IntersectionObserver 的回调也就不触发（入场动画整体失效）。显式抬到前台。
+      await send('Page.bringToFront', {}, pageSid).catch(() => {})
       if (width) {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 }, pageSid)
       }
@@ -501,6 +528,13 @@ async function main() {
         { source: `Object.defineProperty(navigator,'languages',{configurable:true,get(){return ['${lang}']}})` },
         pageSid
       )
+      if (noClipboard) {
+        await send(
+          'Page.addScriptToEvaluateOnNewDocument',
+          { source: `Object.defineProperty(navigator,'clipboard',{configurable:true,get(){return undefined}});` },
+          pageSid
+        )
+      }
       await send('Page.navigate', { url: origin + BASE + query }, pageSid)
       // 等 React 真正渲染出 <main>，再叠加调用方要求的额外等待（动效/数字滚动需要时间）。
       await waitFor(send, pageSid, `Boolean(document.querySelector('main#top'))`)
@@ -515,22 +549,68 @@ async function main() {
       const __t0 = Date.now()
       const pageSid = await openPage({ wait: 0, ...opts })
       if (opts.slowReveal) {
-        await evaluate(send, pageSid, `(() => {
-          const h = document.body.scrollHeight - window.innerHeight
-          return new Promise((done) => {
-            let y = 0
-            const step = () => {
-              window.scrollTo(0, y)
-              y = Math.min(h, y + window.innerHeight * 0.6)
-              if (y >= h) return setTimeout(done, 400)
-              setTimeout(step, 220)
-            }
-            step()
-          })
-        })()`)
-        await new Promise((r) => setTimeout(r, 1200))
+        // 步进滚动由 Node 侧驱动：每次 scrollTo 都是一次外部 evaluate，每次 evaluate 都会
+        // 让无头浏览器产出一帧，IntersectionObserver 与 CSS 过渡才跟着推进。纯页面内
+        // setTimeout 循环在无头环境里会被节流，时不时就漏掉几段（实测 44 个里只进 13~34 个）。
+        // 一次 evaluate 同时读「已入场数」与「还在等入场、但已经落进视口的元素数」：
+        // 后者比前者更严格——它要求坐标系已经稳定（滚动真的生效了），不会在滚动未生效时
+        // 误判为「已经没事可等」而提前前进。
+        const scan = () =>
+          evaluate(
+            send,
+            pageSid,
+            `(() => {
+              const els = Array.from(document.querySelectorAll('[data-reveal]'))
+              const inCount = els.filter((el) => el.classList.contains('in')).length
+              const vh = window.innerHeight
+              const waiting = els.filter((el) => {
+                if (el.classList.contains('in')) return false
+                const r = el.getBoundingClientRect()
+                return r.bottom > -40 && r.top < vh - 40
+              }).length
+              return inCount * 1000 + waiting
+            })()`
+          )
+        const maxY = await evaluate(send, pageSid, `(() => Math.max(0, document.body.scrollHeight - window.innerHeight))()`)
+        const step = Math.max(120, Math.round((await evaluate(send, pageSid, `(() => window.innerHeight)()`)) * 0.4))
         await evaluate(send, pageSid, `(() => { window.scrollTo(0, 0); })()`)
-        await new Promise((r) => setTimeout(r, 300))
+        await new Promise((r) => setTimeout(r, 150))
+        let y = 0
+        for (;;) {
+          await evaluate(send, pageSid, `(() => { window.scrollTo(0, ${y}); })()`)
+          // 每段等到 scan 值稳定（连续 3 次轮询）再前进，给 IO 回调留时间。scan 同时看
+          // 「已入场数」和「视口内还没入场的元素数」，后者能在坐标还没稳定（滚动未生效）
+          // 时阻止提前前进。
+          let prev = await scan()
+          let quiet = 0
+          for (let i = 0; i < 12 && quiet < 3; i += 1) {
+            await new Promise((r) => setTimeout(r, 120))
+            const now = await scan()
+            if (now === prev) quiet += 1
+            else {
+              prev = now
+              quiet = 0
+            }
+          }
+          if (y >= maxY) break
+          y = Math.min(maxY, y + step)
+        }
+        // 滚回顶部：首屏元素要在这里被重新观察一次，再等它标上 .in、过渡跑到 opacity 1。
+        await evaluate(send, pageSid, `(() => { window.scrollTo(0, 0); })()`)
+        await waitFor(
+          send,
+          pageSid,
+          `(() => { const first = document.querySelectorAll('[data-reveal]')[0]; return Boolean(first && first.classList.contains('in')) })()`,
+          3000,
+          80
+        )
+        await waitFor(
+          send,
+          pageSid,
+          `(() => { const first = document.querySelectorAll('[data-reveal]')[0]; return Boolean(first) && Number(getComputedStyle(first).opacity) >= 0.999 })()`,
+          5000,
+          100
+        )
       }
       const view = await evaluate(send, pageSid, visualProbe)
       const before = failures
@@ -558,11 +638,52 @@ async function main() {
       if (view.matrixIcons !== 9) fail(`选型矩阵图标 ${view.matrixIcons} 个，期望每个场景一份`)
       if (view.flowSteps !== 4) fail(`流程步骤 ${view.flowSteps} 步，期望 4`)
       if (view.cmdCards !== 3) fail(`命令速查卡 ${view.cmdCards} 张，期望 3`)
-      if (view.copyButtons !== 15) fail(`复制按钮 ${view.copyButtons} 个，期望 15（3 张命令卡 + 8 条指令 + 4 步工作流）`)
+      if (view.copyButtons !== 16) fail(`复制按钮 ${view.copyButtons} 个，期望 16（安装提示词 1 + 3 张命令卡 + 8 条指令 + 4 步工作流）`)
       // 流程 4 + 命令卡 3 + 指令 7 + 工作流 4 都能作为复制目标。
       if (view.copyCodes !== 19) fail(`可复制命令 ${view.copyCodes} 条，期望 19（4 流程 + 3 命令卡 + 8 指令 + 4 工作流）`)
       if (view.sectionIcons < 8) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 8（新区块各带一个）`)
       if (!view.bodyVisible) fail('页面正文没有渲染出来')
+    })
+
+    // 首屏安装提示词：用户在 README 里最看重的那一段，官网首页也要一模一样地给出来，
+    // 并且双击复制就能把他的 Claude 变成「自己会装 skill 的安装员」。
+    await visualCase('首屏安装提示词：区块在 hero 与指标之间、文案含安装步骤、有且仅有一个复制按钮', { lang: 'en-US', query: '?lang=en' }, (view, fail) => {
+      if (!view.installAi) fail('首屏缺少 .install-ai 安装提示词区块')
+      if (!/installs itself|\.install\.ai/.test(view.installTitle + '|' + view.installKicker)) {
+        fail(`安装区块标题不对："${view.installTitle}" / "${view.installKicker}"`)
+      }
+      const prompt = view.installPre || ''
+      if (prompt.length < 300) fail(`安装提示词只有 ${prompt.length} 字符，期望 ≥ 300`)
+      for (const must of [
+        'https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills',
+        'cp -R',
+        'skills/xiaohongshu-minitool',
+        'regress.mjs --fast',
+        'SKILL.md',
+        'v18'
+      ]) {
+        if (!prompt.includes(must)) fail(`安装提示词缺少「${must}」`)
+      }
+      if (view.installCopyBtn !== 1) fail(`安装区块复制按钮 ${view.installCopyBtn} 个，期望 1`)
+    })
+
+    // 中文侧同一区块：标题与提示词都要是中文，但命令本身保持英文原文（复制出去要能直接跑）。
+    await visualCase('首屏安装提示词（中文）：标题与正文中文化、命令保持英文原文', { lang: 'zh-CN', query: '?lang=zh' }, (view, fail) => {
+      if (!view.installAi) fail('中文首屏缺少 .install-ai 安装提示词区块')
+      if (!/[\u4e00-\u9fa5]/.test(view.installTitle)) fail(`中文安装标题没有中文="${view.installTitle}"`)
+      const prompt = view.installPre || ''
+      if (prompt.length < 300) fail(`中文安装提示词只有 ${prompt.length} 字符，期望 ≥ 300`)
+      for (const must of [
+        'https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills',
+        'cp -R',
+        'skills/xiaohongshu-minitool',
+        'regress.mjs --fast',
+        'SKILL.md',
+        'v18'
+      ]) {
+        if (!prompt.includes(must)) fail(`中文安装提示词缺少「${must}」`)
+      }
+      if (!/[\u4e00-\u9fa5]/.test(prompt)) fail('中文安装提示词没有中文说明，只有命令')
     })
 
     // 切到中文：三个新区块的标题与文案必须跟着切换（不是把英文照搬）。
@@ -775,18 +896,56 @@ async function main() {
       }
     }
 
+    // 首屏安装提示词的那一个复制按钮：真点一下，必须有可见反馈（已复制 / 已选中都算）。
+    {
+      const pageSid = await openPage({ wait: 900 })
+      await send(
+        'Browser.grantPermissions',
+        { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }
+      ).catch(() => {})
+      const probe = `(() => {
+        const wrap = document.querySelector('.install-ai .copy-wrap')
+        const btn = wrap ? wrap.querySelector('.copy-btn') : null
+        const toast = wrap ? wrap.querySelector('.copy-toast') : null
+        return { has: Boolean(btn), cls: btn ? btn.className : null, toast: toast ? toast.textContent.trim() : null, role: toast ? toast.getAttribute('role') : null }
+      })()`
+      const before = await evaluate(send, pageSid, probe)
+      const beforeFailures = failures
+      const fail = (why) => {
+        failures += 1
+        console.log(`  ✗ 首屏安装提示词复制：${why}`)
+      }
+      if (!before.has) {
+        fail('安装区块里没有复制按钮')
+      } else {
+        await send('Emulation.setFocusEmulationEnabled', { enabled: true }, pageSid).catch(() => {})
+        await evaluate(send, pageSid, `(() => {
+          const btn = document.querySelector('.install-ai .copy-btn')
+          btn.scrollIntoView({ block: 'center' })
+          return true
+        })()`)
+        await new Promise((r) => setTimeout(r, 250))
+        await evaluate(send, pageSid, `(() => { document.querySelector('.install-ai .copy-btn').click(); })()`)
+        let after = { cls: before.cls, toast: null }
+        const deadline = Date.now() + 3000
+        while (Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 150))
+          after = await evaluate(send, pageSid, probe)
+          if (/is-(ok|select)/.test(after.cls || '')) break
+        }
+        if (!/is-(ok|select)/.test(after.cls || '') || !after.toast) {
+          fail(`按钮状态="${after.cls}"，提示="${after.toast}"（点了没有反馈）`)
+        } else if (after.role !== 'status') {
+          fail('提示缺少 role=status（读屏软件听不到）')
+        }
+        if (failures === beforeFailures) console.log(`  ✓ 首屏安装提示词复制：点击后进入反馈态（${after.toast}）`)
+      }
+    }
+
     // 剪贴板不可用：必须降级成选中同一段命令，并提示用户自己按 ⌘/Ctrl+C。
     {
-      const pageSid = await openPage({ wait: 0 })
-      await send(
-        'Page.addScriptToEvaluateOnNewDocument',
-        {
-          source:
-            `Object.defineProperty(navigator,'clipboard',{configurable:true,get(){return undefined}});`
-        },
-        pageSid
-      )
-      await send('Page.reload', {}, pageSid)
+      // 直接把 navigator.clipboard 抹掉再加载（openPage 的 noClipboard），不用 reload 绕一圈。
+      const pageSid = await openPage({ wait: 0, noClipboard: true })
       await waitFor(send, pageSid, `Boolean(document.querySelector('.cmd-card .copy-btn'))`)
       const before = await evaluate(send, pageSid, copyProbe)
       const beforeFailures = failures

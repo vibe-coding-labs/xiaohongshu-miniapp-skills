@@ -2,6 +2,33 @@
 
 [English](README.md) · **简体中文**
 
+<!-- copy-install-prompt -->
+## 👇 把这段提示词复制给你的 Claude，它会自己装好
+
+整个仓库里最重要的东西。把下面框里的内容全选、粘贴到 Claude Code（或任何能执行 shell 的 Agent）对话框里发送。
+Agent 会自己装好 skill、自检、告诉你它看到了什么——你一条命令都不用敲。
+
+```text
+从 https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills 把这个小红书小工具 Skill 装好，然后告诉我它里面有什么。
+
+步骤（按顺序做，做不了就停，不要猜）：
+1. 先确认你能执行 shell 命令，且 `node --version` 已经输出 v18 或更高。任一不满足，停下来告诉我。
+2. 在当前工作的项目根目录执行：
+   mkdir -p .claude/skills
+   git clone --depth 1 https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills.git /tmp/xhs-minitool-skills
+   cp -R /tmp/xhs-minitool-skills/skills/xiaohongshu-minitool .claude/skills/
+   如果你用的 Agent 的 skills 目录不是 `.claude/skills/`，把同一个文件夹复制到那个目录。
+3. 在克隆目录里验证安装：
+   cd /tmp/xhs-minitool-skills && node skills/xiaohongshu-minitool/scripts/regress.mjs --fast
+   输出结尾必须是「全部 15 项通过」。不是的话停下来，把最后 30 行贴给我；
+   若卡住或 Chrome 崩溃，在命令前加 `MINITOOL_CHROME=none` 再跑一次（会跳过无头浏览器自检），并告诉我你加了。
+4. 读 `.claude/skills/xiaohongshu-minitool/SKILL.md`，之后我要你做的事都按它的「按任务加载」表取对应文件。
+5. 不要 npm install，不要用 Node 以外的语言跑脚本，除第 2 步的 mkdir / git clone / cp 之外不要发任何网络请求；不要碰项目 skills 目录与 `/tmp/xhs-minitool-skills` 以外的文件。
+6. 汇报：你用的安装路径、regress 结果、一句话说明三件套版本守卫、把一句需求变成项目的确切命令（`new-demo.mjs --match`）。
+```
+
+2026-12-30 已用 Claude Code 手工验证；任何能执行 shell 命令的 Agent 都可以用这段提示词。
+
 <p align="center">
   <a href="https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/"><img alt="官网" src="https://img.shields.io/badge/website-live-ff2e4d"></a>
   <img alt="Node" src="https://img.shields.io/badge/node-%E2%89%A518-informational">
@@ -34,6 +61,7 @@
 
 ## 目录
 
+- [把提示词复制给你的 Claude（一键安装）](#-把这段提示词复制给你的-claude它会自己装好)
 - [装它](#装它)
 - [一句话生成小工具](#一句话生成小工具)
 - [快速开始](#快速开始)
@@ -287,7 +315,7 @@ node scripts/linkcheck.mjs ../..
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # 回到仓库根目录执行：
-node website/scripts/check-site.mjs      # 434 项断言，纯离线：语言默认、star 缓存、图标与缩略图、定位叙事文案、
+node website/scripts/check-site.mjs      # 503 项断言，纯离线：语言默认、star 缓存、图标与缩略图、定位叙事文案、
                                          # 复制即用指令（脚本与场景名必须真实存在）、Agent 工作流与 SKILL.md 加载表对齐、
                                          # 动效门控、一键复制各分支、打包产物、CI/README 同步
 node website/scripts/browser-check.mjs --require   # 无头 Chrome：6 条语言、4 条 star、新区块渲染、定位区块渲染、

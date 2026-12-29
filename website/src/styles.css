@@ -460,6 +460,57 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .stat-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .stat-label { font-size: 13px; color: var(--muted); }
 
+/* 首屏安装提示词：比 banner 更醒目但不能盖过 hero 标题，看板用强调色描边 + 等宽正文。 */
+.install-ai {
+  margin-top: 30px;
+  padding: 18px 20px 20px;
+  background: var(--bg-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent), 0 8px 28px -22px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.install-ai-head { display: grid; gap: 6px; margin-bottom: 12px; }
+.install-ai-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--accent-soft);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.install-ai-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.install-ai-head h2 .ico { color: var(--accent-soft); flex: none; }
+.install-ai-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+}
+.install-ai-code pre {
+  flex: 1 1 22em;
+  min-width: 0;
+  margin: 0;
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.install-ai-code .copy-wrap { margin-left: auto; }
+
 .block { padding-top: 64px; }
 
 .section-title {
@@ -1164,6 +1215,8 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .hero { grid-template-columns: 1fr; padding-top: 48px; gap: 28px; }
   .hero-visual { order: 2; }
   .stats { grid-template-columns: repeat(2, 1fr); }
+  .install-ai { margin-top: 22px; padding: 14px 14px 16px; }
+  .install-ai-code .copy-wrap { margin-left: 0; }
   .feature-grid { grid-template-columns: 1fr 1fr; }
   .gallery { grid-template-columns: 1fr 1fr; }
   .block-split { grid-template-columns: 1fr; gap: 40px; }

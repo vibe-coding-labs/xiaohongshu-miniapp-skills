@@ -8,6 +8,7 @@ import {
   features,
   flow,
   hero,
+  installPrompt,
   matrix,
   pains,
   recipes,
@@ -374,6 +375,17 @@ export default function App() {
                 <code className="cursor-line" aria-hidden="true">$ <span className="caret" /></code>
               </pre>
             </div>
+          </div>
+        </section>
+
+        <section className="install-ai" data-reveal aria-labelledby="install-ai-title">
+          <div className="install-ai-head">
+            <p className="install-ai-kicker"><span className="pulse-dot" aria-hidden="true" />{installPrompt.kicker[lang]}</p>
+            <h2 id="install-ai-title"><Icon name="sparkle" size={18} />{c.install[lang]}</h2>
+          </div>
+          <div className="install-ai-code">
+            <pre data-install-prompt>{installPrompt.body[lang]}</pre>
+            <CopyButton code={installPrompt.body[lang]} lang={lang} label={installPrompt.copyLabel[lang]} />
           </div>
         </section>
 

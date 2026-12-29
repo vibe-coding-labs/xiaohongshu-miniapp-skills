@@ -2,6 +2,34 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+<!-- copy-install-prompt -->
+## 👇 Copy this into your Claude — it installs itself
+
+The most important thing in this repo. Select everything inside the box, paste it into a Claude Code (or any agent
+with a shell) chat, and send. The agent installs the skill itself, verifies it, and tells you what it found — you
+don't type a single command.
+
+```text
+Install the Xiaohongshu MiniTool Skill from https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills, then tell me what is in it.
+
+Steps (do them in order, and stop instead of guessing):
+1. Confirm you can run shell commands and that `node --version` already prints v18 or higher. If either is false, stop and tell me.
+2. From the project where you are working, run:
+   mkdir -p .claude/skills
+   git clone --depth 1 https://github.com/vibe-coding-labs/xiaohongshu-miniapp-skills.git /tmp/xhs-minitool-skills
+   cp -R /tmp/xhs-minitool-skills/skills/xiaohongshu-minitool .claude/skills/
+   If your own agent uses a different skills directory, copy the same folder there instead of `.claude/skills/`.
+3. Verify the install from the clone:
+   cd /tmp/xhs-minitool-skills && node skills/xiaohongshu-minitool/scripts/regress.mjs --fast
+   It must end with "全部 15 项通过". If it does not, stop and show me the last 30 lines.
+   If it hangs or Chrome crashes, run it once more with `MINITOOL_CHROME=none` in front (skips the browser-only check) and say that you did.
+4. Read `.claude/skills/xiaohongshu-minitool/SKILL.md` and follow its "load by task" table for what I ask next.
+5. Do not npm install, do not run scripts from languages other than Node, and make no network requests beyond the two git clone/mkdir/cp steps above. Never touch files outside the project's skills directory and `/tmp/xhs-minitool-skills`.
+6. Reply with: the install path you used, the regress result, the three-part version guard in one sentence, and the exact command that turns a one-sentence idea into a project (`new-demo.mjs --match`).
+```
+
+Verified by hand on 2026-12-30 with Claude Code from a clean clone; the same prompt works in any agent that can run shell commands.
+
 <p align="center">
   <a href="https://vibe-coding-labs.github.io/xiaohongshu-miniapp-skills/"><img alt="Website" src="https://img.shields.io/badge/website-live-ff2e4d"></a>
   <img alt="Node" src="https://img.shields.io/badge/node-%E2%89%A518-informational">
@@ -38,6 +66,7 @@ turn a sentence into a project with `new-demo.mjs`, and run the scripts; **human
 
 ## Table of contents
 
+- [Copy this into your Claude (one-click install prompt)](#-copy-this-into-your-claude--it-installs-itself)
 - [Install](#install)
 - [One sentence → a working tool](#one-sentence--a-working-tool)
 - [Quick start](#quick-start)
@@ -292,7 +321,7 @@ graphics are inline SVG, zero third-party libraries, zero external requests (onl
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # from the repository root:
-node website/scripts/check-site.mjs      # 434 assertions, offline: language default, star cache,
+node website/scripts/check-site.mjs      # 503 assertions, offline: language default, star cache,
                                          # icons/thumbnails, positioning copy, copy-paste recipes (scripts and
                                          # recipe ids must exist on disk), agent workflow steps vs SKILL.md loading table,
                                          # motion gating, copy branches, dist output, CI/README sync
