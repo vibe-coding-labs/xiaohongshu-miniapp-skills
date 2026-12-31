@@ -317,7 +317,18 @@ export default function App() {
           <div className="hero-copy">
             <p className="kicker" data-reveal><span className="pulse-dot" aria-hidden="true" />{t.kicker}</p>
             <h1 data-reveal>{t.title}</h1>
-            <p className="lede" data-reveal>{t.sub}</p>
+            {/* 首屏必须先回答两个问题：这东西是什么（一句话定义），以及它替你挡掉什么
+                （四条具体硬约束，对策在下面的 pains 分区展开）。 */}
+            <p className="lede hero-def" data-reveal>{t.define}</p>
+            <div className="hero-problems" data-reveal>
+              <p className="hero-problems-label"><Icon name="ban" size={14} />{t.problemsLabel}</p>
+              <ul>
+                {t.problems.map((p) => (
+                  <li key={p}><span className="hero-problem-x" aria-hidden="true">✕</span><span>{p}</span></li>
+                ))}
+              </ul>
+              <a className="hero-problems-cta" href="#pains">{t.problemsCta}<span className="cta-arrow" aria-hidden="true">↓</span></a>
+            </div>
             <div className="hero-actions" data-reveal>
               <a className="btn btn-primary" href={REPO} rel="noreferrer" target="_blank">{t.startLabel}</a>
               <a className="btn btn-ghost" href={DOCS} rel="noreferrer" target="_blank">{t.viewLabel}</a>
@@ -470,8 +481,9 @@ export default function App() {
           </div>
         </section>
 
-        {/* 定位分区：先说清 Agent 在 MiniTool 上最容易翻车的四件事，再说谁能用。 */}
-        <section className="block" data-reveal>
+        {/* 定位分区：先说清 Agent 在 MiniTool 上最容易翻车的四件事，再说谁能用。
+            id=pains 供首屏 hero-problems 的 CTA 直接跳下来。 */}
+        <section className="block" id="pains" data-reveal>
           <SectionTitle icon={SECTION_ICONS.pains} text={c.pains[lang]} />
           <div className="pains">
             <div className="pains-head" aria-hidden="true">

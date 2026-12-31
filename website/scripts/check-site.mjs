@@ -609,16 +609,88 @@ if (visual) {
 
   group('content · 定位叙事')
 
+  // 首屏信息层：访客打开页面第一屏就要能回答「这是什么产品」和「它解决什么问题」。
+  // 定义句必须说清「小工具是什么」+「不是微信小程序」；四条问题必须各落到一条真约束上。
+  group('content · 首屏信息层')
+
+  for (const lang of ['en', 'zh']) {
+    check(hero[lang].define && hero[lang].define.length >= 80,
+      `${lang} hero 有一句话产品定义（≥80 字符）`, `${(hero[lang].define || '').length} 字符`)
+    check(/MiniTool|小工具/.test(hero[lang].define) && /WebView|沙箱|sandbox/i.test(hero[lang].define),
+      `${lang} 定义说清是跑在小红书沙箱 WebView 里的小工具`)
+    check(/not a WeChat Mini Program|不是微信小程序/.test(hero[lang].define),
+      `${lang} 定义明确「不是微信小程序」`)
+    check(Array.isArray(hero[lang].problems) && hero[lang].problems.length === 4,
+      `${lang} 首屏列出恰好 4 条要解决的问题`, `实际 ${(hero[lang].problems || []).length} 条`)
+    const pt = hero[lang].problems.join(' ')
+    check(/ES2017|Chrome 61/.test(pt) && /fetch|内联|inline|eval/i.test(pt),
+      `${lang} 第 1 条覆盖运行时限制（Chrome 61 / ES2017 + 禁联网或禁内联）`)
+    check(/window\.xhs/.test(pt) && /版本|gate|failure object|返回对象/.test(pt),
+      `${lang} 第 2 条覆盖 window.xhs 版本门槛与失败语义`)
+    check(/ZIP|index\.html/.test(pt) && /10 MiB|2000|相对路径|relative path/i.test(pt),
+      `${lang} 第 3 条覆盖 ZIP 结构与门禁数字`)
+    check(/官方文档|official docs/i.test(pt) && /猜|guess/i.test(pt),
+      `${lang} 第 4 条覆盖「没读文档只能猜」`)
+    check(hero[lang].problemsLabel && hero[lang].problemsCta,
+      `${lang} 问题列表有标题与指向对策的 CTA 文案`)
+    check(hero[lang].define !== hero[lang === 'zh' ? 'en' : 'zh'].define,
+      `${lang} 定义句不是另一种语言的复制品`)
+    const stop = hero[lang].problems.filter((p) => /^(done|ok|完成)$/i.test(p.trim()))
+    eq(stop, [], `${lang} 四条问题都是具体描述，没有敷衍词`)
+  }
+  // 问题条目长度：每条要能成立一句话，不能只有「慢」「难用」这种碎片。
+  // 中文一句 20 字已经足够把一条约束说清，英文按字符数要求长一些。
+  const minLen = { en: 40, zh: 20 }
+  for (const lang of ['en', 'zh']) {
+    const short = hero[lang].problems.filter((p) => p.length < minLen[lang])
+    eq(short, [], `${lang} 每条问题都写成了完整句子（≥${minLen[lang]} 字符）`)
+  }
+
+  // 首屏定义与 pains 分区的 problem 侧必须同口径：首屏说的问题在下面能找到对策，
+  // 不能首屏讲一套、下面讲另一套。按「每条问题至少与某条 pains.problem 共享一个锚词」检查。
+  // 第 4 条在两边用词不同（首屏「没读过官方文档只能靠猜」，pains「没读过官方文档，只能靠猜」），
+  // 所以按「共享至少 6 个连续字符」判断是不是同一件事，再要求每条都能配上一条。
+  const lcs = (a, b) => {
+    let best = 0
+    for (let i = 0; i < a.length; i += 1) {
+      for (let j = i + best; j <= a.length; j += 1) {
+        if (b.includes(a.slice(i, j))) best = j - i
+        else break
+      }
+    }
+    return best
+  }
+  for (const lang of ['en', 'zh']) {
+    const orphan = hero[lang].problems.filter((p) =>
+      !pains.some((q) => lcs(p, q.problem[lang]) >= (lang === 'zh' ? 4 : 8))
+    )
+    eq(orphan, [], `${lang} 首屏每条问题都能在 pains 分区找到对应的一条对策`, orphan.join(' | ') || '无')
+  }
+
+  // App.tsx 必须真的渲染这两块，且顺序是 h1 → 定义 → 问题列表 → CTA 按钮。
+  const heroJsx = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8')
+  check(/<h1[^>]*>\{t\.title\}<\/h1>[^]*className="lede hero-def"[^]*\{t\.define\}/.test(heroJsx),
+    'App.tsx 在 h1 之后紧接渲染定义句（.hero-def）')
+  check(/className="hero-problems"[^]*\{t\.problems\.map\(/.test(heroJsx),
+    'App.tsx 用 t.problems 渲染首屏问题列表')
+  check(/<a className="btn btn-primary" href=\{REPO\}/.test(heroJsx),
+    '首屏主按钮仍指向仓库（装 skill）而不是外链死路')
+  const sourceCss = SOURCE_CSS
+  check(/\.hero-def\s*\{/.test(sourceCss) && /\.hero-problems\s*\{/.test(sourceCss),
+    'styles.css 为定义句与问题列表各有一套样式')
+  group('content · 定位叙事')
+
   // 定位必须写在页面上，而不是只存在于 README：hero 要直说「开发脚手架 + 给 AI 的知识库」。
   for (const lang of ['en', 'zh']) {
-    const text = [hero[lang].kicker, hero[lang].title, hero[lang].sub].join(' ')
+    const text = [hero[lang].kicker, hero[lang].title, hero[lang].define, hero[lang].problems.join(' ')].join(' ')
     if (lang === 'zh') {
       check(/脚手架/.test(text), 'zh hero 明确提到「脚手架」')
       check(/AI|Agent/.test(text), 'zh hero 明确面向 AI/Agent')
       check(/小红书小工具|MiniTool/.test(text), 'zh hero 点明是小红书小工具')
       check(!/^做能在沙箱里跑住的小工具。$/.test(hero.zh.title), 'zh hero 标题已换成定位叙事（不再是旧口号）')
     } else {
-      check(/scaffold/i.test(text), 'en hero 明确提到 scaffolding')
+      // 首屏已经用一句定义 + 四条问题讲产品，kicker 保留 starter kit 作为定位标签即可。
+      check(/scaffold|starter kit/i.test(text), 'en hero 明确说明这是脚手架/起步套件')
       check(/agent|AI/i.test(text), 'en hero 明确面向 agents')
       check(/MiniTool/.test(text), 'en hero 点明是 MiniTool')
     }

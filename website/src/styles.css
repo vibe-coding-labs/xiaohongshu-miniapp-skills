@@ -176,14 +176,15 @@ code { font-family: var(--mono); font-size: 0.9em; }
   grid-template-columns: 1.05fr 1fr;
   gap: 44px;
   align-items: center;
-  padding: 76px 0 56px;
+  /* 首屏要塞进「定义 + 4 条问题 + CTA」，左右两栏内容都比以前长，顶栏的 76px 压到 40px。 */
+  padding: 40px 0 40px;
 }
 
 .hero-copy .kicker {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   padding: 5px 12px 5px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -209,8 +210,10 @@ code { font-family: var(--mono); font-size: 0.9em; }
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(32px, 5vw, 52px);
-  line-height: 1.12;
+  font-size: clamp(30px, 4.2vw, 46px);
+  line-height: 1.1;
+  /* 两行时均衡断行，避免末行只剩「对。」这样一两个字。 */
+  text-wrap: balance;
   letter-spacing: -0.02em;
   background: linear-gradient(100deg, var(--text) 20%, var(--accent-soft) 55%, var(--text) 90%);
   background-size: 220% 100%;
@@ -225,8 +228,24 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 
 .lede { margin: 18px 0 24px; color: var(--muted); font-size: 17px; max-width: 34em; }
+/* 定义句：首屏第一段必须是「这东西是什么」，字号比普通 lede 大一点、行高放宽，
+   但不要高到和 h1 抢焦点。 */
+.hero-def { font-size: 15.5px; line-height: 1.6; color: var(--text); opacity: 0.88; max-width: 40em; margin: 14px 0 0; }
 
-.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+/* 四条硬约束：首屏一定要跑出「问题」而不是只有口号。每条一行、✕ 前缀用告警色，
+   只在布局上占一行——完整对策在 #pains 分区。 */
+.hero-problems { margin: 14px 0 0; padding: 12px 16px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); max-width: 44em; }
+.hero-problems-label { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-soft); }
+.hero-problems-label svg { flex: none; }
+.hero-problems ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.hero-problems li { display: flex; gap: 9px; align-items: baseline; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.hero-problem-x { flex: none; color: var(--accent); font-size: 12px; }
+.hero-problems-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; font-weight: 600; color: var(--accent-soft); text-decoration: none; }
+.hero-problems-cta:hover { color: var(--accent); }
+.hero-problems-cta .cta-arrow { display: inline-block; transition: transform 160ms ease; }
+.hero-problems-cta:hover .cta-arrow { transform: translateY(2px); }
+
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 
 .hero-chips {
   display: flex;
@@ -1239,6 +1258,10 @@ code { font-family: var(--mono); font-size: 0.9em; }
 
 @media (max-width: 560px) {
   .page { padding: 0 16px 56px; }
+  /* 窄屏问题列表收成更小的字与内边距，四条不占掉整屏。 */
+  .hero-problems { padding: 12px 12px 10px; }
+  .hero-problems li { font-size: 12.5px; }
+  .hero-def { font-size: 15px; }
   .feature-grid { grid-template-columns: 1fr; }
   .gallery { grid-template-columns: 1fr; }
   .stats { grid-template-columns: 1fr 1fr; }

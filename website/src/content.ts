@@ -87,10 +87,20 @@ export const DOCS = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide/'
 export const hero = {
   en: {
     kicker: 'Agent Skill · Xiaohongshu MiniTool starter kit',
-    title: 'The scaffolding that lets AI get MiniTool right.',
-    sub:
-      'Not a pile of templates. It is the development starter kit for Xiaohongshu MiniTool: the whole official doc site as an offline snapshot, nine sandbox-compliant scaffolds, seven one-line recipe demos, and local checks that tell an agent exactly what a restricted WebView will refuse — so the first build is the one that ships.',
-    startLabel: 'Read the quick start',
+    title: 'Get MiniTool right the first time.',
+    // 定义句只讲「这是什么」，不堆数字：数字在下面的 stats 与 pains 分区里各说各的。
+    define:
+      'A MiniTool is an offline H5 app (HTML, CSS, JS) that runs inside the Xiaohongshu app’s sandboxed WebView — not a WeChat Mini Program. You ship a ZIP with exactly one index.html at its root, it runs with no network at all, and on Android it has to survive Chrome 61.',
+    problemsLabel: 'What this repo fixes',
+    // 四条 = 首屏「解决什么问题」，与下面 pains 分区的 problem 侧一一对应，answer 侧在那边展开。
+    problems: [
+      'Agents assume a normal browser: ES2020 syntax, fetch, inline scripts, eval and CDN fonts — Chrome 61 / ES2017 rejects every one of them.',
+      'window.xhs hides capabilities behind client-version gates and returns failure objects, not catchable exceptions.',
+      'A ZIP that opens locally still fails upload: one index.html at root, relative paths only, 10 MiB and 2000 entries.',
+      'The agent has never read the official docs, so it guesses — with WeChat mini-program habits baked in.'
+    ],
+    problemsCta: 'See what each one turns into',
+    startLabel: 'Install the skill',
     viewLabel: 'View on GitHub',
     terminal: [
       'npx skills add \'vibe-coding-labs/xiaohongshu-miniapp-skills#main\' --skill xiaohongshu-minitool --agent claude',
@@ -102,10 +112,18 @@ export const hero = {
   },
   zh: {
     kicker: 'Agent Skill · 小红书小工具开发脚手架',
-    title: '让 AI 一次就把小红书小工具写对。',
-    sub:
-      '不只是模板集合。这是小红书小工具（MiniTool）的开发脚手架：官方文档整站离线快照、9 套已满足沙箱约束的脚手架、7 个「一句话」场景 demo、一套本地校验脚本——告诉 Agent 受限 WebView 到底会拒绝什么，让第一次交付就是能上传的那一版。',
-    startLabel: '看快速开始',
+    title: '小红书小工具，一次就写对。',
+    define:
+      '小工具是跑在小红书 App 受限沙箱 WebView 里的离线 H5（HTML、CSS、JS），不是微信小程序：上传的 ZIP 根目录只有一个 index.html，运行时不能联网，Android 上还必须扛住 Chrome 61。',
+    problemsLabel: '这个仓库解决什么',
+    problems: [
+      'Agent 把它当普通浏览器：ES2020 语法、fetch、内联脚本、eval、CDN 字体——Chrome 61 / ES2017 上一个都不认。',
+      'window.xhs 的能力藏在客户端版本门槛之后，失败时返回对象而不是能被 try/catch 的异常。',
+      '本地能打开的 ZIP 一样传不上去：根目录唯一 index.html、只用相对路径、10 MiB / 2000 条目。',
+      'Agent 没读过官方文档只能靠猜，一猜就把微信小程序的习惯写进去。'
+    ],
+    problemsCta: '看每一条怎么被解决',
+    startLabel: '装进你的 Claude',
     viewLabel: '在 GitHub 查看',
     terminal: [
       'npx skills add \'vibe-coding-labs/xiaohongshu-miniapp-skills#main\' --skill xiaohongshu-minitool --agent claude',
