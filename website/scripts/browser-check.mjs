@@ -135,7 +135,11 @@ async function evaluate(send, sessionId, expression) {
     { expression, returnByValue: true, awaitPromise: true },
     sessionId
   )
-  if (res.exceptionDetails) throw new Error(res.exceptionDetails.text)
+  if (res.exceptionDetails) {
+    const d = res.exceptionDetails
+    const detail = (d.exception && (d.exception.description || d.exception.value)) || d.text
+    throw new Error(process.env.BC_DEBUG ? `${detail}\n--- expr ---\n${expression.slice(0, 600)}` : detail)
+  }
   return res.result.value
 }
 
@@ -481,6 +485,59 @@ async function main() {
         })),
         heroShotCaption: Array.from(document.querySelectorAll('.hero-shot figcaption')).map((el) => el.textContent.trim()),
         heroShotLabel: (document.querySelector('.hero-shot-label') || {}).textContent || '',
+        // 截图像素本身要有内容：把主图缩绘到一张小 canvas，算灰度标准差，
+        // 纯色/空白占位图的方差接近 0，真实界面截图远大于 8。
+        heroShotPixels: (() => {
+          const img = document.querySelector('.hero-shot-main img')
+          if (!img || !img.complete || !img.naturalWidth) return null
+          try {
+            const c = document.createElement('canvas')
+            c.width = 48
+            c.height = 72
+            const ctx = c.getContext('2d')
+            ctx.drawImage(img, 0, 0, c.width, c.height)
+            const data = ctx.getImageData(0, 0, c.width, c.height).data
+            const lum = []
+            for (let i = 0; i < data.length; i += 4) lum.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2])
+            const mean = lum.reduce((a, b) => a + b, 0) / lum.length
+            const variance = lum.reduce((a, b) => a + (b - mean) * (b - mean), 0) / lum.length
+            return { mean: Math.round(mean * 10) / 10, stddev: Math.round(Math.sqrt(variance) * 10) / 10, samples: lum.length }
+          } catch (err) {
+            return { error: String(err && err.message) }
+          }
+        })(),
+        // 痛点对照板：每组左右两块代码、✕/✓ 标记、规则名与代码文本都要真的在 DOM 里。
+        painCodes: Array.from(document.querySelectorAll('.pains .pain-code')).map((el) => {
+          const bad = el.querySelector('.is-bad')
+          const good = el.querySelector('.is-good')
+          const pre = (node) => (node && node.querySelector('pre code') ? node.querySelector('pre code').textContent : '')
+          return {
+            rule: el.getAttribute('data-rule') || '',
+            hasBad: Boolean(bad),
+            hasGood: Boolean(good),
+            badMark: bad && bad.querySelector('.pain-code-mark') ? bad.querySelector('.pain-code-mark').textContent.trim() : '',
+            goodMark: good && good.querySelector('.pain-code-mark') ? good.querySelector('.pain-code-mark').textContent.trim() : '',
+            ruleText: good && good.querySelector('.pain-code-rule code') ? good.querySelector('.pain-code-rule code').textContent.trim() : '',
+            badText: pre(bad),
+            goodText: pre(good),
+            cols: el.getBoundingClientRect().width > 600 ? getComputedStyle(el).gridTemplateColumns : '1fr',
+            badLines: pre(bad).split('\\n').length,
+            goodLines: pre(good).split('\\n').length
+          }
+        }),
+        heroFold: (() => {
+          const h1 = document.querySelector('.hero h1')
+          const shot = document.querySelector('.hero-shot')
+          const viewportW = window.innerWidth
+          return {
+            h1Top: h1 ? Math.round(h1.getBoundingClientRect().top) : -1,
+            h1Bottom: h1 ? Math.round(h1.getBoundingClientRect().bottom) : -1,
+            shotTop: shot ? Math.round(shot.getBoundingClientRect().top) : -1,
+            shotBottom: shot ? Math.round(shot.getBoundingClientRect().bottom) : -1,
+            viewportW,
+            viewportH: window.innerHeight
+          }
+        })(),
         heroMetricValues: Array.from(document.querySelectorAll('.hero-metric-value')).map((el) => el.textContent.trim()),
         heroMetricLabels: Array.from(document.querySelectorAll('.hero-metric-label')).map((el) => el.textContent.trim()),
         sectionIcons: document.querySelectorAll('.section-title .section-icon svg').length,
@@ -489,7 +546,8 @@ async function main() {
         flowSteps: document.querySelectorAll('.flow .flow-step').length,
         cmdCards: document.querySelectorAll('.cmd-card').length,
         copyButtons: document.querySelectorAll('.copy-btn').length,
-        copyCodes: document.querySelectorAll('code[data-copy]').length,
+        // 只数真的有复制目标文本的 code：空串的 code[data-copy] 复制没有意义，不算数。
+        copyCodes: Array.from(document.querySelectorAll('code[data-copy]')).filter((el) => el.textContent.trim().length > 0).length,
         matrixGoal: (document.querySelector('.matrix-row .matrix-goal') || {}).textContent || '',
         flowTitle: (document.querySelector('.flow-step .flow-title') || {}).textContent || '',
         cmdTitle: (document.querySelector('.cmd-card h3') || {}).textContent || '',
@@ -556,7 +614,7 @@ async function main() {
     // 回调就来不及触发（实测入场动画用例从 44/44 掉到 13/44）。所以换页前先关上一页。
     let lastPageTargetId = null
 
-    async function openPage({ lang = 'en-US', query = '', reduced = false, width = 0, wait = 700, noClipboard = false } = {}) {
+    async function openPage({ lang = 'en-US', query = '', reduced = false, width = 0, height = 900, wait = 700, noClipboard = false } = {}) {
       if (lastPageTargetId) {
         await send('Target.closeTarget', { targetId: lastPageTargetId }).catch(() => {})
         lastPageTargetId = null
@@ -572,7 +630,7 @@ async function main() {
       // IntersectionObserver 的回调也就不触发（入场动画整体失效）。显式抬到前台。
       await send('Page.bringToFront', {}, pageSid).catch(() => {})
       if (width) {
-        await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 }, pageSid)
+        await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 }, pageSid)
       }
       if (reduced) {
         await send('Emulation.setEmulatedMedia', {
@@ -719,6 +777,67 @@ async function main() {
       if (view.sectionIcons < 5) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 5`)
       if (!view.bodyVisible) fail('页面正文没有渲染出来')
     })
+
+    // 1440×900 笔记本首屏：h1 与右侧真实截图必须同屏（访客不用滚动就能同时看到「说什么」和「长什么样」）。
+    await visualCase('1440×900 同屏：h1 与首屏真实截图都在第一屏内', { lang: 'en-US', query: '?lang=en', width: 1440, height: 900 }, (view, fail) => {
+      const f = view.heroFold
+      if (f.viewportW < 1400) fail(`视口宽 ${f.viewportW}px，期望 1440`)
+      if (!(f.h1Top >= 0) || !(f.h1Bottom > f.h1Top)) fail('首屏 h1 没有渲染出来')
+      if (!(f.shotTop >= 0)) fail('首屏真实截图区块没有渲染出来')
+      if (f.shotBottom > f.viewportH) fail(`首屏截图底部 ${f.shotBottom}px 超过第一屏 ${f.viewportH}px`)
+      if (f.h1Bottom > f.viewportH) fail(`h1 底部 ${f.h1Bottom}px 超过第一屏`)
+      // 左右并排：h1 在左栏，截图在右栏（不是上下堆叠）。
+      if (!(f.shotTop < f.h1Bottom + 200)) fail(`截图顶部 ${f.shotTop}px 与 h1 底部 ${f.h1Bottom}px 错位过大，首屏可能已被堆叠`)
+    })
+
+    // 首屏截图不是「贴了张图」：像素本身必须有内容（灰度标准差 > 8），alt 必须按语言切换。
+    for (const [lang, query, isZh] of [['en-US', '?lang=en', false], ['zh-CN', '?lang=zh', true]]) {
+      await visualCase(`首屏截图真实（${isZh ? '中文' : '英文'}）：主图加载出像素、有明暗层次、alt 为当语言`, { lang, query }, (view, fail) => {
+        if (view.heroShots.length < 3) fail(`首屏截图 ${view.heroShots.length} 张，期望 3`)
+        const blank = view.heroShots.filter((s) => !s.loaded || !(s.natural[0] > 0))
+        if (blank.length) fail(`有 ${blank.length} 张首屏截图没加载出像素（naturalWidth=0）：${blank.map((s) => s.name).join(', ')}`)
+        const px = view.heroShotPixels
+        if (!px || px.error) fail(`主图像素取样失败：${px ? px.error : 'canvas 不可用'}`)
+        else if (!(px.stddev > 8)) fail(`主图像素标准差 ${px.stddev}，≤ 8 说明是纯色/空白占位图（mean=${px.mean}）`)
+        const badAlt = view.heroShots.filter((s) => (isZh ? !/[\u4e00-\u9fa5]/.test(s.alt) : !/[A-Za-z]{4}/.test(s.alt)))
+        if (badAlt.length) fail(`有 ${badAlt.length} 张首屏截图 alt 不是当前语言：${badAlt.map((s) => s.alt.slice(0, 40)).join(' | ')}`)
+        if (isZh && view.heroShots.some((s) => /^[A-Za-z ,.:;()]+$/.test(s.alt))) fail('中文下首屏 alt 仍是纯英文')
+        if (!isZh && view.heroShots.some((s) => /[\u4e00-\u9fa5]/.test(s.alt))) fail('英文下首屏 alt 混进了中文')
+      })
+    }
+
+    // 硬约束对照板：4 组左右并排的真代码，左边是会被 lint 拦下的写法，右边是能过的写法。
+    await visualCase('痛点对照板：4 组左右真代码、左 ✕ 右 ✓、标注 lint 规则名', { lang: 'en-US', query: '?lang=en', width: 1280 }, (view, fail) => {
+      if (view.painCodes.length !== 4) fail(`痛点代码对照 ${view.painCodes.length} 组，期望 4`)
+      const badMarks = view.painCodes.filter((p) => !p.hasBad || p.badMark !== '✕')
+      if (badMarks.length) fail(`有 ${badMarks.length} 组左侧缺 ✕ 标记：${badMarks.map((p) => p.rule || '(无规则名)').join(', ')}`)
+      const goodMarks = view.painCodes.filter((p) => !p.hasGood || p.goodMark !== '✓')
+      if (goodMarks.length) fail(`有 ${goodMarks.length} 组右侧缺 ✓ 标记：${goodMarks.map((p) => p.rule || '(无规则名)').join(', ')}`)
+      const noRule = view.painCodes.filter((p) => !p.rule || p.ruleText !== p.rule)
+      if (noRule.length) fail(`有 ${noRule.length} 组没标出 lint 规则名（data-rule 与 Rule 标签不一致）`)
+      // 代码文本必须是真实违规写法，而不是「示例代码」四个字。
+      const noReal = view.painCodes.filter((p) => !/(fetch|eval|localStorage|\/assets\/|user\?\.)/.test(p.badText))
+      if (noReal.length) fail(`有 ${noReal.length} 组左侧代码不含真实违规写法（fetch/eval/localStorage/根绝对路径/可选链）：${noReal.map((p) => p.badText.slice(0, 40)).join(' | ')}`)
+      const tiny = view.painCodes.filter((p) => p.badLines < 3 || p.badLines > 6 || p.goodLines < 3 || p.goodLines > 6)
+      if (tiny.length) fail(`有 ${tiny.length} 组代码行数不在 3~6 行：${tiny.map((p) => `${p.rule}=${p.badLines}/${p.goodLines}`).join(', ')}`)
+      if (view.painCodes.some((p) => p.badText.trim() === p.goodText.trim())) fail('有对照组左右代码一模一样')
+      // 宽屏下必须是左右两列（不是上下堆叠）。
+      const notTwoCol = view.painCodes.filter((p) => p.cols.split(' ').length !== 2)
+      if (notTwoCol.length) fail(`宽屏下有 ${notTwoCol.length} 组不是左右两列：${notTwoCol.map((p) => p.cols).join(' | ')}`)
+      if (view.overflow > 0) fail(`桌面宽度下横向溢出 ${view.overflow}px（代码块撑破了页面）`)
+    })
+
+    await visualCase('痛点对照板（中文）：规则名保持英文原文，代码注释中文化', { lang: 'zh-CN', query: '?lang=zh' }, (view, fail) => {
+      if (view.painCodes.length !== 4) fail(`中文下痛点代码对照 ${view.painCodes.length} 组，期望 4`)
+      const noRule = view.painCodes.filter((p) => !p.ruleText)
+      if (noRule.length) fail('中文下有些对照组没标 lint 规则名')
+      const notZhComment = view.painCodes.filter((p) => !/[\u4e00-\u9fa5]/.test(p.badText.split('\n')[0]))
+      if (notZhComment.length) fail(`有 ${notZhComment.length} 组左侧首行注释不是中文：${notZhComment.map((p) => p.badText.split('\n')[0].slice(0, 30)).join(' | ')}`)
+      // 规则名与关键字不翻译：fetch / localStorage 这类标识符必须保持原文。
+      if (!view.painCodes.some((p) => /fetch/.test(p.badText))) fail('中文下 fetch 违规写法被翻译或丢失')
+      if (!view.painCodes.some((p) => p.ruleText === 'browser-storage')) fail('中文下规则名被翻译成中文')
+    })
+
 
     await visualCase('新增三个可视化区块：选型矩阵 9 行、流程 4 步、命令卡 3 张带复制按钮', {}, (view, fail) => {
       if (view.matrixRows !== 9) fail(`选型矩阵 ${view.matrixRows} 行，期望 9`)
@@ -946,6 +1065,23 @@ async function main() {
       if (view.painRows !== 4 || view.audCards !== 2) fail('窄屏下定位区块缺失')
       if (view.recipeCards !== 8 || view.wfSteps !== 6) fail('窄屏下工作流或指令面板缺失')
     })
+
+    // 更窄的 355px（小屏安卓的常见逻辑宽度）：比 375px 用例更严，同时看代码块在单列下不撑破页面。
+    await visualCase('355px 窄屏无横向溢出：首屏截图、画廊、痛点代码块都收进单列', { width: 355 }, (view, fail) => {
+      if (view.overflow > 0) fail(`横向溢出 ${view.overflow}px`)
+      if (!view.bodyVisible) fail('355px 下正文没渲染')
+      if (view.gallery !== 10 || view.galleryShots.length !== view.gallery) fail('355px 下画廊截图缺失')
+      const blankGallery = view.galleryShots.filter((s) => !s.loaded)
+      if (blankGallery.length) fail(`355px 下有 ${blankGallery.length} 张画廊截图没加载出来`)
+      if (view.painCodes.length !== 4) fail(`355px 下痛点代码对照 ${view.painCodes.length} 组，期望 4`)
+      // 单列堆叠时每组只剩一列，代码块自身横向滚动而不是把页面撑宽。
+      const twoCol = view.painCodes.filter((p) => p.cols.split(' ').length !== 1)
+      if (twoCol.length) fail(`355px 下有 ${twoCol.length} 组代码对照仍是两列（会挤爆窄屏）`)
+      if (view.heroShots.length < 3) fail('355px 下首屏截图缺失')
+      const blankHero = view.heroShots.filter((s) => !s.loaded)
+      if (blankHero.length) fail(`355px 下有 ${blankHero.length} 张首屏截图没加载出来`)
+    })
+
 
     await visualCase('减少动效：不挂 js-motion、入场元素直接可见、内容完整', { reduced: true }, (view, fail) => {
       if (view.motion) fail('prefers-reduced-motion 下仍然挂了 js-motion')

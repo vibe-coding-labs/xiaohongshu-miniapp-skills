@@ -306,21 +306,24 @@ node scripts/linkcheck.mjs ../..
 
 ### 官网自检
 
-官网是一页式总览：hero 沙箱示意图、模板画廊（每套脚手架一张手绘 SVG 缩略图）、场景 → 技术栈 → 模板的选型矩阵、
-6 步「Agent 实际怎么用它」工作流，以及带一键复制的命令速查卡与 8 条可整段粘贴的 Agent 指令（每步写明读哪份文件、
-跑哪个脚本、产出什么，与 SKILL.md 的按任务加载表一一对应）。全部图形为内联 SVG，无第三方库、无外部请求
+官网是一页式总览：首屏是真实模板截图 + 实测数字矩阵，下面是 20 张真实截图（9 套脚手架 + 11 个 demo）的画廊、
+逐条 lint 规则的「错/对并排真代码」硬约束对照板、场景 → 技术栈 → 模板的选型矩阵、6 步「Agent 实际怎么用它」工作流，
+以及带一键复制的命令速查卡与 8 条可整段粘贴的 Agent 指令（每步写明读哪份文件、跑哪个脚本、产出什么，与 SKILL.md
+的按任务加载表一一对应）。截图由 `make-shots.mjs` 从真实模板渲染而来，其余图形为内联 SVG，无第三方库、无外部请求
 （只有 star 数是实时调用 GitHub 接口）。
 
 ```sh
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # 回到仓库根目录执行：
-node website/scripts/check-site.mjs      # 503 项断言，纯离线：语言默认、star 缓存、图标与缩略图、定位叙事文案、
-                                         # 复制即用指令（脚本与场景名必须真实存在）、Agent 工作流与 SKILL.md 加载表对齐、
-                                         # 动效门控、一键复制各分支、打包产物、CI/README 同步
+node website/scripts/check-site.mjs      # 770 项断言，纯离线：语言默认、star 缓存、图标、
+                                         # 画廊/demo 截图（文件头像素 vs 声明尺寸）、定位叙事文案、痛点对照板代码片段
+                                         # 现场重跑 lint-h5.mjs、复制即用指令（脚本与场景名必须真实存在）、
+                                         # Agent 工作流与 SKILL.md 加载表对齐、动效门控、一键复制各分支、打包产物、CI/README 同步
 node website/scripts/browser-check.mjs --require   # 无头 Chrome：6 条语言、4 条 star、新区块渲染、定位区块渲染、
+                                         # 首屏截图像素与双语 alt、痛点对照板 4 组左右代码、1440×900 同屏、
                                          # 8 条复制指令逐条点击都有反馈、6 步 Agent 工作流、入场动画、
-                                         # 375px 无横向溢出、减少动效、无 IntersectionObserver 退化、复制成功与复制降级
+                                         # 355px/375px 无横向溢出、减少动效、无 IntersectionObserver 退化、复制成功与复制降级
 ```
 
 两条命令同时跑在 CI（`Website self-check` / `Website browser acceptance`）与 goal 的 validate 里。入场动画只在

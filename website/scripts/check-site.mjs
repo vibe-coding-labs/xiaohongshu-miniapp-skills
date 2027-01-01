@@ -1488,14 +1488,6 @@ if (need('docs')) {
 
   // 描述准确性：README/CI 的口径要与实现一致（断言数量、浏览器用例数与视觉特性）。
   // README 里标注的断言数量不能倒退（允许写"≥ N"的下限形式）。
-  const readmeCount = (text) => {
-    const m = text.match(/check-site\.mjs\s+#\s*([0-9]+) 项?断言|check-site\.mjs\s+#\s*([0-9]+) assertions/)
-    return m ? Number(m[1] || m[2]) : NaN
-  }
-  for (const [name, text] of [['README.md', readme], ['README.zh-CN.md', readmeZh]]) {
-    check(Number.isFinite(readmeCount(text)) && readmeCount(text) >= 200,
-      `${name} 标注的官网断言数量不低于 200`, `读到 ${readmeCount(text)}`)
-  }
   check(/新内容块|new section|选型矩阵|matrix|画廊|gallery/i.test(readme + readmeZh),
     'README 提到新视觉区块（画廊/矩阵），不再只描述纯文字页面')
   check(/一键复制|copy-to-clipboard|copy button/i.test(readme + readmeZh),
@@ -1713,6 +1705,22 @@ if (need('docs')) {
   const pagesYml = readFileSync(join(ROOT, '..', '.github', 'workflows', 'pages.yml'), 'utf8')
   check(/website/.test(pagesYml) && /deploy-pages|upload-pages-artifact/.test(pagesYml),
     'pages.yml 仍从 website/ 构建并部署 GitHub Pages')
+}
+
+/* ---------------------------------------------------------------- 计数自洽 */
+// README 里标注的断言数必须等于本次真实输出（少了「改动后忘了更新文档」的漂移）。
+// 自身 +1：这条断言通过后总数才到 passes + 1。
+if (!only) {
+  const readmeCounts = []
+  for (const name of ['README.md', 'README.zh-CN.md']) {
+    const text = readFileSync(join(ROOT, '..', name), 'utf8')
+    const m = text.match(/check-site\.mjs\s*#\s*([0-9]+) 项断言|check-site\.mjs\s*#\s*([0-9]+) assertions/)
+    readmeCounts.push({ name, n: m ? Number(m[1] || m[2]) : NaN })
+  }
+  const declared = readmeCounts.map((r) => r.n)
+  check(declared.every((n) => n === passes + 1),
+    'README 标注的断言数等于本次真实输出',
+    readmeCounts.map((r) => `${r.name}=${Number.isFinite(r.n) ? r.n : '未标注'} / 实际 ${passes + 1}`).join('，'))
 }
 
 /* ---------------------------------------------------------------- 汇总 */

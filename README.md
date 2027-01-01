@@ -313,16 +313,20 @@ takes about a minute; without `--fast` it also checks official-doc drift (needs 
 
 ### Website checks
 
-The site is a single-page overview: hero with a sandbox diagram, a template gallery (one hand-drawn SVG thumbnail per
-scaffold), a scenario → stack → template matrix, a six-step Agent workflow, and command cards with one-click copy. All
-graphics are inline SVG, zero third-party libraries, zero external requests (only the GitHub star API is called live).
+The site is a single-page overview: a hero with real template screenshots and a measured-number matrix, a gallery of 20
+real webp screenshots (9 scaffolds + 11 demos), a toolchain hard-constraint board pairing rejected vs accepted code for
+each lint rule, a scenario → stack → template matrix, a six-step Agent workflow, and command cards with one-click copy.
+Screenshots are rendered from the real templates by `make-shots.mjs`; everything else is inline SVG, zero third-party
+libraries, zero external requests (only the GitHub star API is called live).
 
 ```sh
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # from the repository root:
-node website/scripts/check-site.mjs      # 503 assertions, offline: language default, star cache,
-                                         # icons/thumbnails, positioning copy, copy-paste recipes (scripts and
+node website/scripts/check-site.mjs      # 770 assertions, offline: language default, star cache, icons,
+                                         # gallery/demo screenshots (file headers vs declared size), positioning
+                                         # copy, pain-board code snippets re-run through lint-h5.mjs, copy-paste
+                                         # recipes (scripts and
                                          # recipe ids must exist on disk), agent workflow steps vs SKILL.md loading table,
                                          # motion gating, copy branches, dist output, CI/README sync
 node website/scripts/browser-check.mjs --require   # headless Chrome: 6 language cases, 4 star cases,
