@@ -24,7 +24,10 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
-  '.json': 'application/json'
+  '.json': 'application/json',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg'
 }
 
 const candidates = [
@@ -445,6 +448,21 @@ async function main() {
         thumbs: document.querySelectorAll('.gallery .card svg.thumb').length,
         facts: document.querySelectorAll('.facts .fact').length,
         sandbox: Boolean(document.querySelector('.sandbox .sandbox-screen')),
+        // 首屏真实截图：img 必须真的加载成功（naturalWidth > 0），不是占位框。
+        heroShots: Array.from(document.querySelectorAll('.hero-shot img')).map((el) => ({
+          name: el.getAttribute('data-shot') || '',
+          src: el.getAttribute('src') || '',
+          w: el.getAttribute('width'),
+          h: el.getAttribute('height'),
+          alt: el.getAttribute('alt') || '',
+          loaded: el.complete && el.naturalWidth > 0,
+          natural: [el.naturalWidth, el.naturalHeight],
+          rendered: [Math.round(el.getBoundingClientRect().width), Math.round(el.getBoundingClientRect().height)]
+        })),
+        heroShotCaption: Array.from(document.querySelectorAll('.hero-shot figcaption')).map((el) => el.textContent.trim()),
+        heroShotLabel: (document.querySelector('.hero-shot-label') || {}).textContent || '',
+        heroMetricValues: Array.from(document.querySelectorAll('.hero-metric-value')).map((el) => el.textContent.trim()),
+        heroMetricLabels: Array.from(document.querySelectorAll('.hero-metric-label')).map((el) => el.textContent.trim()),
         sectionIcons: document.querySelectorAll('.section-title .section-icon svg').length,
         matrixRows: document.querySelectorAll('.matrix .matrix-row').length,
         matrixIcons: document.querySelectorAll('.matrix .matrix-row .matrix-icon svg').length,
@@ -642,11 +660,28 @@ async function main() {
       return view
     }
 
-    await visualCase('新内容块全部渲染（画廊 10 张缩略图、信息条 4 项、沙箱示意图、6 个分区图标）', {}, (view, fail) => {
+    await visualCase('新内容块全部渲染（画廊 10 张缩略图、信息条 4 项、首屏真实截图、8 个分区图标）', {}, (view, fail) => {
       if (view.gallery !== 10) fail(`画廊卡片 ${view.gallery} 张，期望 10`)
       if (view.thumbs !== 10) fail(`缩略图 ${view.thumbs} 张，期望 10`)
       if (view.facts !== 4) fail(`信息条 ${view.facts} 项，期望 4`)
-      if (!view.sandbox) fail('缺少沙箱示意图')
+      // 首屏右侧现在是真实模板截图（webp + <img>），旧的手绘沙箱示意图必须彻底退场。
+      if (view.sandbox) fail('旧的手绘沙箱示意图 .sandbox-screen 仍然在页面上')
+      if (view.heroShots.length < 3) fail(`首屏截图 ${view.heroShots.length} 张，期望 3`)
+      const blank = view.heroShots.filter((s) => !s.loaded)
+      if (blank.length) fail(`有 ${blank.length} 张首屏截图没加载出来（naturalWidth=0）：${blank.map((s) => s.name).join(', ')}`)
+      const noSize = view.heroShots.filter((s) => !(Number(s.w) > 0 && Number(s.h) > 0))
+      if (noSize.length) fail(`有 ${noSize.length} 张首屏截图缺少 width/height：${noSize.map((s) => s.name).join(', ')}`)
+      const badAlt = view.heroShots.filter((s) => s.alt.length < 30)
+      if (badAlt.length) fail(`有 ${badAlt.length} 张首屏截图 alt 过短：${badAlt.map((s) => s.name).join(', ')}`)
+      // 声明尺寸必须等于文件真实像素，否则浏览器会按错误比例预留空间、加载时页面跳动。
+      const mismatch = view.heroShots.filter((s) => String(s.natural[0]) !== String(s.w) || String(s.natural[1]) !== String(s.h))
+      if (mismatch.length) fail(`首屏截图声明宽高与真实像素不符：${mismatch.map((s) => `${s.name} ${s.w}x${s.h} vs ${s.natural.join('x')}`).join('；')}`)
+      // 裁切后的渲染高度必须够看出内容（不能被压成一条细线）。
+      const squished = view.heroShots.filter((s) => s.rendered[1] < 100)
+      if (squished.length) fail(`首屏截图渲染高度过小：${squished.map((s) => `${s.name}=${s.rendered[1]}px`).join('，')}`)
+      if (view.heroMetricValues.length < 6) fail(`首屏数字矩阵 ${view.heroMetricValues.length} 格，期望 ≥ 6`)
+      if (view.heroShotCaption.length < 3) fail(`首屏截图标注 ${view.heroShotCaption.length} 条，期望 3`)
+      if (!view.heroShotLabel.trim()) fail('首屏截图区缺少「真实截图」说明')
       if (view.sectionIcons < 5) fail(`分区图标 ${view.sectionIcons} 个，期望 ≥ 5`)
       if (!view.bodyVisible) fail('页面正文没有渲染出来')
     })

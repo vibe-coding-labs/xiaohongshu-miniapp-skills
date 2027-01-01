@@ -8,13 +8,14 @@ import {
   features,
   flow,
   hero,
+  heroMetrics,
+  heroShots,
   installPrompt,
   matrix,
   pains,
   recipes,
   REPO,
   rules,
-  sandbox,
   scaffolds,
   scripts,
   stats,
@@ -29,6 +30,9 @@ import { animateStat, createRevealer, enableMotion, parseStat } from './motion.j
 import { formatStars, getStars, readStarCache } from './stars.js'
 
 const REPO_SLUG = REPO.replace(/^https:\/\/github\.com\//, '')
+
+/** 截图放在 Vite 的 public/ 下，线上挂在 /<repo>/ 前缀后，必须用 BASE_URL 拼路径。 */
+const SHOTS_BASE = import.meta.env.BASE_URL + 'shots/'
 
 function readInitialLang(): Lang {
   return detectLang({
@@ -271,7 +275,6 @@ export default function App() {
 
   const t = useMemo(() => hero[lang], [lang])
   const c = captions
-  const sb = sandbox[lang]
 
   return (
     <div className="page">
@@ -333,42 +336,52 @@ export default function App() {
               <a className="btn btn-primary" href={REPO} rel="noreferrer" target="_blank">{t.startLabel}</a>
               <a className="btn btn-ghost" href={DOCS} rel="noreferrer" target="_blank">{t.viewLabel}</a>
             </div>
-            <ul className="hero-chips" data-reveal aria-label="At a glance">
-              <li><Icon name="shield" size={14} />{lang === 'zh' ? '离线可跑' : 'Works offline'}</li>
-              <li><Icon name="archive" size={14} />{lang === 'zh' ? 'ZIP ≤ 10 MiB' : 'ZIP ≤ 10 MiB'}</li>
-              <li><Icon name="check" size={14} />{lang === 'zh' ? '15 项回归' : '15 checks'}</li>
-            </ul>
           </div>
 
           <div className="hero-visual" data-reveal>
-            {/* 沙箱示意图：手机画框里是一屏小工具，外面标注容器基线与限制。 */}
-            <div className="sandbox" role="img" aria-label={sb.label}>
-              <div className="sandbox-top">
-                <span className="sandbox-camera" aria-hidden="true" />
-                <span className="sandbox-title">{sb.title}</span>
-                <span className="sandbox-badge"><span className="badge-dot" aria-hidden="true" />{sb.offline}</span>
-              </div>
-              <div className="sandbox-body">
-                <div className="sandbox-screen" aria-hidden="true">
-                  <div className="screen-hero">
-                    <span className="screen-logo"><Icon name="sparkle" size={16} /></span>
-                    <div className="screen-bars">
-                      <span className="screen-bar w1" /><span className="screen-bar w2" />
-                    </div>
-                  </div>
-                  <div className="screen-grid">
-                    <span className="screen-cell"><Icon name="image" size={15} /></span>
-                    <span className="screen-cell"><Icon name="grid" size={15} /></span>
-                    <span className="screen-cell"><Icon name="play" size={15} /></span>
-                    <span className="screen-cell"><Icon name="plug" size={15} /></span>
-                  </div>
-                  <span className="screen-cta" />
+            {/* 首屏右侧是真实模板截图：make-shots.mjs 在无头 Chrome 里跑模板后截下来的图，
+                不是手绘示意。访客第一眼就能看到「做出来长什么样」。 */}
+            <div className="hero-shot" role="group" aria-label={t.shotLabel}>
+              <div className="hero-shot-stage">
+                <figure className="hero-shot-main">
+                  <img
+                    src={SHOTS_BASE + heroShots[0].name + '.webp'}
+                    width={heroShots[0].w}
+                    height={heroShots[0].h}
+                    data-shot={heroShots[0].name}
+                    alt={heroShots[0].alt[lang]}
+                    decoding="async"
+                    fetchPriority="high"
+                  />
+                  <figcaption>{heroShots[0].caption[lang]}</figcaption>
+                </figure>
+                <div className="hero-shot-side">
+                  {heroShots.slice(1).map((shot) => (
+                    <figure className="hero-shot-mini" key={shot.name}>
+                      <img
+                        src={SHOTS_BASE + shot.name + '.webp'}
+                        width={shot.w}
+                        height={shot.h}
+                        data-shot={shot.name}
+                        alt={shot.alt[lang]}
+                        decoding="async"
+                      />
+                      <figcaption>{shot.caption[lang]}</figcaption>
+                    </figure>
+                  ))}
                 </div>
-                <ul className="sandbox-list">
-                  {sb.bullets.map((b) => <li key={b}>{b}</li>)}
-                </ul>
               </div>
-              <div className="sandbox-foot"><Icon name="gauge" size={13} />{sb.footer}</div>
+              <p className="hero-shot-label"><Icon name="eye" size={14} />{t.shotLabel}</p>
+            </div>
+
+            {/* 数字矩阵：全部来自 manifest 实测值（ZIP 体积），不是宣传口径。 */}
+            <div className="hero-metrics" aria-label={t.metricsLabel}>
+              {heroMetrics.map((m) => (
+                <div className="hero-metric" key={m.value + m.label.en}>
+                  <span className="hero-metric-value">{m.value}</span>
+                  <span className="hero-metric-label">{m.label[lang]}</span>
+                </div>
+              ))}
             </div>
 
             <div className="terminal" aria-label="Quick start commands">

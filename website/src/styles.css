@@ -247,27 +247,6 @@ code { font-family: var(--mono); font-size: 0.9em; }
 
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 
-.hero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 22px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.hero-chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg-soft);
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.hero-chips svg { color: var(--ok); flex: none; }
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -287,128 +266,106 @@ code { font-family: var(--mono); font-size: 0.9em; }
 
 .hero-visual { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 
-/* 沙箱示意图：手机画框 + 屏内小工具缩略界面 + 三条约束 + 底部预算。 */
-.sandbox {
-  position: relative;
-  background: linear-gradient(180deg, var(--surface), var(--bg-soft));
+/* 首屏真实截图：右侧一面由三张真机截图拼成的「证据墙」。
+   主图竖着放（手机比例），两张副图并排在它右边；外框用细线 + 遮罩渐变把截图的边界收住，
+   让手机截图看起来像「证据」而不是随便贴的图片。 */
+.hero-shot {
+  padding: 12px 12px 8px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 14px 16px 12px;
+  background: linear-gradient(180deg, var(--surface), var(--bg-soft));
   box-shadow: 0 24px 60px -34px rgba(0, 0, 0, 0.9);
-  overflow: hidden;
 }
-.sandbox::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1px solid transparent;
-  background: linear-gradient(120deg, rgba(255, 36, 66, 0.35), transparent 40%) border-box;
-  mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  pointer-events: none;
-}
-.sandbox-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 12px;
-  color: var(--muted);
-  font-family: var(--mono);
-}
-.sandbox-camera { width: 26px; height: 4px; border-radius: 2px; background: var(--line); }
-.sandbox-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sandbox-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--ok);
-  font-size: 11.5px;
-}
-.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: pulse-ok 2.6s ease-out infinite; }
-@keyframes pulse-ok {
-  0% { box-shadow: 0 0 0 0 rgba(62, 207, 142, 0.5); }
-  70% { box-shadow: 0 0 0 7px rgba(62, 207, 142, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(62, 207, 142, 0); }
-}
-
-.sandbox-body { display: flex; gap: 16px; padding: 12px 0 10px; align-items: stretch; }
-.sandbox-screen {
-  flex: 0 0 44%;
+.hero-shot-stage { display: flex; gap: 10px; align-items: stretch; }
+.hero-shot-main,
+.hero-shot-mini { margin: 0; min-width: 0; }
+.hero-shot-main {
+  flex: 0 0 46%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
+  overflow: hidden;
   background: var(--bg);
-  min-width: 0;
 }
-.screen-hero { display: flex; align-items: center; gap: 8px; }
-.screen-logo {
-  width: 26px;
-  height: 26px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  background: var(--accent);
-  color: #fff;
+.hero-shot-main img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 主图裁掉底部纯色留白：真机截图的有效内容在上半屏。 */
+  object-fit: cover;
+  object-position: top center;
+  max-height: 300px;
 }
-.screen-bars { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-.screen-bar { height: 3px; border-radius: 2px; background: var(--line); }
-.screen-bar.w1 { width: 70%; background: var(--muted); opacity: 0.55; }
-.screen-bar.w2 { width: 45%; }
-.screen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; }
-.screen-cell {
-  display: grid;
-  place-items: center;
-  min-height: 26px;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-}
-.screen-cta { height: 20px; border-radius: 8px; background: linear-gradient(90deg, var(--accent), var(--accent-soft)); opacity: 0.85; }
-
-.sandbox-list {
+.hero-shot-side { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hero-shot-mini {
   flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 9px;
-  font-size: 12.5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.hero-shot-mini img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  object-position: top center;
+  max-height: 150px;
+}
+.hero-shot-main figcaption,
+.hero-shot-mini figcaption {
+  margin-top: auto;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.35;
   color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sandbox-list li { display: flex; gap: 8px; line-height: 1.45; }
-.sandbox-list li::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-top: 0.5em;
-  border-radius: 50%;
-  background: var(--accent-soft);
-}
-
-.sandbox-foot {
+.hero-shot-label {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-top: 9px;
-  border-top: 1px solid var(--line-soft);
+  margin: 8px 2px 0;
   font-size: 11.5px;
-  color: var(--muted);
+  color: var(--accent-soft);
   font-family: var(--mono);
 }
+.hero-shot-label svg { flex: none; }
+
+/* 数字矩阵：6 格实测数据（脚手架 / demo / 小库 / 最小 ZIP / 最大 ZIP / 合计）。
+   2 行 3 列，数字用等宽字体 + 强调色，读者一眼就能拿到「规模感」而不只是三枚小 chip。 */
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.hero-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  background: var(--surface);
+}
+.hero-metric-value {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hero-metric-label { font-size: 11.5px; line-height: 1.3; color: var(--muted); }
 
 .terminal {
   background: var(--surface);
@@ -1268,9 +1225,13 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .site-nav { gap: 12px; font-size: 13px; white-space: nowrap; }
   .site-nav a { white-space: nowrap; }
   .brand-name { display: none; }
-  .sandbox-body { gap: 10px; }
-  .sandbox-screen { flex: 0 0 38%; }
-  .sandbox-list { font-size: 11.5px; gap: 6px; }
+  /* 窄屏截图墙收成主图 + 两张小图上下排，副图不再并排挤压。 */
+  .hero-shot-stage { flex-direction: column; }
+  .hero-shot-main { flex: 0 0 auto; }
+  .hero-shot-main img { max-height: 240px; }
+  .hero-shot-side { flex-direction: row; }
+  .hero-shot-mini img { max-height: 130px; }
+  .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .output { white-space: pre-wrap; word-break: break-word; font-size: 12px; }
   .script-list code { width: auto; flex: 1 1 100%; }
   .script-list li { flex-wrap: wrap; row-gap: 0; }
@@ -1301,7 +1262,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .btn:hover { transform: none; }
   .feature, .card, .stat { transition: none; }
   .feature:hover, .card:hover { transform: none; }
-  .backdrop .glow, .pulse-dot, .badge-dot, .caret { animation: none; }
+  .backdrop .glow, .pulse-dot, .caret { animation: none; }
   .hero h1 {
     animation: none;
     background: none;

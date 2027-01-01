@@ -13,7 +13,7 @@
 //   node scripts/check-site.mjs --only=lang|stars|dist
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
@@ -565,7 +565,10 @@ if (need('copy')) {
 /* ---------------------------------------------------------------- 色彩/双语 */
 
 if (visual) {
-  const { captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero, recipes, workflow } = visual.content
+  const {
+    captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero, recipes, workflow,
+    heroShots, heroMetrics
+  } = visual.content
   group('content · 新区块与双语')
 
   eq(matrix.length, 9, '选型矩阵 9 行（与 9 套脚手架一一对应）')
@@ -678,6 +681,121 @@ if (visual) {
   const sourceCss = SOURCE_CSS
   check(/\.hero-def\s*\{/.test(sourceCss) && /\.hero-problems\s*\{/.test(sourceCss),
     'styles.css 为定义句与问题列表各有一套样式')
+
+  group('content · 首屏真实截图与数字矩阵')
+
+  // 首屏展示的必须是**真实渲染出来**的截图，而不是手绘示意：每张图都要有磁盘上的
+  // webp 文件、真实像素尺寸与双语 alt，且旧的手绘沙箱示意图彻底从页面与样式里消失。
+  const manifest = JSON.parse(readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'templates', 'manifest.json'), 'utf8'))
+  const manifestNames = [...manifest.templates, ...manifest.demos].map((t) => t.name)
+  const shotsDir = join(ROOT, 'public', 'shots')
+  const { SHOTS_DIR: shotsDirFromScript, SHOT_MAX_BYTES, DEVICE: SHOT_DEVICE } = await import('./make-shots.mjs')
+
+  check(shotsDirFromScript === shotsDir, '截图生成脚本与自检指向同一个目录（website/public/shots）', shotsDirFromScript)
+  // 截图必须由脚本从真实模板渲染：脚本读 dev-server 的 /preview 路由、产出目录在 public/shots。
+  const shotScript = readFileSync(join(ROOT, 'scripts', 'make-shots.mjs'), 'utf8')
+  check(shotScript.includes('/preview/') && shotScript.includes('Page.captureScreenshot'),
+    'make-shots.mjs 走 dev-server 的 /preview 路由并用 CDP 截屏（真实渲染，不是拼图）')
+  const shotHost = readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'scripts', 'dev-server.mjs'), 'utf8')
+  check(/HOST\s*=\s*'127\.0\.0\.1'/.test(shotHost), '截图用的 dev-server 只绑 127.0.0.1（不留公网监听）')
+  // 脚本里只允许出现一处 URL 模板：http://${HOST}:${port}（HOST 已断言为 127.0.0.1）。
+  const shotUrls = shotScript.match(/\b(?:https?|wss?):\/\/[^\s'"`)]*/g) || []
+  eq(shotUrls.filter((u) => !/^http:\/\/\$\{HOST\}/.test(u)), [], 'make-shots.mjs 只拼本机 dev-server 地址，不访问任何外域')
+  check(/external/.test(shotScript), 'make-shots.mjs 采集并报告非本机请求（零外部网络可验证）')
+  check(shotScript.includes("process.argv[1]") && shotScript.includes('export {'), 'make-shots.mjs 既能直接运行也能被自检 import（可重复运行）')
+  check(SHOT_DEVICE && SHOT_DEVICE.width === 390 && SHOT_DEVICE.height === 844,
+    '截图设备是 390×844 手机视口', JSON.stringify(SHOT_DEVICE))
+  check(heroShots.length >= 3, '首屏至少展示 3 张真实截图', `实际 ${heroShots.length} 张`)
+
+  /** 读 webp 文件头的真实像素尺寸：VP8X 走 canvas 字段，VP8 走帧头。 */
+  const webpSize = (file) => {
+    const buf = readFileSync(file)
+    if (buf.length < 16 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return null
+    let off = 12
+    while (off + 8 <= buf.length) {
+      const fourcc = buf.toString('ascii', off, off + 4)
+      const size = buf.readUInt32LE(off + 4)
+      const data = off + 8
+      if (fourcc === 'VP8X') return { w: buf.readUIntLE(data + 4, 3) + 1, h: buf.readUIntLE(data + 7, 3) + 1 }
+      if (fourcc === 'VP8 ') return { w: buf.readUInt16LE(data + 6) & 0x3fff, h: buf.readUInt16LE(data + 8) & 0x3fff }
+      off = data + size + (size % 2)
+    }
+    return null
+  }
+
+  for (const shot of heroShots) {
+    const file = join(shotsDir, shot.name + '.webp')
+    check(existsSync(file), `首屏截图 ${shot.name}.webp 真实存在（由 make-shots.mjs 渲染生成）`)
+    if (!existsSync(file)) continue
+    const size = webpSize(file)
+    check(size !== null, `首屏截图 ${shot.name}.webp 是合法 webp`)
+    if (size) {
+      // 文件头尺寸必须等于 content.ts 里的 w/h，否则 <img width/height> 预留的比例是错的，加载时会跳动。
+      eq([shot.w, shot.h], [size.w, size.h], `首屏截图 ${shot.name} 声明的宽高与文件头一致`)
+      check(size.w === 780, `首屏截图 ${shot.name} 是 390px 手机视口 @2x（宽 ${size.w}px）`)
+    }
+    const bytes = statSync(file).size
+    check(bytes < SHOT_MAX_BYTES, `首屏截图 ${shot.name} 小于 45 KB`, `${Math.round(bytes / 1024)} KB`)
+    check(manifestNames.includes(shot.name), `首屏截图 ${shot.name} 对应 manifest 里的真实模板/demo`)
+    check(shot.alt.en.length >= 40 && shot.alt.zh.length >= 20, `首屏截图 ${shot.name} 有双语 alt（讲清画面内容）`)
+    check(shot.alt.en !== shot.alt.zh && /[\u4e00-\u9fa5]/.test(shot.alt.zh), `首屏截图 ${shot.name} 的 alt 是双语而非复制品`)
+    check(Boolean(shot.caption.en && shot.caption.zh), `首屏截图 ${shot.name} 有双语标注`)
+  }
+  eq(new Set(heroShots.map((s) => s.name)).size, heroShots.length, '首屏截图不重复')
+
+  // App.tsx 结构：.hero-shot 里有 img，带 width/height/alt/data-shot，且 alt 来自双语字段。
+  check(/className="hero-shot"/.test(heroJsx), 'App.tsx 渲染 .hero-shot 真实截图区')
+  check(/className="hero-shot-main"[^]*<img[^]*width=\{heroShots\[0\]\.w\}[^]*height=\{heroShots\[0\]\.h\}/.test(heroJsx),
+    'App.tsx 首屏主图带 width/height（避免加载时布局跳动）')
+  check(/alt=\{heroShots\[0\]\.alt\[lang\]\}/.test(heroJsx) && /alt=\{shot\.alt\[lang\]\}/.test(heroJsx),
+    'App.tsx 首屏截图的 alt 取自双语字段（随语言切换）')
+  check(/heroShots\.slice\(1\)\.map\(/.test(heroJsx), 'App.tsx 渲染全部 heroShots（主图 + 副图）')
+  check(/import\.meta\.env\.BASE_URL/.test(heroJsx), 'App.tsx 用 BASE_URL 拼截图路径（Pages 子路径可用）')
+
+  // 旧的手绘沙箱示意图必须真的拆掉：页面文件、内容数据、样式表里都不能再有残留。
+  const contentSrc = readFileSync(join(ROOT, 'src', 'content.ts'), 'utf8')
+  check(!/sandbox-screen|sandbox-badge|screen-bar|screen-cell/.test(heroJsx), 'App.tsx 里旧沙箱示意图已移除')
+  check(!/\.sandbox\b|\.sandbox-screen|\.screen-cell|\.badge-dot/.test(sourceCss), 'styles.css 里旧沙箱示意图样式已移除')
+  check(!/\bsandbox\b\s*=/.test(contentSrc) && !/export const sandbox/.test(contentSrc), 'content.ts 里旧的 sandbox 标注数据已移除')
+  // 新样式必须真的存在，否则样式表被删干净也能「通过」上面的否定断言。
+  check(/\.hero-shot\s*\{/.test(sourceCss) && /\.hero-shot-main img/.test(sourceCss), 'styles.css 有 .hero-shot 截图墙样式')
+  check(/\.hero-metrics\s*\{/.test(sourceCss) && /\.hero-metric-value\s*\{/.test(sourceCss), 'styles.css 有 .hero-metrics 数字矩阵样式')
+
+  // 数字矩阵：每个数字都必须能在 manifest 实测值里复算出来，不允许手写宣传数字。
+  check(heroMetrics.length >= 6, '首屏数字矩阵至少 6 格', `实际 ${heroMetrics.length} 格`)
+  const zipKiB = (text) => {
+    const m = /ZIP ([0-9.]+) (KiB|MiB)/.exec(text)
+    if (!m) return NaN
+    return m[2] === 'MiB' ? Number(m[1]) * 1024 : Number(m[1])
+  }
+  const allZips = [...manifest.templates, ...manifest.demos].map((t) => ({ name: t.name, kb: zipKiB(t.bundle) }))
+  const totalKb = allZips.reduce((n, z) => n + z.kb, 0)
+  const smallest = allZips.reduce((a, b) => (b.kb < a.kb ? b : a))
+  const largest = allZips.reduce((a, b) => (b.kb > a.kb ? b : a))
+  const fmt = (kb) => (kb >= 100 ? Math.round(kb) : (Math.round(kb * 10) / 10).toFixed(1).replace(/\.0$/, '') ) + ' KiB'
+  const expected = [
+    String(manifest.templates.length),
+    String(manifest.demos.length),
+    String(manifest.libraries.length),
+    fmt(smallest.kb),
+    fmt(largest.kb),
+    Math.round(totalKb) + ' KiB'
+  ]
+  const badMetrics = heroMetrics.map((m) => m.value).filter((v) => !expected.includes(v))
+  eq(badMetrics, [], '首屏数字矩阵的每个数字都能从 manifest 实测值复算出来', `期望取自 ${expected.join(' / ')}`)
+  check(heroMetrics.some((m) => m.value === fmt(smallest.kb)) && heroMetrics.some((m) => m.label.en.includes(smallest.name)),
+    `最小 ZIP（${smallest.name} ${fmt(smallest.kb)}）在矩阵里并标出来源模板`)
+  check(heroMetrics.some((m) => m.value === fmt(largest.kb)) && heroMetrics.some((m) => m.label.en.includes(largest.name)),
+    `最大 ZIP（${largest.name} ${fmt(largest.kb)}）在矩阵里并标出来源模板`)
+  check(heroMetrics.every((m) => m.label.en && m.label.zh && m.label.en !== m.label.zh), '数字矩阵每格标注双语且不是互相复制')
+  check(/className="hero-metrics"[^]*\{heroMetrics\.map\(/.test(heroJsx), 'App.tsx 用 heroMetrics 渲染数字矩阵')
+  // 旧的「三枚小 chip」占位矩阵必须退场，数字矩阵不再靠三句口号撑场面。
+  check(!/hero-chips/.test(heroJsx) && !/\.hero-chips/.test(sourceCss), '旧的 .hero-chips 小 chip 行已退场（由数字矩阵取代）')
+
+  // 零外部请求：截图只能是本地 webp，不允许指向任何外域。
+  check(heroShots.every((s) => /^[a-z0-9-]+$/.test(s.name)), '截图文件名全部是 manifest 条目名（无外域路径）')
+  check(!/https?:/.test(contentSrc.match(/export const heroShots[\s\S]*?\]/i)?.[0] || ''), '首屏截图数据里没有外域 URL')
+
   group('content · 定位叙事')
 
   // 定位必须写在页面上，而不是只存在于 README：hero 要直说「开发脚手架 + 给 AI 的知识库」。
@@ -1130,10 +1248,12 @@ if (need('dist')) {
 
     group('dist · 视觉与资源')
 
-    // 新视觉元素的 DOM 结构必须在打包产物里：分区标题、模板画廊、沙箱示意图、信息条。
+    // 新视觉元素的 DOM 结构必须在打包产物里：分区标题、模板画廊、首屏真实截图、信息条。
     check(bundle.includes('section-title'), '打包产物包含分区标题结构（section-title）')
     check(bundle.includes('gallery') && bundle.includes('card-thumb'), '打包产物包含模板画廊（gallery / card-thumb）')
-    check(bundle.includes('sandbox-screen') && bundle.includes('sandbox-badge'), '打包产物包含沙箱示意图')
+    check(bundle.includes('hero-shot') && bundle.includes('hero-shot-main') && bundle.includes('hero-metrics'),
+      '打包产物包含首屏真实截图与数字矩阵')
+    check(!bundle.includes('sandbox-screen') && !bundle.includes('sandbox-badge'), '打包产物里旧沙箱示意图已彻底消失')
     check(bundle.includes('class="facts"') || bundle.includes("'facts'") || bundle.includes('"facts"'),
       '打包产物包含底部信息条数据')
     // T3 新增的三个可视化区块：选型矩阵、流程步骤、命令速查卡（含复制按钮）。
@@ -1161,6 +1281,17 @@ if (need('dist')) {
     }
     check(/@keyframes/.test(css), '打包 CSS 含关键帧动画')
     check(/prefers-reduced-motion/.test(css), '打包 CSS 含 reduced-motion 降级')
+
+    // 首屏截图必须真的进了 dist：Vite 把 public/ 原样拷到根，缺一张线上就是裂图。
+    const distShots = join(ROOT, 'dist', 'shots')
+    const shotNames = (await import('../src/content.ts')).heroShots.map((s) => s.name)
+    check(existsSync(distShots), '打包产物里有 dist/shots/（public/ 被原样拷入）')
+    if (existsSync(distShots)) {
+      const missing = shotNames.filter((name) => !existsSync(join(distShots, name + '.webp')))
+      eq(missing, [], '首屏用到的每张截图都在 dist/shots 里（线上不会裂图）')
+      const distBytes = shotNames.map((name) => (existsSync(join(distShots, name + '.webp')) ? statSync(join(distShots, name + '.webp')).size : 0))
+      check(distBytes.every((b) => b > 0 && b < 45 * 1024), 'dist 里的首屏截图都是非空且 <45 KB 的真实 webp')
+    }
 
     // index.html 里除了自身 assets 与首屏内联脚本，不应再有 <script>/<link>/<img>/<style> 外链。
     const tags = html.match(/<(script|link|img|style)\b[^>]*>/g) || []

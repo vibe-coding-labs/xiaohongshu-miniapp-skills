@@ -100,6 +100,8 @@ export const hero = {
       'The agent has never read the official docs, so it guesses — with WeChat mini-program habits baked in.'
     ],
     problemsCta: 'See what each one turns into',
+    shotLabel: 'Real screenshot · rendered from the template',
+    metricsLabel: 'Measured from templates/manifest.json',
     startLabel: 'Install the skill',
     viewLabel: 'View on GitHub',
     terminal: [
@@ -123,6 +125,8 @@ export const hero = {
       'Agent 没读过官方文档只能靠猜，一猜就把微信小程序的习惯写进去。'
     ],
     problemsCta: '看每一条怎么被解决',
+    shotLabel: '真实截图 · 由模板渲染生成',
+    metricsLabel: '数据取自 templates/manifest.json 实测值',
     startLabel: '装进你的 Claude',
     viewLabel: '在 GitHub 查看',
     terminal: [
@@ -134,6 +138,74 @@ export const hero = {
     ]
   }
 }
+
+/**
+ * 首屏真实截图：不是手绘示意，是 make-shots.mjs 把模板在无头 Chrome 里真的跑起来截的图。
+ *
+ * w / h 是 webp 文件头的真实像素（390×844 视口 @2x），check-site 会重新解析文件核对，
+ * 写错就等于给出会跳动的布局，所以这里不允许手填近似值。
+ */
+export interface HeroShot {
+  /** templates/manifest.json 里的条目名，截图文件名 = name + '.webp'。 */
+  name: string
+  w: number
+  h: number
+  /** 双语 alt：描述截图里**真实可见**的界面，不是「一张截图」。 */
+  alt: { en: string; zh: string }
+  /** 卡片底部标注：来源模板 + manifest 实测 ZIP 体积。 */
+  caption: { en: string; zh: string }
+}
+
+export const heroShots: HeroShot[] = [
+  {
+    name: 'lucky-wheel',
+    w: 780,
+    h: 1300,
+    alt: {
+      en: 'Real screenshot of the lucky-wheel demo: an eight-slice canvas wheel with candidate input, start and save buttons',
+      zh: '抽奖轮盘 demo 的真实截图：Canvas 画的八色转盘，下面是候选输入框与「开始抽」「保存结果」按钮'
+    },
+    caption: { en: 'demo · lucky-wheel · Canvas 2D + Storage', zh: 'demo · 抽奖轮盘 · Canvas 2D + Storage' }
+  },
+  {
+    name: 'canvas-poster',
+    w: 780,
+    h: 2800,
+    alt: {
+      en: 'Real screenshot of the canvas-poster template: a poster drawn on canvas, then save-to-album and post-note buttons',
+      zh: '海报生成器模板的真实截图：Canvas 画出的海报本体，下面是「保存到相册」与「发笔记」按钮'
+    },
+    caption: { en: 'template · canvas-poster · ZIP 7.4 KiB', zh: '模板 · 海报生成器 · ZIP 7.4 KiB' }
+  },
+  {
+    name: 'spend-track',
+    w: 780,
+    h: 1248,
+    alt: {
+      en: 'Real screenshot of the spend-track demo: today’s expense rows, category bars and a midnight reset',
+      zh: '记账 demo 的真实截图：今日支出条目、分类柱状图与日切重置'
+    },
+    caption: { en: 'demo · spend-track · Storage + chart', zh: 'demo · 今日记账 · Storage + 图表' }
+  }
+]
+
+/**
+ * 首屏数字矩阵：全部取自 templates/manifest.json 的实测值（ZIP 字段），不是宣传口径。
+ * check-site 会重新算一遍再比对，改数字必须同时改 manifest。
+ */
+export interface HeroMetric {
+  value: string
+  label: { en: string; zh: string }
+}
+
+export const heroMetrics: HeroMetric[] = [
+  { value: '9', label: { en: 'ready-to-run scaffolds', zh: '套开箱即用脚手架' } },
+  { value: '11', label: { en: 'runnable demos', zh: '个可跑 demo' } },
+  { value: '6', label: { en: 'copy-in libraries', zh: '个即拷即用小库' } },
+  { value: '2.3 KiB', label: { en: 'smallest ZIP · vite-starter', zh: '最小 ZIP · vite-starter' } },
+  { value: '113 KiB', label: { en: 'largest ZIP · three-scene', zh: '最大 ZIP · three-scene' } },
+  { value: '323 KiB', label: { en: 'all 20 projects, ZIPs combined', zh: '20 个项目 ZIP 合计' } }
+]
 
 /** 「解决什么问题」：Agent 做 MiniTool 时最容易翻车的四件事，以及本仓库给出的对策。 */
 export interface Pain {
@@ -302,24 +374,6 @@ export const rules: Rule[] = [
   { icon: 'scanLayers', text: { en: 'Check window.xhs, client version, then method existence.', zh: '按 SDK → 客户端版本 → 方法存在三级判空。' } },
   { icon: 'dbOff', text: { en: 'Never fall back to localStorage / IndexedDB / cookies.', zh: '版本未知或调用失败时不回退浏览器存储。' } }
 ]
-
-/** hero 右侧沙箱示意图的标注：容器基线、断网、体积预算。 */
-export const sandbox = {
-  en: {
-    label: 'MiniTool sandbox',
-    title: 'WebView · Chrome 61',
-    offline: 'Offline',
-    bullets: ['ES2017, classic scripts only', 'window.xhs platform bridge', 'index.html at ZIP root, ≤ 10 MiB'],
-    footer: '2 MiB first-paint budget'
-  },
-  zh: {
-    label: '小工具沙箱',
-    title: 'WebView · Chrome 61',
-    offline: '离线运行',
-    bullets: ['ES2017，仅经典脚本', 'window.xhs 平台桥', '根目录 index.html，≤ 10 MiB'],
-    footer: '首屏预算 2 MiB'
-  }
-} as const
 
 export const matrix: MatrixRow[] = [
   { icon: 'fileCode', goal: { en: 'Static page / form / light interaction', zh: '静态信息页 / 表单 / 轻交互' }, pick: { en: 'Plain HTML + CSS + ES2017, no build', zh: '原生 HTML + CSS + ES2017，零构建' }, template: 'starter' },
