@@ -385,16 +385,14 @@ const visual = need('visual')
   : null
 
 if (visual) {
-  const { ICONS, THUMBS, SECTION_ICONS, FALLBACK_ICON } = visual.icons
+  const { ICONS, SECTION_ICONS, FALLBACK_ICON } = visual.icons
   const { features, rules, scripts, stats, matrix, flow, commands, facts, scaffolds } = visual.content
   const names = Object.keys(ICONS)
-  const thumbKeys = Object.keys(THUMBS)
 
   group('visual · 图标体系')
 
   check(names.length >= 24, '内联 SVG 图标 ≥ 24 个', `实际 ${names.length} 个`)
   check(ICONS[FALLBACK_ICON] !== undefined, '兜底图标存在（未知键不渲染空白）')
-  check(thumbKeys.length >= 10, '模板缩略图 ≥ 10 张', `实际 ${thumbKeys.length} 张`)
 
   // 每个分区标题都必须有已定义的图标，页面与自检共用 SECTION_ICONS。
   for (const [section, icon] of Object.entries(SECTION_ICONS)) {
@@ -411,34 +409,19 @@ if (visual) {
   check(commands.every((c) => definedIcon(c.icon)), '命令卡图标全部已定义')
   check(facts.every((f) => definedIcon(f.icon)), '信息条图标全部已定义')
 
-  // 每套脚手架都要有缩略图，画廊不会出现空位。
-  check(scaffolds.every((s) => THUMBS[s.thumb] !== undefined), '每套脚手架都有对应的 SVG 缩略图')
-  check(scaffolds.filter((s) => THUMBS[s.thumb]).length >= 9, '画廊覆盖 ≥ 9 套脚手架')
-
   // 图形本身必须是「有形状」的，防止某个键写成了空对象。
   const emptyIcon = names.filter((n) => !ICONS[n].shapes || ICONS[n].shapes.length === 0)
   eq(emptyIcon, [], '所有图标都有至少一个形状')
-  const emptyThumb = thumbKeys.filter((n) => !THUMBS[n].shapes || THUMBS[n].shapes.length === 0)
-  eq(emptyThumb, [], '所有缩略图都有至少一个形状')
-  const badViewBox = [...names.map((n) => ICONS[n]), ...thumbKeys.map((n) => THUMBS[n])].filter(
-    (a) => !/^0 0 \d+ \d+$/.test(a.viewBox || '')
-  )
-  eq(badViewBox.length, 0, '所有图形都有合法 viewBox')
+  const badViewBox = names.map((n) => ICONS[n]).filter((a) => !/^0 0 \d+ \d+$/.test(a.viewBox || ''))
+  eq(badViewBox.length, 0, '所有图标都有合法 viewBox')
 
-  // 缩略图配色只允许 .g-* 类，颜色跟随 CSS 变量（明暗主题都能读）。
-  const badCls = []
-  for (const art of thumbKeys.map((n) => THUMBS[n])) {
-    for (const shape of art.shapes) {
-      if (shape.cls !== undefined && !/^g-[a-z0-9-]+$/.test(shape.cls)) badCls.push(shape.cls)
-    }
-  }
-  eq(badCls, [], '缩略图颜色类全部为 .g-*')
+  // 画廊缩略图不再手绘：icons.js 里已无 THUMBS，改用真实截图（见下面的截图断言组）。
+  check(!visual.icons.THUMBS, 'icons.js 不再导出 THUMBS（手绘缩略图已从数据源移除）')
+  check(scaffolds.length >= 9, '画廊覆盖 ≥ 9 套脚手架', `实际 ${scaffolds.length} 张卡`)
+  check(scaffolds.every((s) => typeof s.thumb === 'string' && !/^-|\/$/.test(s.thumb)), '每张画廊卡都指向一个截图名（不是目录）')
 
-  const shapeCount = [...names.map((n) => ICONS[n]), ...thumbKeys.map((n) => THUMBS[n])].reduce(
-    (n, a) => n + a.shapes.length,
-    0
-  )
-  check(shapeCount >= 150, 'SVG 形状总数 ≥ 150', `实际 ${shapeCount} 个`)
+  const shapeCount = names.map((n) => ICONS[n]).reduce((n, a) => n + a.shapes.length, 0)
+  check(shapeCount >= 110, 'SVG 形状总数 ≥ 110', `实际 ${shapeCount} 个`)
 
   group('visual · 样式与降级')
 
@@ -567,7 +550,7 @@ if (need('copy')) {
 if (visual) {
   const {
     captions, matrix, flow, commands, scaffolds, facts, pains, audience, hero, recipes, workflow,
-    heroShots, heroMetrics
+    heroShots, heroMetrics, demoShots
   } = visual.content
   group('content · 新区块与双语')
 
@@ -795,6 +778,87 @@ if (visual) {
   // 零外部请求：截图只能是本地 webp，不允许指向任何外域。
   check(heroShots.every((s) => /^[a-z0-9-]+$/.test(s.name)), '截图文件名全部是 manifest 条目名（无外域路径）')
   check(!/https?:/.test(contentSrc.match(/export const heroShots[\s\S]*?\]/i)?.[0] || ''), '首屏截图数据里没有外域 URL')
+
+  group('content · 画廊真实截图')
+
+  // 画廊 9 张卡 + 11 个 demo 全部用真实截图：文件名与 manifest 一一对应，
+  // 声明宽高来自文件头真实像素，每张都有双语 alt，不允许任何外链图片。
+  const manifestTemplates = manifest.templates.map((t) => t.name)
+  const manifestDemos = manifest.demos.map((t) => t.name)
+  const shotNamesOnDisk = readdirSync(shotsDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, ''))
+  eq(shotNamesOnDisk.slice().sort(), [...manifestTemplates, ...manifestDemos].slice().sort(),
+    'public/shots 的 webp 文件名与 manifest 的 9 个 template + 11 个 demo 完全一致')
+
+  const shotsTotalBytes = readdirSync(shotsDir).reduce((n, f) => n + statSync(join(shotsDir, f)).size, 0)
+  check(shotsTotalBytes <= 3 * 1024 * 1024, 'public/shots 截图总量 ≤ 3 MB', `${Math.round(shotsTotalBytes / 1024)} KB`)
+
+  // 每张画廊卡：模板名 → 截图名映射合法、图片存在、文件头尺寸 = 声明宽高、体积受控。
+  // 画廊最后一卡是 `demos/` 目录入口（门面用 lucky-wheel 截图），其余 8 张必须是 manifest 模板。
+  const galleryShotRows = scaffolds.map((s) => ({ kind: 'card', name: s.name, shot: s.thumb, w: s.w, h: s.h, alt: s.alt }))
+  const demosCard = galleryShotRows.filter((r) => r.name.endsWith('/'))
+  eq(demosCard.map((r) => r.name), ['demos/'], '画廊里只有一张目录入口卡（demos/）')
+  eq(galleryShotRows.filter((r) => !r.name.endsWith('/') && !manifestTemplates.includes(r.name)).map((r) => r.name), [],
+    '8 张模板卡的名字就是 manifest 里的模板名')
+  eq(new Set(galleryShotRows.map((r) => r.name)).size, galleryShotRows.length, '画廊卡不重复')
+  for (const row of galleryShotRows) {
+    const file = join(shotsDir, row.shot + '.webp')
+    check(existsSync(file), `画廊卡 ${row.name} 的截图 ${row.shot}.webp 真实存在`)
+    if (!existsSync(file)) continue
+    const size = webpSize(file)
+    check(size !== null, `画廊卡 ${row.name} 的截图是合法 webp`)
+    if (size) eq([row.w, row.h], [size.w, size.h], `画廊卡 ${row.name} 声明的宽高与文件头一致`)
+    check(statSync(file).size < SHOT_MAX_BYTES, `画廊卡 ${row.name} 的截图小于 45 KB`, `${Math.round(statSync(file).size / 1024)} KB`)
+    check(manifestNames.includes(row.shot), `画廊卡 ${row.name} 的截图名在 manifest 里存在`)
+  }
+
+  // demo 截图带：11 张，名字取自 manifest.demos，体积与尺寸同样核对。
+  eq(demoShots.map((d) => d.name), manifestDemos, 'demo 截图带按 manifest 的 11 个 demo 顺序排布')
+  for (const d of demoShots) {
+    const file = join(shotsDir, d.name + '.webp')
+    check(existsSync(file), `demo 截图 ${d.name}.webp 真实存在`)
+    if (!existsSync(file)) continue
+    const size = webpSize(file)
+    check(size !== null, `demo 截图 ${d.name}.webp 是合法 webp`)
+    if (size) eq([d.w, d.h], [size.w, size.h], `demo 截图 ${d.name} 声明的宽高与文件头一致`)
+    check(statSync(file).size < SHOT_MAX_BYTES, `demo 截图 ${d.name} 小于 45 KB`, `${Math.round(statSync(file).size / 1024)} KB`)
+    check(Boolean(d.label.en && d.label.zh && d.label.en !== d.label.zh), `demo 截图 ${d.name} 有双语标签`)
+  }
+
+  // alt 必须讲清「是什么模板 + 用来做什么」，且中英不是互为复制品。
+  // 截图 alt 来自 GalleryAlt（en/zh）；demo 截图带的图像 alt 由 label 拼出，
+  // 但 label 保持短名（截图带里用 figcaption 展示），所以这里只对画廊卡按长文本校验。
+  const galleryAltRows = galleryShotRows.map((r) => ({ name: r.name, en: r.alt.en, zh: r.alt.zh }))
+  const badAlt = galleryAltRows.filter((a) => !a.en || !a.zh || a.en.length < 40 || a.zh.length < 20 || a.en === a.zh).map((a) => a.name)
+  eq(badAlt, [], '每张画廊卡的截图 alt 都讲清内容（双语、长度达标且确有翻译）')
+  check(galleryAltRows.every((a) => /真实截图|Real screenshot/.test(a.en + a.zh)), '画廊卡 alt 明说是「真实截图」而不是示意图')
+  const badDemoLabel = demoShots.filter((d) => !d.label.en || !d.label.zh || d.label.en.length < 3 || d.label.zh.length < 2 || d.label.en === d.label.zh).map((d) => d.name)
+  eq(badDemoLabel, [], '11 个 demo 截图都有非空双语标签')
+  check(/alt=\{`\$\{d\.label\[lang\]\} · \$\{d\.name\} demo`\}/.test(heroJsx),
+    'demo 截图带的 alt = 双语标签 + demo 名（屏幕阅读器读得到两个语言版本）')
+
+  // 渲染路径：卡片用 <img src={SHOTS_BASE + s.thumb + '.webp'} width height alt>；demo 带用 demoShots.map。
+  check(/className="card-thumb"[^]*<img[^]*src=\{SHOTS_BASE \+ s\.thumb \+ '\.webp'\}/.test(heroJsx),
+    'App.tsx 画廊卡用真实截图（.card-thumb 内 <img> 指向 shots/<thumb>.webp>）')
+  check(/width=\{s\.w\}[^]*height=\{s\.h\}/.test(heroJsx) && /alt=\{s\.alt\[lang\]\}/.test(heroJsx),
+    'App.tsx 画廊卡图片带 width/height 与双语 alt')
+  check(/className="demo-strip"[^]*\{demoShots\.map\(/.test(heroJsx), 'App.tsx 用 demoShots 渲染 demo 截图带')
+  check(/alt=\{`\$\{d\.label\[lang\]\} · \$\{d\.name\} demo`\}/.test(heroJsx),
+    'App.tsx demo 截图的 alt 带双语标签与 demo 名')
+
+  // 手绘缩略图彻底退场：渲染路径、数据源、样式里都不再引用 THUMBS / Thumb / .g-* 色块。
+  const iconSrc = readFileSync(join(ROOT, 'src', 'icons.js'), 'utf8')
+  check(!/export const THUMBS|THUMBS\s*=/.test(iconSrc), 'icons.js 里已删除 THUMBS 手绘缩略图数据')
+  check(!/\bTHUMBS\b|\bThumb\b/.test(heroJsx.replace(/^\s*\/\/.*$/gm, '')), 'App.tsx 渲染路径不再引用 Thumb/THUMBS')
+  check(!/\.g-(line|cell|accent|orbit)/.test(sourceCss) && !/\.card-thumb \.thumb/.test(sourceCss),
+    'styles.css 里手绘缩略图色块样式已移除')
+  check(/\.card-thumb img\s*\{/.test(sourceCss) && /object-fit:\s*cover/.test(sourceCss), 'styles.css 卡片缩略图用 img + object-fit: cover 裁切')
+  check(/\.demo-strip\s*\{/.test(sourceCss) && /\.demo-shot img\s*\{/.test(sourceCss), 'styles.css 有 .demo-strip 截图带样式')
+
+  // 零外链：画廊图片只拼 BASE_URL + 'shots/'，数据里不出现任何 http(s) 地址。
+  check(/const SHOTS_BASE = import\.meta\.env\.BASE_URL \+ 'shots\/'/.test(heroJsx), 'App.tsx 用 BASE_URL 拼画廊截图路径（Pages 子路径可用）')
+  const scaffoldBlock = contentSrc.match(/export const scaffolds[\s\S]*?\n\]/)?.[0] || ''
+  const demoBlock = contentSrc.match(/export const demoShots[\s\S]*?\n\]/)?.[0] || ''
+  check(!/https?:/.test(scaffoldBlock) && !/https?:/.test(demoBlock), '画廊与 demo 截图数据里没有外域 URL')
 
   group('content · 定位叙事')
 
@@ -1254,6 +1318,8 @@ if (need('dist')) {
     check(bundle.includes('hero-shot') && bundle.includes('hero-shot-main') && bundle.includes('hero-metrics'),
       '打包产物包含首屏真实截图与数字矩阵')
     check(!bundle.includes('sandbox-screen') && !bundle.includes('sandbox-badge'), '打包产物里旧沙箱示意图已彻底消失')
+    check(bundle.includes('demo-strip') && bundle.includes('demo-shot'), '打包产物包含 11 个 demo 的真实截图带（demo-strip / demo-shot）')
+    check(!/\bTHUMBS\b/.test(bundle), '打包产物里手绘缩略图数据 THUMBS 已消失（体积给了真实 webp）')
     check(bundle.includes('class="facts"') || bundle.includes("'facts'") || bundle.includes('"facts"'),
       '打包产物包含底部信息条数据')
     // T3 新增的三个可视化区块：选型矩阵、流程步骤、命令速查卡（含复制按钮）。
@@ -1285,10 +1351,17 @@ if (need('dist')) {
     // 首屏截图必须真的进了 dist：Vite 把 public/ 原样拷到根，缺一张线上就是裂图。
     const distShots = join(ROOT, 'dist', 'shots')
     const shotNames = (await import('../src/content.ts')).heroShots.map((s) => s.name)
+    // 画廊与 demo 用到的全部 20 张截图同样要进 dist，否则卡片就是裂图。
+    const { demoShots: demoShotList, scaffolds: scaffoldList } = (await import('../src/content.ts'))
+    const galleryNames = [...scaffoldList.map((s) => s.thumb), ...demoShotList.map((d) => d.name)]
     check(existsSync(distShots), '打包产物里有 dist/shots/（public/ 被原样拷入）')
     if (existsSync(distShots)) {
       const missing = shotNames.filter((name) => !existsSync(join(distShots, name + '.webp')))
       eq(missing, [], '首屏用到的每张截图都在 dist/shots 里（线上不会裂图）')
+      const missingGallery = galleryNames.filter((name) => !existsSync(join(distShots, name + '.webp')))
+      eq(missingGallery, [], '画廊卡与 demo 截图带用到的 20 张截图都在 dist/shots 里')
+      const distShotFiles = readdirSync(distShots).filter((f) => f.endsWith('.webp'))
+      eq(distShotFiles.length, 20, 'dist/shots 里正好 20 张截图（9 模板 + 11 demo）')
       const distBytes = shotNames.map((name) => (existsSync(join(distShots, name + '.webp')) ? statSync(join(distShots, name + '.webp')).size : 0))
       check(distBytes.every((b) => b > 0 && b < 45 * 1024), 'dist 里的首屏截图都是非空且 <45 KB 的真实 webp')
     }

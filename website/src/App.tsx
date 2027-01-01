@@ -3,6 +3,7 @@ import {
   audience,
   captions,
   commands,
+  demoShots,
   DOCS,
   facts,
   features,
@@ -25,7 +26,7 @@ import {
 } from './content'
 import { copyFeedback, copyText, TOAST_MS } from './copy.js'
 import { detectLang, LANG_KEY, navLanguages, safeGet, safeSet, TITLES } from './lang.js'
-import { FALLBACK_ICON, ICONS, SECTION_ICONS, THUMBS } from './icons.js'
+import { FALLBACK_ICON, ICONS, SECTION_ICONS } from './icons.js'
 import { animateStat, createRevealer, enableMotion, parseStat } from './motion.js'
 import { formatStars, getStars, readStarCache } from './stars.js'
 
@@ -80,17 +81,6 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {art.shapes.map(shape)}
-    </svg>
-  )
-}
-
-/** 模板缩略图：80×56 手绘示意图，颜色走 .g-* 类，随明暗主题变化。 */
-function Thumb({ name }: { name: string }) {
-  const art = THUMBS[name]
-  if (!art) return null
-  return (
-    <svg className="thumb" viewBox={art.viewBox} width="80" height="56" aria-hidden="true">
       {art.shapes.map(shape)}
     </svg>
   )
@@ -547,10 +537,20 @@ export default function App() {
 
         <section className="block" data-reveal>
           <SectionTitle icon={SECTION_ICONS.scaffolds} text={c.scaffolds[lang]} />
+          <p className="gallery-lead">{c.galleryLead[lang]}</p>
           <div className="gallery">
             {scaffolds.map((s, i) => (
               <article className="card" key={s.name} data-reveal style={{ '--i': i } as CSSProperties}>
-                <div className="card-thumb"><Thumb name={s.thumb} /></div>
+                <div className="card-thumb">
+                  <img
+                    src={SHOTS_BASE + s.thumb + '.webp'}
+                    width={s.w}
+                    height={s.h}
+                    data-shot={s.thumb}
+                    alt={s.alt[lang]}
+                    decoding="async"
+                  />
+                </div>
                 <div className="card-head">
                   <code className="card-name">{s.name}</code>
                   <span className="pill">{s.tag[lang]}</span>
@@ -565,6 +565,22 @@ export default function App() {
                   </span>
                 </div>
               </article>
+            ))}
+          </div>
+          {/* 11 个 demo 的截图带：证明「可跑」不是嘴上说的，每一条都有真机截图。 */}
+          <div className="demo-strip" role="list" aria-label={c.demoStrip[lang]}>
+            {demoShots.map((d) => (
+              <figure className="demo-shot" role="listitem" key={d.name}>
+                <img
+                  src={SHOTS_BASE + d.name + '.webp'}
+                  width={d.w}
+                  height={d.h}
+                  data-shot={d.name}
+                  alt={`${d.label[lang]} · ${d.name} demo`}
+                  decoding="async"
+                />
+                <figcaption>{d.label[lang]}</figcaption>
+              </figure>
             ))}
           </div>
         </section>

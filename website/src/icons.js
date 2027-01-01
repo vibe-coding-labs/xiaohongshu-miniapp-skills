@@ -1,4 +1,4 @@
-// 官网图标与缩略图的唯一数据源。
+// 官网线条图标的唯一数据源（模板画廊缩略图已改为真实截图）。
 //
 // 为什么用纯数据而不是直接写 JSX：官网自检脚本（Node）要 import 同一份数据来统计
 // 图标数量、核对每个分区都有图形，React 侧只负责把数据渲染成 <svg>。两边共享一份
@@ -6,9 +6,8 @@
 //
 // 形状约定：
 //   - 线条图标（ICONS）：统一 24×24 视口，根节点 fill=none / stroke=currentColor，
-//     形状只需要 d / cx / cy / r / x / y / width / height / rx / x1..y2；
-//   - 缩略图（THUMBS）：80×56 视口，颜色全部走 cls（className），由 CSS 变量适配明暗主题，
-//     见 styles.css 里的 .g-* 规则。
+//     形状只需要 d / cx / cy / r / x / y / width / height / rx / x1..y2。
+//   模板画廊的缩略图不再手绘：改用 real-screenshot.webp（见 website/scripts/make-shots.mjs）。
 // 所有内容均为内联 SVG，页面零外部图片 / 字体 / 脚本请求。
 
 /**
@@ -211,132 +210,6 @@ export const ICONS = {
   }
 }
 
-/**
- * 模板缩略图：80×56 手绘示意图，颜色走 .g-* 类（跟随明暗主题）。
- * 键名与 content.ts 里 scaffolds 的 thumb 字段一一对应。
- */
-/** @type {Record<string, Art>} */
-export const THUMBS = {
-  starter: {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 8, y: 6, width: 64, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'rect', x: 8, y: 6, width: 64, height: 9, rx: 4, cls: 'g-soft' },
-      { t: 'circle', cx: 14, cy: 10.5, r: 1.6, cls: 'g-accent' },
-      { t: 'circle', cx: 19, cy: 10.5, r: 1.6, cls: 'g-muted' },
-      { t: 'rect', x: 15, y: 20, width: 26, height: 3.2, rx: 1.6, cls: 'g-muted' },
-      { t: 'rect', x: 15, y: 27, width: 42, height: 2.4, rx: 1.2, cls: 'g-soft' },
-      { t: 'rect', x: 15, y: 31.5, width: 34, height: 2.4, rx: 1.2, cls: 'g-soft' },
-      { t: 'rect', x: 15, y: 38, width: 22, height: 7, rx: 3.5, cls: 'g-accent' }
-    ]
-  },
-  'canvas-poster': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 10, y: 6, width: 60, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'rect', x: 16, y: 11, width: 48, height: 34, rx: 2, cls: 'g-accent' },
-      { t: 'circle', cx: 54, cy: 20, r: 6, cls: 'g-accent-2' },
-      { t: 'path', d: 'M16 34l14-12 12 10 8-6 8 8v1H16z', cls: 'g-soft' },
-      { t: 'rect', x: 22, y: 17, width: 18, height: 2.6, rx: 1.3, cls: 'g-soft' },
-      { t: 'rect', x: 22, y: 22, width: 12, height: 2.2, rx: 1.1, cls: 'g-accent-2' }
-    ]
-  },
-  'todo-storage': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 8, y: 6, width: 64, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'rect', x: 14, y: 12, width: 6, height: 6, rx: 1.5, cls: 'g-accent' },
-      { t: 'path', d: 'M15.5 15l1.8 1.8 3-3.4', cls: 'g-check' },
-      { t: 'rect', x: 24, y: 13.5, width: 38, height: 2.6, rx: 1.3, cls: 'g-muted' },
-      { t: 'rect', x: 14, y: 24, width: 6, height: 6, rx: 1.5, cls: 'g-line' },
-      { t: 'rect', x: 24, y: 25.5, width: 30, height: 2.6, rx: 1.3, cls: 'g-soft' },
-      { t: 'rect', x: 14, y: 36, width: 6, height: 6, rx: 1.5, cls: 'g-line' },
-      { t: 'rect', x: 24, y: 37.5, width: 42, height: 2.6, rx: 1.3, cls: 'g-soft' }
-    ]
-  },
-  'api-playground': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 10, y: 8, width: 28, height: 18, rx: 3, cls: 'g-line' },
-      { t: 'rect', x: 42, y: 8, width: 28, height: 18, rx: 3, cls: 'g-line' },
-      { t: 'rect', x: 10, y: 30, width: 28, height: 18, rx: 3, cls: 'g-line' },
-      { t: 'rect', x: 42, y: 30, width: 28, height: 18, rx: 3, cls: 'g-line' },
-      { t: 'circle', cx: 17, cy: 15, r: 2.2, cls: 'g-accent' },
-      { t: 'circle', cx: 49, cy: 15, r: 2.2, cls: 'g-ok' },
-      { t: 'circle', cx: 17, cy: 37, r: 2.2, cls: 'g-muted' },
-      { t: 'circle', cx: 49, cy: 37, r: 2.2, cls: 'g-accent-2' },
-      { t: 'rect', x: 22, y: 13.5, width: 12, height: 2.2, rx: 1.1, cls: 'g-soft' },
-      { t: 'rect', x: 54, y: 13.5, width: 12, height: 2.2, rx: 1.1, cls: 'g-soft' },
-      { t: 'rect', x: 22, y: 35.5, width: 12, height: 2.2, rx: 1.1, cls: 'g-soft' },
-      { t: 'rect', x: 54, y: 35.5, width: 12, height: 2.2, rx: 1.1, cls: 'g-soft' }
-    ]
-  },
-  'webgl-lite': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 8, y: 6, width: 64, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'path', d: 'M18 38l16-22 16 22z', cls: 'g-accent' },
-      { t: 'path', d: 'M34 16l14 22h16z', cls: 'g-accent-2' },
-      { t: 'path', d: 'M18 38l30-22M48 16l14 22M34 38l14-22', cls: 'g-soft' },
-      { t: 'circle', cx: 18, cy: 38, r: 2, cls: 'g-soft' },
-      { t: 'circle', cx: 34, cy: 16, r: 2, cls: 'g-soft' },
-      { t: 'circle', cx: 48, cy: 16, r: 2, cls: 'g-soft' },
-      { t: 'circle', cx: 64, cy: 38, r: 2, cls: 'g-soft' }
-    ]
-  },
-  'vite-starter': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 10, y: 6, width: 60, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'path', d: 'M30 12h20l-9 13h7l-15 19 4-14h-8z', cls: 'g-accent' },
-      { t: 'rect', x: 22, y: 46, width: 16, height: 2.2, rx: 1.1, cls: 'g-soft' },
-      { t: 'rect', x: 42, y: 46, width: 16, height: 2.2, rx: 1.1, cls: 'g-soft' }
-    ]
-  },
-  'vue-starter': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 10, y: 6, width: 60, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'path', d: 'M20 15h12l8 12 8-12h12L40 41z', cls: 'g-accent' },
-      { t: 'path', d: 'M26 15h8l6 9 6-9h8L40 35z', cls: 'g-accent-2' },
-      { t: 'circle', cx: 24, cy: 44, r: 1.8, cls: 'g-muted' },
-      { t: 'circle', cx: 31, cy: 44, r: 1.8, cls: 'g-muted' },
-      { t: 'circle', cx: 38, cy: 44, r: 1.8, cls: 'g-muted' }
-    ]
-  },
-  'react-starter': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 10, y: 6, width: 60, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'ellipse', cx: 40, cy: 28, rx: 20, ry: 7.5, cls: 'g-accent-soft-orbit' },
-      { t: 'ellipse', cx: 40, cy: 28, rx: 20, ry: 7.5, cls: 'g-accent-soft-orbit', transform: 'rotate(60 40 28)' },
-      { t: 'ellipse', cx: 40, cy: 28, rx: 20, ry: 7.5, cls: 'g-accent-soft-orbit', transform: 'rotate(-60 40 28)' },
-      { t: 'circle', cx: 40, cy: 28, r: 3, cls: 'g-accent' }
-    ]
-  },
-  'three-scene': {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 10, y: 6, width: 60, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'path', d: 'M40 12l13 7.5v15L40 42l-13-7.5v-15z', cls: 'g-accent' },
-      { t: 'path', d: 'M40 12v15M40 27l13-7.5M40 27l-13-7.5M40 27l13 7.5M40 27l-13 7.5', cls: 'g-soft' },
-      { t: 'circle', cx: 22, cy: 14, r: 1.8, cls: 'g-accent-2' },
-      { t: 'circle', cx: 60, cy: 40, r: 1.8, cls: 'g-ok' }
-    ]
-  },
-  demos: {
-    viewBox: '0 0 80 56',
-    shapes: [
-      { t: 'rect', x: 10, y: 6, width: 60, height: 44, rx: 4, cls: 'g-line' },
-      { t: 'circle', cx: 40, cy: 28, r: 17, cls: 'g-line' },
-      { t: 'path', d: 'M40 11L54 20v16L40 45 26 36V20z', cls: 'g-accent' },
-      { t: 'path', d: 'M40 11v34M26 20l28 0M26 36l28 0', cls: 'g-soft' },
-      { t: 'path', d: 'M40 28l9-5-9 12-9-12z', cls: 'g-accent-2' },
-      { t: 'circle', cx: 40, cy: 28, r: 2.4, cls: 'g-soft' }
-    ]
-  }
-}
-
 /** 分区 → 图标，供页面与自检共用，避免两处各写一份。 */
 export const SECTION_ICONS = {
   pains: 'compass',
@@ -355,4 +228,3 @@ export const SECTION_ICONS = {
 }
 
 export const iconNames = Object.keys(ICONS)
-export const thumbNames = Object.keys(THUMBS)

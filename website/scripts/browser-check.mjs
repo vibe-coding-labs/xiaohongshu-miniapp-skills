@@ -445,6 +445,26 @@ async function main() {
         inCount,
         heroOpacity: heroVisible(),
         gallery: document.querySelectorAll('.gallery .card').length,
+        // 画廊卡片改用真实截图（.card-thumb 里的 <img>），旧的手绘 svg.thumb 已下线。
+        galleryShots: Array.from(document.querySelectorAll('.gallery .card .card-thumb img')).map((el) => ({
+          name: el.getAttribute('data-shot') || '',
+          w: el.getAttribute('width'),
+          h: el.getAttribute('height'),
+          alt: el.getAttribute('alt') || '',
+          loaded: el.complete && el.naturalWidth > 0,
+          natural: [el.naturalWidth, el.naturalHeight]
+        })),
+        // 11 个 demo 的截图带：每张都要真的加载出来，且带 figcaption 标签。
+        demoShots: Array.from(document.querySelectorAll('.demo-strip .demo-shot')).map((el) => {
+          const img = el.querySelector('img')
+          return {
+            name: img ? (img.getAttribute('data-shot') || '') : '',
+            alt: img ? (img.getAttribute('alt') || '') : '',
+            caption: (el.querySelector('figcaption') || {}).textContent || '',
+            loaded: Boolean(img) && img.complete && img.naturalWidth > 0,
+            natural: img ? [img.naturalWidth, img.naturalHeight] : [0, 0]
+          }
+        }),
         thumbs: document.querySelectorAll('.gallery .card svg.thumb').length,
         facts: document.querySelectorAll('.facts .fact').length,
         sandbox: Boolean(document.querySelector('.sandbox .sandbox-screen')),
@@ -660,9 +680,23 @@ async function main() {
       return view
     }
 
-    await visualCase('新内容块全部渲染（画廊 10 张缩略图、信息条 4 项、首屏真实截图、8 个分区图标）', {}, (view, fail) => {
+    await visualCase('新内容块全部渲染（画廊 10 张真实截图卡、11 张 demo 截图、信息条 4 项、首屏真实截图、8 个分区图标）',
+      { lang: 'en-US', query: '?lang=en' }, (view, fail) => {
       if (view.gallery !== 10) fail(`画廊卡片 ${view.gallery} 张，期望 10`)
-      if (view.thumbs !== 10) fail(`缩略图 ${view.thumbs} 张，期望 10`)
+      // 手绘缩略图已下线：画廊卡必须全部换成 <img> 真实截图，一张不剩。
+      if (view.thumbs !== 0) fail(`画廊里还残留 ${view.thumbs} 张手绘 svg.thumb，应为 0`)
+      if (view.galleryShots.length !== view.gallery) fail(`画廊真实截图 ${view.galleryShots.length} 张，期望与卡片数一致（${view.gallery}）`)
+      const blankGallery = view.galleryShots.filter((s) => !s.loaded)
+      if (blankGallery.length) fail(`有 ${blankGallery.length} 张画廊截图没加载出来（naturalWidth=0）：${blankGallery.map((s) => s.name).join(', ')}`)
+      const badGalleryAlt = view.galleryShots.filter((s) => s.alt.length < 40)
+      if (badGalleryAlt.length) fail(`有 ${badGalleryAlt.length} 张画廊截图 alt 过短：${badGalleryAlt.map((s) => s.name).join(', ')}`)
+      const badGallerySize = view.galleryShots.filter((s) => !(Number(s.w) > 0 && Number(s.h) > 0) || String(s.natural[0]) !== String(s.w) || String(s.natural[1]) !== String(s.h))
+      if (badGallerySize.length) fail(`画廊截图声明宽高与真实像素不符或缺尺寸：${badGallerySize.map((s) => s.name).join(', ')}`)
+      if (view.demoShots.length !== 11) fail(`demo 截图带 ${view.demoShots.length} 张，期望 11`)
+      const blankDemos = view.demoShots.filter((s) => !s.loaded)
+      if (blankDemos.length) fail(`有 ${blankDemos.length} 张 demo 截图没加载出来：${blankDemos.map((s) => s.name).join(', ')}`)
+      const noDemoCaption = view.demoShots.filter((s) => !s.caption.trim() || s.alt.length < 8)
+      if (noDemoCaption.length) fail(`有 ${noDemoCaption.length} 张 demo 截图缺双语标签/alt：${noDemoCaption.map((s) => s.name).join(', ')}`)
       if (view.facts !== 4) fail(`信息条 ${view.facts} 项，期望 4`)
       // 首屏右侧现在是真实模板截图（webp + <img>），旧的手绘沙箱示意图必须彻底退场。
       if (view.sandbox) fail('旧的手绘沙箱示意图 .sandbox-screen 仍然在页面上')

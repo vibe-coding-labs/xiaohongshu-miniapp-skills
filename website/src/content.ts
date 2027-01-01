@@ -5,8 +5,13 @@ export interface Scaffold {
   dep: string
   use: { en: string; zh: string }
   tag: { en: string; zh: string }
-  /** 对应 src/icons.js 里 THUMBS 的键，模板画廊卡片的手绘缩略图。 */
+  /** 对应 website/public/shots/<名字>.webp，由 website/scripts/make-shots.mjs 从真实模板渲染。 */
   thumb: string
+  /** 截图文件头的真实像素（390×844 @2x），写进 img width/height 防止加载时跳动。 */
+  w: number
+  h: number
+  /** 卡片上的一句话说明（双语），悬停与读屏都读它。 */
+  alt: { en: string; zh: string }
   /** ZIP 实测体积（来自 templates/manifest.json），卡片右下角展示。 */
   size: string
   /** zero = 零依赖直接跑；build = 需要 npm 构建。 */
@@ -341,17 +346,41 @@ export const features: Feature[] = [
   }
 ]
 
+/**
+ * 模板画廊：每张卡一张**真实渲染截图**（make-shots.mjs 在无头 Chrome 里跑模板截的 webp），
+ * 不再是手绘示意图。w/h 取自截图文件头，写进 img width/height 防止加载时跳动。
+ */
 export const scaffolds: Scaffold[] = [
-  { name: 'starter', dep: 'none', thumb: 'starter', size: '3.2 KiB', kind: 'zero', use: { en: 'Minimal skeleton: version guard, safe area, album save', zh: '最小骨架：版本守卫、安全区、相册保存' }, tag: { en: 'zero-dep', zh: '零依赖' } },
-  { name: 'canvas-poster', dep: 'none', thumb: 'canvas-poster', size: '7.4 KiB', kind: 'zero', use: { en: 'Canvas poster to album / post note', zh: 'Canvas 海报 → 保存相册 / 发笔记' }, tag: { en: 'canvas', zh: 'Canvas' } },
-  { name: 'todo-storage', dep: 'none', thumb: 'todo-storage', size: '6.8 KiB', kind: 'zero', use: { en: 'Platform Storage list with correct empty-string semantics', zh: '平台 Storage 列表，空串语义与不回退规则' }, tag: { en: 'storage', zh: 'Storage' } },
-  { name: 'api-playground', dep: 'none', thumb: 'api-playground', size: '8.1 KiB', kind: 'zero', use: { en: 'Capability lab: 8 APIs with version gate and fallback', zh: '能力试验台：8 项 API 的版本门槛与降级' }, tag: { en: 'debug', zh: '调试' } },
-  { name: 'webgl-lite', dep: 'none', thumb: 'webgl-lite', size: '6.0 KiB', kind: 'zero', use: { en: 'Hand-written WebGL1 scene (PixiJS replacement), ZIP 6 KiB', zh: '手写 WebGL1 场景（替代 PixiJS），ZIP 6 KiB' }, tag: { en: 'webgl', zh: 'WebGL' } },
-  { name: 'vite-starter', dep: 'vite 6', thumb: 'vite-starter', size: '2.3 KiB', kind: 'build', use: { en: 'ES2017 / Chrome 61 IIFE, CSS down-leveling, entry copy', zh: 'ES2017 / Chrome 61 IIFE、CSS 降级、入口复制' }, tag: { en: 'build', zh: '构建' } },
-  { name: 'vue-starter', dep: 'vue 3', thumb: 'vue-starter', size: '29.2 KiB', kind: 'build', use: { en: 'Vue 3 single-file components, runtime-only, ZIP 29 KiB', zh: 'Vue 3 单文件组件、runtime-only，ZIP 29 KiB' }, tag: { en: 'framework', zh: '框架' } },
-  { name: 'react-starter', dep: 'react 18', thumb: 'react-starter', size: '47.9 KiB', kind: 'build', use: { en: 'React 18 + JSX, production NODE_ENV, ZIP 48 KiB', zh: 'React 18 + JSX，production NODE_ENV，ZIP 48 KiB' }, tag: { en: 'framework', zh: '框架' } },
-  { name: 'three-scene', dep: 'three r160', thumb: 'three-scene', size: '113 KiB', kind: 'build', use: { en: '3D scene on WebGL1, ZIP 113 KiB', zh: 'WebGL1 上的 3D 场景，ZIP 113 KiB' }, tag: { en: '3d', zh: '3D' } },
-  { name: 'demos/', dep: 'none', thumb: 'demos', size: '11 demos', kind: 'zero', use: { en: 'lucky-wheel, qr-card, spend-track, pomodoro + 7 one-line recipe demos (counter, poll, lucky-draw, countdown, scoreboard, checkin, todo)', zh: '抽奖轮盘、二维码名片、记账、番茄钟 + 7 个「一句话」场景 demo（计数器、投票、抽奖转盘、倒计时、记分板、打卡、待办）' }, tag: { en: 'demo', zh: 'demo' } }
+  { name: 'starter', dep: 'none', thumb: 'starter', w: 780, h: 2208, size: '3.2 KiB', kind: 'zero', tag: { en: 'zero-dep', zh: '零依赖' }, use: { en: 'Minimal skeleton: version guard, safe area, album save', zh: '最小骨架：版本守卫、安全区、相册保存' }, alt: { en: 'Real screenshot: the starter skeleton with a guarded first screen and a save-to-album button', zh: '真实截图：starter 骨架的首屏，版本守卫与「保存相册」按钮' } },
+  { name: 'canvas-poster', dep: 'none', thumb: 'canvas-poster', w: 780, h: 2800, size: '7.4 KiB', kind: 'zero', tag: { en: 'canvas', zh: 'Canvas' }, use: { en: 'Canvas poster to album / post note', zh: 'Canvas 海报 → 保存相册 / 发笔记' }, alt: { en: 'Real screenshot: a Canvas-drawn poster filling the page, ready to save to the album', zh: '真实截图：Canvas 画出来的海报铺满页面，可直接保存相册' } },
+  { name: 'todo-storage', dep: 'none', thumb: 'todo-storage', w: 780, h: 2474, size: '6.8 KiB', kind: 'zero', tag: { en: 'storage', zh: 'Storage' }, use: { en: 'Platform Storage list with correct empty-string semantics', zh: '平台 Storage 列表，空串语义与不回退规则' }, alt: { en: 'Real screenshot: a task list persisted through platform Storage', zh: '真实截图：走平台 Storage 持久化的待办列表' } },
+  { name: 'api-playground', dep: 'none', thumb: 'api-playground', w: 780, h: 2800, size: '8.1 KiB', kind: 'zero', tag: { en: 'debug', zh: '调试' }, use: { en: 'Capability lab: 8 APIs with version gate and fallback', zh: '能力试验台：8 项 API 的版本门槛与降级' }, alt: { en: 'Real screenshot: the capability lab listing eight platform APIs with their version gates', zh: '真实截图：能力试验台逐项列出 8 个平台 API 与版本门槛' } },
+  { name: 'webgl-lite', dep: 'none', thumb: 'webgl-lite', w: 780, h: 2800, size: '6.0 KiB', kind: 'zero', tag: { en: 'webgl', zh: 'WebGL' }, use: { en: 'Hand-written WebGL1 scene (PixiJS replacement), ZIP 6 KiB', zh: '手写 WebGL1 场景（替代 PixiJS），ZIP 6 KiB' }, alt: { en: 'Real screenshot: a hand-written WebGL1 scene rendering shapes without any engine', zh: '真实截图：手写 WebGL1 场景，不依赖任何引擎也能跑' } },
+  { name: 'vite-starter', dep: 'vite 6', thumb: 'vite-starter', w: 780, h: 1688, size: '2.3 KiB', kind: 'build', tag: { en: 'build', zh: '构建' }, use: { en: 'ES2017 / Chrome 61 IIFE, CSS down-leveling, entry copy', zh: 'ES2017 / Chrome 61 IIFE、CSS 降级、入口复制' }, alt: { en: 'Real screenshot: the Vite 6 starter built down to an ES2017 IIFE bundle', zh: '真实截图：Vite 6 脚手架降级成 ES2017 IIFE 后的页面' } },
+  { name: 'vue-starter', dep: 'vue 3', thumb: 'vue-starter', w: 780, h: 2462, size: '29.2 KiB', kind: 'build', tag: { en: 'framework', zh: '框架' }, use: { en: 'Vue 3 single-file components, runtime-only, ZIP 29 KiB', zh: 'Vue 3 单文件组件、runtime-only，ZIP 29 KiB' }, alt: { en: 'Real screenshot: a Vue 3 single-file component running runtime-only', zh: '真实截图：Vue 3 单文件组件在 runtime-only 模式下运行' } },
+  { name: 'react-starter', dep: 'react 18', thumb: 'react-starter', w: 780, h: 2462, size: '47.9 KiB', kind: 'build', tag: { en: 'framework', zh: '框架' }, use: { en: 'React 18 + JSX, production NODE_ENV, ZIP 48 KiB', zh: 'React 18 + JSX，production NODE_ENV，ZIP 48 KiB' }, alt: { en: 'Real screenshot: a React 18 JSX page built with production NODE_ENV', zh: '真实截图：React 18 + JSX 页面，production NODE_ENV 打包' } },
+  { name: 'three-scene', dep: 'three r160', thumb: 'three-scene', w: 780, h: 1632, size: '113 KiB', kind: 'build', tag: { en: '3d', zh: '3D' }, use: { en: '3D scene on WebGL1, ZIP 113 KiB', zh: 'WebGL1 上的 3D 场景，ZIP 113 KiB' }, alt: { en: 'Real screenshot: a Three.js r160 3D scene rendered on WebGL1', zh: '真实截图：Three.js r160 在 WebGL1 上渲染的 3D 场景' } },
+  { name: 'demos/', dep: 'none', thumb: 'lucky-wheel', w: 780, h: 1300, size: '11 demos', kind: 'zero', tag: { en: 'demo', zh: 'demo' }, use: { en: 'lucky-wheel, qr-card, spend-track, pomodoro + 7 one-line recipe demos (counter, poll, lucky-draw, countdown, scoreboard, checkin, todo)', zh: '抽奖轮盘、二维码名片、记账、番茄钟 + 7 个「一句话」场景 demo（计数器、投票、抽奖转盘、倒计时、记分板、打卡、待办）' }, alt: { en: 'Real screenshot of the lucky-wheel demo, the showcase for all eleven runnable demos', zh: '抽奖轮盘 demo 的真实截图，作为 11 个可跑 demo 的门面' } }
+]
+
+/**
+ * 11 个可跑 demo 的截图条：画廊最后一张卡下面是「全部 demo 都有真机截图」的证据带。
+ * 名字一律取 manifest 的 demo 名，路径 = public/shots/<name>.webp，w/h 与文件头一致。
+ */
+export interface DemoShot { name: string; w: number; h: number; label: { en: string; zh: string } }
+
+export const demoShots: DemoShot[] = [
+  { name: 'lucky-wheel', w: 780, h: 1300, label: { en: 'lucky wheel', zh: '抽奖轮盘' } },
+  { name: 'qr-card', w: 780, h: 1538, label: { en: 'QR card', zh: '二维码名片' } },
+  { name: 'spend-track', w: 780, h: 1248, label: { en: 'spend tracker', zh: '今日记账' } },
+  { name: 'pomodoro', w: 780, h: 1120, label: { en: 'pomodoro', zh: '番茄钟' } },
+  { name: 'counter', w: 780, h: 1120, label: { en: 'counter', zh: '计数器' } },
+  { name: 'poll', w: 780, h: 1120, label: { en: 'poll', zh: '投票' } },
+  { name: 'lucky-draw', w: 780, h: 1318, label: { en: 'lucky draw', zh: '抽奖' } },
+  { name: 'countdown', w: 780, h: 1120, label: { en: 'countdown', zh: '倒计时' } },
+  { name: 'scoreboard', w: 780, h: 1120, label: { en: 'scoreboard', zh: '记分板' } },
+  { name: 'checkin', w: 780, h: 1120, label: { en: 'daily check-in', zh: '每日打卡' } },
+  { name: 'todo', w: 780, h: 1120, label: { en: 'todo', zh: '待办' } }
 ]
 
 export const scripts: Script[] = [
@@ -738,6 +767,11 @@ export const captions = {
   audience: { en: 'Who it is for', zh: '给谁用' },
   features: { en: 'What you get', zh: '核心能力' },
   scaffolds: { en: 'Scaffolds', zh: '脚手架' },
+  galleryLead: {
+    en: 'Every card below is a real screenshot: make-shots.mjs boots the template in headless Chrome and captures the actual page — nothing here is a mock-up.',
+    zh: '下面每张卡片都是真实截图：make-shots.mjs 在无头 Chrome 里把模板跑起来再截屏，没有一张是画出来的示意图。'
+  },
+  demoStrip: { en: 'Eleven demos, all screenshot-verified', zh: '11 个 demo，全都截过真机图' },
   rules: { en: 'Hard rules the linter enforces', zh: '静态检查强制的硬规则' },
   scripts: { en: 'Toolchain', zh: '工具链' },
   matrix: { en: 'Pick a stack for what you build', zh: '按场景选技术栈' },
