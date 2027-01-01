@@ -860,6 +860,93 @@ if (visual) {
   const demoBlock = contentSrc.match(/export const demoShots[\s\S]*?\n\]/)?.[0] || ''
   check(!/https?:/.test(scaffoldBlock) && !/https?:/.test(demoBlock), '画廊与 demo 截图数据里没有外域 URL')
 
+  group('content · 痛点对照板真代码')
+
+  // 痛点分区左侧贴的「会翻车」代码必须真的会被 lint-h5.mjs 拦下：把片段按文件后缀
+  // 摆进临时目录（.html 直接就是入口，.js 是包内脚本），跑真实 linter，按 rule 命中。
+  // 只在页面上写「这是错的」不算数，必须让 linter 自己说话。
+  const { mkdtempSync, mkdirSync, writeFileSync: writeTmp, rmSync } = await import('node:fs')
+  const { execFileSync } = await import('node:child_process')
+  const { tmpdir } = await import('node:os')
+  const LINT = join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'scripts', 'lint-h5.mjs')
+  check(existsSync(LINT), 'lint-h5.mjs 真实存在（对照板交给真 linter 判定，不是自说自话）')
+
+  const HTML_SHELL = (body) =>
+    '<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>pain demo</title>\n' +
+    '</head>\n<body>\n' + body + '\n</body>\n</html>\n'
+
+  /** 把一组片段落成临时目录再跑 lint --json；.js 片段自动补一个引用它的 index.html。 */
+  const lintPieces = (pieces) => {
+    const dir = mkdtempSync(join(tmpdir(), 'pain-lint-'))
+    try {
+      const files = pieces.map(({ file, code }) => ({ file, code }))
+      if (!files.some((f) => f.file.endsWith('.html'))) {
+        files.push({ file: 'index.html', code: HTML_SHELL(files.map((f) => `<script src="./${f.file}"></script>`).join('\n')) })
+      }
+      for (const { file, code } of files) {
+        const target = join(dir, file)
+        mkdirSync(target.slice(0, target.lastIndexOf('/')), { recursive: true })
+        writeTmp(target, file.endsWith('.html') ? HTML_SHELL(code) : code + '\n', 'utf8')
+      }
+      let out = ''
+      try {
+        out = execFileSync(process.execPath, [LINT, '--dir', dir, '--json'], { encoding: 'utf8' })
+      } catch (err) {
+        out = err.stdout || ''
+      }
+      return JSON.parse(out)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+
+  check(/export interface PainCode/.test(contentSrc) && /bad: PainCode/.test(contentSrc) && /good: PainCode/.test(contentSrc),
+    'content.ts 的 Pain 带 bad/good 两个真实代码字段与 rule')
+  check(pains.length >= 4 && pains.every((p) => typeof p.rule === 'string' && p.rule), '每条痛点都标注了 lint 规则名', pains.map((p) => p.rule).join(', '))
+  for (const p of pains) {
+    const tag = p.rule
+    for (const lang of ['en', 'zh']) {
+      const badCode = p.bad.code[lang]
+      const goodCode = p.good.code[lang]
+      check(Boolean(p.bad.file) && Boolean(p.good.file), `${lang} side of ${tag} names the file it lives in`)
+      check(badCode.split('\n').length >= 3 && badCode.split('\n').length <= 6, `${tag} (${lang}) bad 片段 3~6 行真代码`, `${badCode.split('\n').length} 行`)
+      check(goodCode.split('\n').length >= 3 && goodCode.split('\n').length <= 6, `${tag} (${lang}) good 片段 3~6 行真代码`, `${goodCode.split('\n').length} 行`)
+    }
+    // 同一件事的两种写法：语句骨架必须相近，不能左边讲 A、右边讲 B。
+    const badEn = p.bad.code.en.replace(/^\s*\/\/.*$/gm, '').trim()
+    const goodEn = p.good.code.en.replace(/^\s*\/\/.*$/gm, '').trim()
+    check(badEn !== goodEn, `${tag} 的错与对确实是两份不同的代码`)
+    // 真 linter 跑英文版（注释不进判定，语句决定结论）。
+    const badRun = lintPieces([{ file: p.bad.file, code: p.bad.code.en }, ...(p.bad.extra || [])])
+    const hits = badRun.findings.filter((f) => f.rule === p.rule && (f.level === 'error' || f.level === 'warning'))
+    check(hits.length >= 1, `lint-h5.mjs 当场拦下写法的 ${tag}（${p.bad.file}）`, `errors=${badRun.errors} warnings=${badRun.warnings} rules=${badRun.findings.map((f) => f.rule).join(', ') || '无'}`)
+    const goodRun = lintPieces([{ file: p.good.file, code: p.good.code.en }, ...(p.good.extra || [])])
+    eq([goodRun.errors, goodRun.warnings], [0, 0], `${tag} 的正确写法 lint 0 error 0 warning`, goodRun.findings.map((f) => `${f.level}:${f.rule}`).join(', ') || '干净')
+  }
+
+  // 页面结构：.pain-code 里两组 <pre><code>，左边 ✕ 右边 ✓，带 Rule 标签；旧文字仍在。
+  const painStart = heroJsx.indexOf('<div className="pain-code"')
+  const painJsx = painStart >= 0 ? heroJsx.slice(painStart, heroJsx.indexOf('</section>', painStart)) : ''
+  check(/className="pain-code" data-rule=\{p\.rule\}/.test(heroJsx), 'App.tsx 渲染 .pain-code 并携带规则名')
+  check(/pain-code-block is-bad[^]*<pre><code>\{p\.bad\.code\[lang\]\}<\/code><\/pre>/.test(heroJsx),
+    'App.tsx 左侧渲染 bad 代码块（真实代码，不是转述）')
+  check(/pain-code-block is-good[^]*<pre><code>\{p\.good\.code\[lang\]\}<\/code><\/pre>/.test(heroJsx),
+    'App.tsx 右侧渲染 good 代码块')
+  const marks = (heroJsx.match(/pain-code-mark[^>]*>\s*(✕|✓)/g) || []).length
+  eq(marks, 2, 'App.tsx 给错/对两块各一枚 ✕ / ✓ 标记')
+  check(/className="pain-code-rule"[^]*<code>\{p\.rule\}<\/code>/.test(heroJsx), 'App.tsx 在正确写法上标出 lint 规则名')
+  check(pains.every((p) => p.problem.en && p.problem.zh && p.answer.en && p.answer.zh),
+    '旧的一句话问题/对策文字全部保留（不给代码丢掉信息）')
+  check(/className="pain-problem"[^]*\{p\.problem\[lang\]\}/.test(heroJsx) && /className="pain-answer"[^]*\{p\.answer\[lang\]\}/.test(heroJsx),
+    'App.tsx 仍渲染 .pain-problem 与 .pain-answer 两段文字')
+  const styleCodes = Array.from(sourceCss.matchAll(/\.pain-code[^;{}]*\{[^}]*\}/g)).map((m) => m[0])
+  check(styleCodes.length >= 6, 'styles.css 为对照板写了独立样式（不是裸 <pre>）', `${styleCodes.length} 条规则`)
+  check(/\.pain-code\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(0,\s*1fr\)/.test(sourceCss),
+    '对照板两列并排且都能收缩（窄屏不出横向滚动）')
+  check(/\.pain-code[^}]*overflow-x:\s*auto/.test(sourceCss), '代码块自身横向滚动，不撑破页面')
+  check(Boolean(painJsx) || /className="pain-code"/.test(heroJsx), '痛点分区里唯一的 .pain-code 容器真实存在')
+
   group('content · 定位叙事')
 
   // 定位必须写在页面上，而不是只存在于 README：hero 要直说「开发脚手架 + 给 AI 的知识库」。
@@ -1320,6 +1407,7 @@ if (need('dist')) {
     check(!bundle.includes('sandbox-screen') && !bundle.includes('sandbox-badge'), '打包产物里旧沙箱示意图已彻底消失')
     check(bundle.includes('demo-strip') && bundle.includes('demo-shot'), '打包产物包含 11 个 demo 的真实截图带（demo-strip / demo-shot）')
     check(!/\bTHUMBS\b/.test(bundle), '打包产物里手绘缩略图数据 THUMBS 已消失（体积给了真实 webp）')
+    check(bundle.includes('pain-code') && bundle.includes('pain-code-mark'), '打包产物包含痛点对照板代码结构（pain-code / ✕✓ 标记）')
     check(bundle.includes('class="facts"') || bundle.includes("'facts'") || bundle.includes('"facts"'),
       '打包产物包含底部信息条数据')
     // T3 新增的三个可视化区块：选型矩阵、流程步骤、命令速查卡（含复制按钮）。

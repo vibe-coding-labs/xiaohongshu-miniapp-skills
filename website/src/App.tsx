@@ -489,6 +489,7 @@ export default function App() {
         <section className="block" id="pains" data-reveal>
           <SectionTitle icon={SECTION_ICONS.pains} text={c.pains[lang]} />
           <div className="pains">
+            <p className="pains-lead">{c.painCode.lead[lang]}</p>
             <div className="pains-head" aria-hidden="true">
               <span>{c.painsHead.problem[lang]}</span>
               <span>{c.painsHead.answer[lang]}</span>
@@ -503,6 +504,29 @@ export default function App() {
                 <div className="pain-answer">
                   <span className="pain-check"><Icon name="check" size={15} /></span>
                   <span>{p.answer[lang]}</span>
+                </div>
+                {/* 同一件事的两份真实代码：左边 lint 会拦下，右边能过。 */}
+                <div className="pain-code" data-rule={p.rule}>
+                  <div className="pain-code-block is-bad">
+                    <div className="pain-code-head">
+                      <span className="pain-code-mark" aria-hidden="true">✕</span>
+                      <span className="pain-code-title">{c.painCode.bad[lang]}</span>
+                      <code className="pain-code-file">{p.bad.file}</code>
+                    </div>
+                    <pre><code>{p.bad.code[lang]}</code></pre>
+                  </div>
+                  <div className="pain-code-block is-good">
+                    <div className="pain-code-head">
+                      <span className="pain-code-mark" aria-hidden="true">✓</span>
+                      <span className="pain-code-title">{c.painCode.good[lang]}</span>
+                      <code className="pain-code-file">{p.good.file}</code>
+                      <span className="pain-code-rule">
+                        <span>{c.painCode.rule[lang]}</span>
+                        <code>{p.rule}</code>
+                      </span>
+                    </div>
+                    <pre><code>{p.good.code[lang]}</code></pre>
+                  </div>
                 </div>
               </div>
             ))}

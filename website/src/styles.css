@@ -10,6 +10,8 @@
   --accent: #ff2442;
   --accent-soft: #ff5670;
   --ok: #3ecf8e;
+  /* lint 会拦下的写法用红：与点赞红区分开，偏冷一点。 */
+  --danger: #ff5b6e;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -697,6 +699,77 @@ code { font-family: var(--mono); font-size: 0.9em; }
   opacity: 0.55;
 }
 
+/* 错/对并排真代码：两列 <pre>，左红右绿，窄屏叠成上下。 */
+.pains-lead {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.68;
+  max-width: 80ch;
+}
+.pain-code {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 6px;
+}
+.pain-code-block {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.pain-code-block.is-bad { border-color: color-mix(in srgb, var(--danger) 38%, var(--line)); }
+.pain-code-block.is-good { border-color: color-mix(in srgb, var(--ok) 38%, var(--line)); }
+.pain-code-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  background: var(--bg-soft);
+}
+.pain-code-mark { font-size: 12px; font-weight: 700; line-height: 1; }
+.is-bad .pain-code-mark { color: var(--danger); }
+.is-good .pain-code-mark { color: var(--ok); }
+.pain-code-title { color: var(--text); }
+.pain-code-file {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.pain-code-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.pain-code-rule code { color: var(--ok); }
+.pain-code pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.62;
+  white-space: pre;
+  tab-size: 2;
+}
+.pain-code-block.is-bad pre { color: color-mix(in srgb, var(--danger) 72%, var(--text)); }
+.pain-code-block.is-good pre { color: var(--text); }
+
 /* ---------------- 给谁用 ---------------- */
 .audience { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .aud-card {
@@ -1225,6 +1298,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .tiny { font-size: 12px; opacity: 0.6; }
 
 @media (max-width: 880px) {
+  .pain-code { grid-template-columns: minmax(0, 1fr); }
   .hero { grid-template-columns: 1fr; padding-top: 48px; gap: 28px; }
   .hero-visual { order: 2; }
   .stats { grid-template-columns: repeat(2, 1fr); }

@@ -213,10 +213,25 @@ export const heroMetrics: HeroMetric[] = [
 ]
 
 /** 「解决什么问题」：Agent 做 MiniTool 时最容易翻车的四件事，以及本仓库给出的对策。 */
+export interface PainCode {
+  /** 片段所在文件：.js 写进包内脚本，.html 直接就是入口，check-site 按后缀摆进临时目录再 lint。 */
+  file: string
+  /** 同一段代码的中英版本：语句相同，注释按语言换。 */
+  code: { en: string; zh: string }
+  /** 让片段能独立跑起来的陪跑文件（同目录小脚本、占位图片等），不展示给读者。 */
+  extra?: Array<{ file: string; code: string }>
+}
+
 export interface Pain {
   icon: string
   problem: { en: string; zh: string }
   answer: { en: string; zh: string }
+  /** lint-h5.mjs 的规则名：左侧 bad 代码会被这条规则当场拦下（check-site 真跑 lint 复核）。 */
+  rule: string
+  /** 会翻车的写法：贴进沙箱就是一条 lint error / warning。 */
+  bad: PainCode
+  /** 同一件事在沙箱里的正确写法：lint 0 error 0 warning。 */
+  good: PainCode
 }
 
 export const pains: Pain[] = [
@@ -229,6 +244,21 @@ export const pains: Pain[] = [
     answer: {
       en: 'lint-h5.mjs flags every modern-syntax or network call with file and line before you upload.',
       zh: 'lint-h5.mjs 在上传前逐条给出违规文件与行号，现代语法与联网调用一个不漏。'
+    },
+    rule: 'fetch',
+    bad: {
+      file: 'app.js',
+      code: {
+        en: "// Just fetch the data locally, right?\nasync function loadNotes() {\n  const res = await fetch('./notes.json')\n  return res.json()\n}\nloadNotes()",
+        zh: "// 本地读个数据，联网最省事\nasync function loadNotes() {\n  const res = await fetch('./notes.json')\n  return res.json()\n}\nloadNotes()"
+      }
+    },
+    good: {
+      file: 'app.js',
+      code: {
+        en: "// The container gives Storage: read it back as a JSON string\nfunction loadNotes(miniTool) {\n  const res = miniTool.getStorage({ key: 'notes' })\n  return res && res.data ? JSON.parse(res.data) : []\n}",
+        zh: "// 容器给了 Storage：读回来就是 JSON 字符串\nfunction loadNotes(miniTool) {\n  const res = miniTool.getStorage({ key: 'notes' })\n  return res && res.data ? JSON.parse(res.data) : []\n}"
+      }
     }
   },
   {
@@ -240,6 +270,21 @@ export const pains: Pain[] = [
     answer: {
       en: 'references/api-cookbook.md plus a mock that follows official semantics: version gates, Promise and callback forms, pure failure results.',
       zh: 'references/api-cookbook.md，加上按官方语义实现的 Mock：版本门槛、Promise 与回调双形态、纯对象失败结果。'
+    },
+    rule: 'browser-storage',
+    bad: {
+      file: 'storage.js',
+      code: {
+        en: "// Version unknown? Guess low and fall back to the browser store\nfunction savePrefs(prefs) {\n  localStorage.setItem('prefs', JSON.stringify(prefs))\n}\nsavePrefs({ theme: 'dark' })",
+        zh: "// 版本拿不到？猜个低版本，退回浏览器存储\nfunction savePrefs(prefs) {\n  localStorage.setItem('prefs', JSON.stringify(prefs))\n}\nsavePrefs({ theme: 'dark' })"
+      }
+    },
+    good: {
+      file: 'storage.js',
+      code: {
+        en: "// Unknown version counts as unavailable: platform Storage only\nfunction savePrefs(miniTool, prefs) {\n  if (!miniTool || typeof miniTool.setStorage !== 'function') return false\n  miniTool.setStorage({ key: 'prefs', data: JSON.stringify(prefs) })\n  return true\n}",
+        zh: "// 版本未知一律当不可用：只走平台 Storage\nfunction savePrefs(miniTool, prefs) {\n  if (!miniTool || typeof miniTool.setStorage !== 'function') return false\n  miniTool.setStorage({ key: 'prefs', data: JSON.stringify(prefs) })\n  return true\n}"
+      }
     }
   },
   {
@@ -251,6 +296,25 @@ export const pains: Pain[] = [
     answer: {
       en: 'pack.mjs builds and checks the archive without system zip; regress.mjs runs all fifteen checks in one command.',
       zh: 'pack.mjs 不依赖系统 zip 就完成打包与门禁；regress.mjs 一条命令跑完 15 项检查。'
+    },
+    rule: 'root-absolute-path',
+    bad: {
+      file: 'index.html',
+      code: {
+        en: "<!-- Previews fine locally, still rejected after upload -->\n<img src=\"/assets/logo.png\" alt=\"logo\">\n<script src=\"/js/app.js\"></script>\n<button id=\"save\">save to album</button>",
+        zh: "<!-- 本地预览好好的，上传后照样被拒 -->\n<img src=\"/assets/logo.png\" alt=\"logo\">\n<script src=\"/js/app.js\"></script>\n<button id=\"save\">保存到相册</button>"
+      }
+    },
+    good: {
+      file: 'index.html',
+      code: {
+        en: "<img src=\"./assets/logo.png\" alt=\"logo\">\n<script src=\"./js/app.js\"></script>\n<button id=\"save\">save to album</button>",
+        zh: "<img src=\"./assets/logo.png\" alt=\"logo\">\n<script src=\"./js/app.js\"></script>\n<button id=\"save\">保存到相册</button>"
+      },
+      extra: [
+        { file: 'js/app.js', code: "document.getElementById('save').addEventListener('click', function () {\n  window.xhs.miniTool.saveImageToPhotosAlbum({ filePath: './out.png' })\n});" },
+        { file: 'assets/logo.png', code: '' }
+      ]
     }
   },
   {
@@ -262,6 +326,21 @@ export const pains: Pain[] = [
     answer: {
       en: 'docs/official/ is the whole guide site offline, with a task-routing table in SKILL.md so the agent reads only what the task needs.',
       zh: 'docs/official/ 是整站离线快照，SKILL.md 里按任务分诊，Agent 只读当前任务需要的那几篇。'
+    },
+    rule: 'modern-syntax',
+    bad: {
+      file: 'app.js',
+      code: {
+        en: "// Optional chaining and nullish coalescing, as the model likes it\nfunction greet(user) {\n  const name = user?.nickname ?? 'Anonymous'\n  document.title = 'Hello, ' + name\n}\ngreet(window.currentUser)",
+        zh: "// 顺手就上了可选链与空值合并\nfunction greet(user) {\n  const name = user?.nickname ?? '匿名用户'\n  document.title = '你好，' + name\n}\ngreet(window.currentUser)"
+      }
+    },
+    good: {
+      file: 'app.js',
+      code: {
+        en: "// Chrome 61: ES2017 only, no optional chaining\nfunction greet(user) {\n  const name = (user && user.nickname) || 'Anonymous'\n  document.title = 'Hello, ' + name\n}\ngreet(window.currentUser)",
+        zh: "// Chrome 61 只认 ES2017，没有可选链\nfunction greet(user) {\n  const name = (user && user.nickname) || '匿名用户'\n  document.title = '你好，' + name\n}\ngreet(window.currentUser)"
+      }
     }
   }
 ]
@@ -763,6 +842,15 @@ export const captions = {
   painsHead: {
     problem: { en: 'What goes wrong without it', zh: '没有它会怎样' },
     answer: { en: 'What this repo gives you', zh: '这里给什么' }
+  },
+  painCode: {
+    bad: { en: 'Lint rejects this', zh: '会被 lint 拦下' },
+    good: { en: 'Lint passes this', zh: '这样写能过' },
+    rule: { en: 'Rule', zh: '规则' },
+    lead: {
+      en: 'Each pair below is real code, not paraphrase: left is what an agent writes by habit, right is the same job done inside the sandbox — and every pair is pushed through lint-h5.mjs on every CI run, so the ✕ and ✓ are lint verdicts, not opinions.',
+      zh: '下面每组都是真代码，不是转述：左边是 Agent 按习惯会写出来的版本，右边是同一件事在沙箱里的正确写法；每一组都在 CI 里过一遍 lint-h5.mjs，所以 ✕ 和 ✓ 是检查结论，不是我们的口气。'
+    }
   },
   audience: { en: 'Who it is for', zh: '给谁用' },
   features: { en: 'What you get', zh: '核心能力' },
