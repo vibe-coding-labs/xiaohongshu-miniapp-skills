@@ -8,7 +8,7 @@ description: >-
   「小工具打包 ZIP」「window.xhs API 怎么调」「小工具为什么报错白屏」「核对小工具能不能用某个 Web 能力」。
 compatibility: 内置 docs/official 离线快照（无网络可用）；联网或装了 redminitool 时可同步最新官方文档。
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # 小红书小工具开发
@@ -162,10 +162,10 @@ WebGL1 上下文。`scripts/regress.mjs` 的 `10. visual-check` 已覆盖它：�
 
 ## 已有资产
 
-- `docs/official/`：官方文档站 52 篇 Markdown 全文快照（2026-12-27 刷新），保留原文章节号与 `[网页原文]` 链接；`docs/manifest.json` 记录 slug、标题、摘要、专题、正文修订号。
+- `docs/official/`：官方文档站 57 篇 Markdown 全文快照（2027-01-02 刷新），保留原文章节号与 `[网页原文]` 链接；`docs/manifest.json` 记录 slug、标题、摘要、专题、正文修订号。
 - `docs/llms.txt`、`docs/skill.md`、`docs/topics.json`、`docs/install.md`：官方 Agent 入口文件快照（4 个入口全部离线化，`manifest.json` 的 `entries` 记录各自 etag/修订号）。
-- `references/further-reading.md`：官方正文引用的 23 条站外链接，按主题登记并写明「为什么读」与对应官方章节。
-- `references/`：`platform-basics.md`（离线速查）、`docs-index.md`（52 篇→该读哪篇）、`further-reading.md`（站外外链清单）、`workflow-from-scratch.md`、`workflow-rewrite.md`、`api-cookbook.md`、`zip-acceptance.md`、`constraints.md`、`doc-sync.md`、`tech-stack.md`（技术栈选型）、`library-catalog.md`（模板/库/demo 总索引 + 体积预算 + 选型表）。
+- `references/further-reading.md`：官方正文引用的 24 条站外链接，按主题登记并写明「为什么读」与对应官方章节。
+- `references/`：`platform-basics.md`（离线速查）、`docs-index.md`（57 篇→该读哪篇）、`further-reading.md`（站外外链清单）、`workflow-from-scratch.md`、`workflow-rewrite.md`、`api-cookbook.md`、`zip-acceptance.md`、`constraints.md`、`doc-sync.md`、`tech-stack.md`（技术栈选型）、`library-catalog.md`（模板/库/demo 总索引 + 体积预算 + 选型表）。
 - `templates/`：9 套模板（`starter`、`canvas-poster`、`todo-storage`、`api-playground`、`webgl-lite`、`vite-starter`、`vue-starter`、`react-starter`、`three-scene`）、11 套 demo（`demos/lucky-wheel`、`demos/qr-card`、`demos/spend-track`、`demos/pomodoro` + 7 套 new-demo 场景产物 `counter`/`poll`/`lucky-draw`/`countdown`/`scoreboard`/`checkin`/`todo`）、`recipes/`（7 个场景的四件素材，`new-demo.mjs --asset` 据此重渲染 demo）、`_shared/platform.js`（共用能力守卫）、`manifest.json`（全量元数据，脚本的唯一事实来源）。
 - `libraries/`：6 个可直接复制的零依赖小库（`anim-lite`、`chart-mini`、`date-lite`、`layout-lite`、`qr-lite`、`storage-lite`），体积 5.0~16.8 KiB，均已 lint 通过。
 - `scripts/`：`check-docs.mjs`（文档比对/同步）、`lint-h5.mjs`（静态约束检查，`--fix` 自动修内联脚本/行内事件/外域 URL/绝对路径/浏览器存储）、`pack.mjs`（打包 + 门禁）、`dev-server.mjs` + `lib/dev-mock.js`（本地预览与平台 Mock）、`test-mock.mjs`（Mock 行为自测）、`test-templates.mjs`（模板与 demo 冒烟）、`new-demo.mjs`（一句话场景生成）、`test-new-demo.mjs`（场景生成链路自测，含平台 API 成功/降级冒烟）、`test-fix.mjs`（`--fix` 自动修复自测）、`linkcheck.mjs`（文档链接检查）、`new-project.mjs`（从模板/demo 生成项目）、`visual-check.mjs`（无头 Chrome 视觉/运行时自检，自带 CDP 客户端不依赖 puppeteer）、`regress.mjs`（全量回归 15 项，含 `libraries/` 逐个语法+lint+全局名检查、`dev-server` 自测与画廊模式、`visual-check`）。除 `visual-check` 需要本机浏览器外全部只用 Node 标准库。

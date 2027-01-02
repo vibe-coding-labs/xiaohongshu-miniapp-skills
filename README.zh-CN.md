@@ -50,7 +50,7 @@ Agent 会自己装好 skill、自检、告诉你它看到了什么——你一�
 - **一句话 → 一个能跑的小工具**：`new-demo.mjs --match "<你的想法>"` 从 **7 个可用场景配方**（计数器、投票、抽奖、
   倒计时、记分板、打卡、待办）里挑最接近的一个，渲染出整份 lint 0 error、可直接打包的项目。
 - **9 套开箱即用脚手架**（零构建 / Vite / Vue / React / WebGL / Three.js）与 **11 个可跑 demo**。
-- **官方文档整站离线**（52 篇正文 + 四个 Agent 入口文件），外加压缩速查、开发/改写/API/打包流程。
+- **官方文档整站离线**（57 篇正文 + 四个 Agent 入口文件），外加压缩速查、开发/改写/API/打包流程。
 - **6 个复制即用、零依赖的小库**（二维码 / 图表 / 补间 / 日期 / 文字排版 / 存储）。
 - **平台 API Mock、预览服务器与画廊、无头浏览器视觉自检、只依赖 Node 标准库的检查/打包/回归脚本**（Node ≥ 18）。
 
@@ -165,7 +165,7 @@ skills/xiaohongshu-minitool/
 ├── SKILL.md                     # Agent 入口：任务开场、按任务加载表、铁律、一句话生成 5 步
 ├── references/
 │   ├── platform-basics.md       # 离线速查：兼容基线、禁用清单、客户端版本门槛表、包体门禁
-│   ├── docs-index.md            # 52 篇官方文档 → 该读哪篇（按任务 / 通知 / 章节）
+│   ├── docs-index.md            # 57 篇官方文档 → 该读哪篇（按任务 / 通知 / 章节）
 │   ├── workflow-from-scratch.md # 从零开发：目录、入口、脚本、预览、打包、验收（+ §3.5 场景配方）
 │   ├── workflow-rewrite.md      # 改写 H5 / 小程序：能力替换表、固定动作、验收
 │   ├── api-cookbook.md          # window.xhs API 接入：三级守卫、按能力族注意事项、错误处理
@@ -176,7 +176,7 @@ skills/xiaohongshu-minitool/
 │   ├── tech-stack.md            # 场景 → 技术栈矩阵（零构建 / Vite / Vue / React / WebGL / Three）
 │   └── library-catalog.md       # 模板 / demo / 库的清单、体积、预算与「选哪个」表
 ├── docs/
-│   ├── official/                # 52 篇官方 Markdown 全文（保留章节号与网页原文链接）
+│   ├── official/                # 57 篇官方 Markdown 全文（保留章节号与网页原文链接）
 │   ├── llms.txt / skill.md / install.md / topics.json   # 官方四个 Agent 入口文件全部离线
 │   ├── manifest.json            # 每篇 slug/标题/摘要/专题/正文修订号 + 入口 etag + 分组
 │   └── docs-assets/             # 官方正文引用的图片
@@ -261,7 +261,7 @@ node scripts/lint-h5.mjs --fix --dir ./dist       # 修内联脚本/行内事件
 node scripts/pack.mjs --dir ./dist --out ./tool.zip
 node scripts/pack.mjs --check-only ./tool.zip
 
-# 文档时效：比对 52 篇的修订号；--sync 重新下载并重写 manifest
+# 文档时效：比对 57 篇的修订号；--sync 重新下载并重写 manifest
 node scripts/check-docs.mjs
 node scripts/check-docs.mjs --sync --prune
 
@@ -316,7 +316,7 @@ node scripts/linkcheck.mjs ../..
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # 回到仓库根目录执行：
-node website/scripts/check-site.mjs      # 770 项断言，纯离线：语言默认、star 缓存、图标、
+node website/scripts/check-site.mjs      # 785 项断言，纯离线：语言默认、star 缓存、图标、
                                          # 画廊/demo 截图（文件头像素 vs 声明尺寸）、定位叙事文案、痛点对照板代码片段
                                          # 现场重跑 lint-h5.mjs、复制即用指令（脚本与场景名必须真实存在）、
                                          # Agent 工作流与 SKILL.md 加载表对齐、动效门控、一键复制各分支、打包产物、CI/README 同步

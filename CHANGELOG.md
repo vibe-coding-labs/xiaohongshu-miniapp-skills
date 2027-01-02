@@ -1,5 +1,14 @@
 # Changelog
 
+## xiaohongshu-minitool 0.4.0
+
+官方文档快照刷新到 57 篇，把写死的篇数接回 manifest 单一事实来源。
+
+- 文档同步：`check-docs.mjs --sync --prune` 重抓官方文档站，新增 5 篇——`image-creation-faq`（图像创作 Skill 资源包与 FAQ，正文含平台下发的 ZIP 直链）、`platform-api-choose-media`（3.24 `chooseMedia` 选材，9.59+）、`platform-api-image-processing`（3.23 图像处理内测，9.56+）、`platform-api-friend-rank`（3.16.1 好友榜内测，9.61+）、`platform-api-invite`（3.22 活动邀请内测，9.61+）；另有约 30 篇正文修订号变化。`docs/manifest.json` 记录 `fetched_at: 2027-01-02`，`docs/official/` 现 57 篇。
+- 外链登记：`references/further-reading.md` 补登 `image-creation-faq` 里的 `fe-video-qc.xhscdn.com` 资源包直链（并说明它是资源包而非读物），`check-docs.mjs --links` 恢复 24/24 全登记。
+- 计数去漂移：`SKILL.md`、`references/docs-index.md`、`references/doc-sync.md`、`README.md`、`README.zh-CN.md`、官网 `stats` 指标卡、`browser-check.mjs` 的指标终值断言统一改成 57 / 2027-01-02。
+- 防回归：`website/scripts/check-site.mjs` 新增「官方文档篇数自洽」组——以 `docs/manifest.json` 的 `docs` 键数为唯一期望值，比对磁盘文件数、官网指标卡、`docs-index.md` 标题与抓取日期、`SKILL.md`、两份 README 正文与目录树注释，任一处漂移当场失败。
+
 ## xiaohongshu-minitool 0.3.0
 
 预设脚手架、常用小库、快速 demo 与内建调试/自检方案。

@@ -1052,7 +1052,7 @@ async function main() {
         fail(`进入视口后只有 ${view.inCount}/${view.revealCount} 个元素加了 .in`)
       }
       if (view.heroOpacity !== 1) fail(`首屏入场元素 opacity=${view.heroOpacity}，期望 1`)
-      if (view.statValues[0] !== '52') fail(`第一个指标显示 "${view.statValues[0]}"，期望滚到 52`)
+      if (view.statValues[0] !== '57') fail(`第一个指标显示 "${view.statValues[0]}"，期望滚到 57`)
       if (view.statValues[4] !== '30+') fail(`带后缀指标显示 "${view.statValues[4]}"，期望 30+`)
       if (!view.keyframes) fail('样式表里没有 @keyframes 规则')
     })

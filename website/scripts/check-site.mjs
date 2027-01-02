@@ -1705,6 +1705,60 @@ if (need('docs')) {
   const pagesYml = readFileSync(join(ROOT, '..', '.github', 'workflows', 'pages.yml'), 'utf8')
   check(/website/.test(pagesYml) && /deploy-pages|upload-pages-artifact/.test(pagesYml),
     'pages.yml 仍从 website/ 构建并部署 GitHub Pages')
+
+  /* ---- 官方文档篇数：manifest、磁盘、官网指标、导航标题、README 五处必须同源 ---- */
+  // 篇数是「同步了文档却忘了改文案」的重灾区（上一轮 52 → 57 就是这么漂的）。
+  // 期望值只认 docs/manifest.json 的 docs 键数；其余四处的数字都拿它来核。
+  group('docs · 官方文档篇数自洽')
+
+  const docsManifest = JSON.parse(
+    readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'docs', 'manifest.json'), 'utf8'))
+  const manifestDocN = Object.keys(docsManifest.docs || {}).length
+  const officialFiles = readdirSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'docs', 'official'), { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith('.md')).map((e) => e.name.replace(/\.md$/, ''))
+  eq(manifestDocN, officialFiles.length, 'docs/manifest.json 的文档数与 docs/official/ 磁盘文件数一致')
+  eq(manifestDocN, 57, '官方文档当前 57 篇（新增 choose-media / image-processing / friend-rank / invite / image-creation-faq）')
+  eq(Array.from(officialFiles).sort(), Object.keys(docsManifest.docs).sort(), '磁盘每篇文档都在 manifest 里登记且无多余条目')
+  // fetched_at 必须是真实时间戳且不全早于 2027（同步过才配得上「刷新于」）。
+  check(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(docsManifest.fetched_at || ''),
+    'manifest.json 的 fetched_at 是 ISO 时间戳', `实际 ${docsManifest.fetched_at}`)
+
+  // 官网指标卡第一个数字 == manifest 篇数（页面不得写死一个旧值）。
+  const siteStats = visual ? visual.content.stats : null
+  const siteDocStat = siteStats && siteStats[0] && String(siteStats[0].value)
+  eq(siteDocStat, String(manifestDocN), '官网指标卡第一篇数等于 manifest 文档数')
+  // 浏览器验收里对该指标终值的断言也要跟着走，否则页面改了 CI 才发现不了（这里只做静态核对）。
+  const browserCheckSrc = readFileSync(join(HERE, 'browser-check.mjs'), 'utf8')
+  check(new RegExp(`statValues\\[0\\] !== '${manifestDocN}'`).test(browserCheckSrc),
+    'browser-check 的第一个指标终值断言与篇数一致', `期望在 browser-check.mjs 里找到 statValues[0] !== '${manifestDocN}'`)
+
+  // 导航标题里的「N 篇」与 README 的 N must equal the manifest count.
+  const docsIndexSrc = readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'references', 'docs-index.md'), 'utf8')
+  const indexTitle = (docsIndexSrc.split('\n')[0].match(/(\d+) 篇/) || [])[1]
+  eq(indexTitle, String(manifestDocN), 'references/docs-index.md 标题篇数等于 manifest 文档数')
+  const docsIndexDate = (docsIndexSrc.match(/抓取于 (\d{4}-\d{2}-\d{2})/) || [])[1]
+  eq(docsIndexDate, String(docsManifest.fetched_at || '').slice(0, 10), 'docs-index.md 的抓取日期等于 manifest 的 fetched_at 日期')
+  const docSyncSrc = readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'references', 'doc-sync.md'), 'utf8')
+  eq((docSyncSrc.match(/对比 (\d+) 篇文档的修订号/) || [])[1], String(manifestDocN), 'references/doc-sync.md 的篇数等于 manifest 文档数')
+
+  // SKILL.md 与两份 README 的「N 篇 / N docs」也必须在同一天同步（统一正则抓第一个命中）。
+  const skillSrc = readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'SKILL.md'), 'utf8')
+  eq((skillSrc.match(/(\d+) 篇 Markdown 全文快照/) || [])[1], String(manifestDocN), 'SKILL.md 的篇数等于 manifest 文档数')
+  eq((skillSrc.match(/（(\d{4}-\d{2}-\d{2}) 刷新）/) || [])[1], String(docsManifest.fetched_at || '').slice(0, 10),
+    'SKILL.md 的刷新日期等于 manifest 的 fetched_at 日期')
+  eq((readme.match(/(\d+) docs \+ four agent entry files/) || [])[1], String(manifestDocN),
+    'README.md 的篇数等于 manifest 文档数')
+  eq((readmeZh.match(/(\d+) 篇正文 \+ 四个 Agent 入口文件/) || [])[1], String(manifestDocN),
+    'README.zh-CN.md 的篇数等于 manifest 文档数')
+  // 目录树里的两处数量注释（docs-index 行 + official 全文行）也要跟着走。
+  for (const [name, text, patterns] of [
+    ['README.md', readme, [/docs-index\.md\s*#\s+(\d+) official docs/, /Full text of (\d+) official Markdown docs/]],
+    ['README.zh-CN.md', readmeZh, [/docs-index\.md\s*#\s+(\d+) 篇官方文档/, /#\s+(\d+) 篇官方 Markdown 全文/]]
+  ]) {
+    const got = patterns.map((re) => (text.match(re) || [])[1]).filter(Boolean)
+    check(got.length === patterns.length && got.every((n) => n === String(manifestDocN)),
+      `${name} 目录树里的文档篇数等于 manifest 文档数`, `抓到的数字 ${got.join(',') || '无'} / 实际 ${manifestDocN}`)
+  }
 }
 
 /* ---------------------------------------------------------------- 计数自洽 */

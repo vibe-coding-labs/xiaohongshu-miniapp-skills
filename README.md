@@ -53,7 +53,7 @@ you write the code, and turns one sentence into a working tool:
 - **One sentence → a working tool.** `new-demo.mjs --match "<your idea>"` picks one of **seven recipes** (counter, poll,
   lucky draw, countdown, scoreboard, check-in, todo) and renders a whole lint-clean, packable project.
 - **Nine ready-to-run scaffolds** (zero-build, Vite, Vue, React, WebGL, Three.js) plus **eleven runnable demos**.
-- **The entire official doc site offline** (52 docs + four agent entry files), condensed cheat sheets and task-based
+- **The entire official doc site offline** (57 docs + four agent entry files), condensed cheat sheets and task-based
   workflows for greenfield / rewrite / API / packaging.
 - **Six copy-in, zero-dependency libraries** (QR, charts, tween, date, text layout, storage).
 - **A platform-API mock + preview server + gallery, a headless-browser visual check, and static check / packaging /
@@ -172,7 +172,7 @@ skills/xiaohongshu-minitool/
 ├── SKILL.md                     # Agent entry: task router, hard rules, load-on-demand chart, the 5-step one-liner flow
 ├── references/
 │   ├── platform-basics.md       # Cheat sheet: baseline, banned list, client-version gates, ZIP limits
-│   ├── docs-index.md            # 52 official docs -> which one to read (by task / notice / section)
+│   ├── docs-index.md            # 57 official docs -> which one to read (by task / notice / section)
 │   ├── workflow-from-scratch.md # Greenfield: layout, entry, scripts, preview, packaging, acceptance (+ §3.5 recipes)
 │   ├── workflow-rewrite.md      # Rewrite H5 / mini program: capability replacement, checklist
 │   ├── api-cookbook.md          # window.xhs: three-level guard, per-family notes, error handling
@@ -183,7 +183,7 @@ skills/xiaohongshu-minitool/
 │   ├── tech-stack.md            # Scenario -> stack matrix (zero-build / Vite / Vue / React / WebGL / Three)
 │   └── library-catalog.md       # All templates / demos / libraries with sizes, budgets and "which one" table
 ├── docs/
-│   ├── official/                # Full text of 52 official Markdown docs (section numbers kept)
+│   ├── official/                # Full text of 57 official Markdown docs (section numbers kept)
 │   ├── llms.txt / skill.md / install.md / topics.json   # All four official agent entry files
 │   ├── manifest.json            # slug/title/summary/topics/revision per doc + entries etags
 │   └── docs-assets/             # Images referenced by official docs
@@ -268,7 +268,7 @@ node scripts/lint-h5.mjs --fix --dir ./dist       # fix inline scripts / events 
 node scripts/pack.mjs --dir ./dist --out ./tool.zip
 node scripts/pack.mjs --check-only ./tool.zip
 
-# Doc freshness: compare the 52 revisions; --sync re-downloads and rewrites the manifest
+# Doc freshness: compare the 57 revisions; --sync re-downloads and rewrites the manifest
 node scripts/check-docs.mjs
 node scripts/check-docs.mjs --sync --prune
 
@@ -323,7 +323,7 @@ libraries, zero external requests (only the GitHub star API is called live).
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # from the repository root:
-node website/scripts/check-site.mjs      # 770 assertions, offline: language default, star cache, icons,
+node website/scripts/check-site.mjs      # 785 assertions, offline: language default, star cache, icons,
                                          # gallery/demo screenshots (file headers vs declared size), positioning
                                          # copy, pain-board code snippets re-run through lint-h5.mjs, copy-paste
                                          # recipes (scripts and

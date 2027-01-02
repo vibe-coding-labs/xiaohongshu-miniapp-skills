@@ -366,7 +366,7 @@ export const audience = [
 ] as const
 
 export const stats = [
-  { value: '52', icon: 'doc', label: { en: 'official docs, offline', zh: '篇官方文档离线快照' } },
+  { value: '57', icon: 'doc', label: { en: 'official docs, offline', zh: '篇官方文档离线快照' } },
   { value: '9', icon: 'blocks', label: { en: 'ready-to-use scaffolds', zh: '套开箱即用脚手架' } },
   { value: '11', icon: 'play', label: { en: 'runnable demos', zh: '个可跑 demo' } },
   { value: '6', icon: 'puzzle', label: { en: 'copy-in libraries', zh: '个即拷即用小库' } },
