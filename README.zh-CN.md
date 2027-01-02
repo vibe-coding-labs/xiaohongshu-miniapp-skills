@@ -211,7 +211,7 @@ skills/xiaohongshu-minitool/
     ├── check-docs.mjs           # 比对修订号 / --sync 重新抓取整站
     ├── visual-check.mjs         # 无头 Chrome 自检：全部模板/demo 0 控制台错误，--shots 出截图
     ├── linkcheck.mjs            # Markdown 相对链接检查
-    ├── test-mock.mjs            # Mock 行为自测：版本门槛/参数校验/失败注入/AI 失败码/调用日志导出
+    ├── test-mock.mjs            # Mock 行为自测：版本门槛/参数校验/失败注入/新内测接口/AI 失败码/调用日志导出
     ├── test-templates.mjs       # 模板 + demo 冒烟（DOM 替身里跑每个条目）
     ├── test-new-demo.mjs        # 场景生成链路自测（含平台 API 成功/降级冒烟）
     ├── test-fix.mjs             # lint-h5 --fix 自动修复自测
@@ -251,7 +251,7 @@ node scripts/new-demo.mjs --scene poll --dir ./my-poll # 生成完整项目，�
 # 本地预览 / Mock（只绑 127.0.0.1；注入不进产物 ZIP）
 node scripts/dev-server.mjs --dir ./dist
 node scripts/dev-server.mjs --gallery            # 画廊：9 套模板 + 11 个 demo
-node scripts/dev-server.mjs --selftest           # 预览服务自检 26 项（含画廊模式、/__calls.json、--log-json）
+node scripts/dev-server.mjs --selftest           # 预览服务自检 29 项（含画廊模式、/__calls.json、--log-json）
 node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED   # AI 失败码：NOT_ALLOWED / CONTENT_BLOCKED / QUOTA_EXCEEDED
 node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json                # 调用日志实时落盘，curl /__calls.json 自查
 
@@ -270,7 +270,7 @@ node scripts/visual-check.mjs
 node scripts/visual-check.mjs --shots
 
 # 自测
-node scripts/test-mock.mjs                      # Mock 行为 75 项（含 AI 失败码/空 choices/调用日志导出）
+node scripts/test-mock.mjs                      # Mock 行为 130 项（含版本门槛/选材/好友榜/邀请/图像处理/AI 失败码/调用日志导出）
 node scripts/test-templates.mjs                 # 模板 + demo 冒烟 325 项
 node scripts/test-new-demo.mjs                  # 场景生成链路 379 项
 node scripts/test-fix.mjs                       # lint --fix 自动修复 75 项
@@ -316,11 +316,11 @@ node scripts/linkcheck.mjs ../..
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # 回到仓库根目录执行：
-node website/scripts/check-site.mjs      # 785 项断言，纯离线：语言默认、star 缓存、图标、
+node website/scripts/check-site.mjs      # 798 项断言，纯离线：语言默认、star 缓存、图标、
                                          # 画廊/demo 截图（文件头像素 vs 声明尺寸）、定位叙事文案、痛点对照板代码片段
                                          # 现场重跑 lint-h5.mjs、复制即用指令（脚本与场景名必须真实存在）、
                                          # Agent 工作流与 SKILL.md 加载表对齐、动效门控、一键复制各分支、打包产物、CI/README 同步
-node website/scripts/browser-check.mjs --require   # 无头 Chrome：6 条语言、4 条 star、新区块渲染、定位区块渲染、
+node website/scripts/browser-check.mjs --require   # 无头 Chrome：32 个用例（6 语言、4 star、新区块渲染、定位区块渲染、
                                          # 首屏截图像素与双语 alt、痛点对照板 4 组左右代码、1440×900 同屏、
                                          # 8 条复制指令逐条点击都有反馈、6 步 Agent 工作流、入场动画、
                                          # 355px/375px 无横向溢出、减少动效、无 IntersectionObserver 退化、复制成功与复制降级

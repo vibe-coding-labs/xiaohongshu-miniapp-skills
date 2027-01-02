@@ -8,6 +8,8 @@
 - 外链登记：`references/further-reading.md` 补登 `image-creation-faq` 里的 `fe-video-qc.xhscdn.com` 资源包直链（并说明它是资源包而非读物），`check-docs.mjs --links` 恢复 24/24 全登记。
 - 计数去漂移：`SKILL.md`、`references/docs-index.md`、`references/doc-sync.md`、`README.md`、`README.zh-CN.md`、官网 `stats` 指标卡、`browser-check.mjs` 的指标终值断言统一改成 57 / 2027-01-02。
 - 防回归：`website/scripts/check-site.mjs` 新增「官方文档篇数自洽」组——以 `docs/manifest.json` 的 `docs` 键数为唯一期望值，比对磁盘文件数、官网指标卡、`docs-index.md` 标题与抓取日期、`SKILL.md`、两份 README 正文与目录树注释，任一处漂移当场失败。
+- 内测接口接入本地 Mock：`scripts/lib/dev-mock.js` 新增 `chooseMedia`（9.59）、`prepareAlgorithm`/`runAlgorithm`/`releaseAlgorithm`（9.56）、`setImRankData`/`getImRankList`（9.61）、`shareWithInvite`/`getShareEntryResult`/`getMyInviteStats`（9.61），按官方文档做必填校验与错误码（10102 取消、90001 未全部导入、15503 达当日上限、17001 未准备、17004 路径无效、17002/17003 并发与不可用）；`current` 版本从 9.57 提到 9.62（官方文档里最高门槛是 `postNote` 的 `mentionAuthor` 9620），本地预览才能看到这些接口。`dev-server.mjs` 相应新增 `--choose-media-count`/`--choose-media-types`/`--invite-entry`/`--invite-daily-limit`/`--algorithms-ready`/`--algorithms-busy` 等替身开关。
+- 文档：`references/platform-basics.md` 版本门槛速查表补 9.56 / 9.59 / 9.61 / 9.62 四行；`references/api-cookbook.md` 新增 §4「新接口调用示例」（选材、图像处理准备→运行→释放、好友榜、活动邀请）并在能力族表补四条注意事项；`SKILL.md` 增补内测接口替身支持表。`test-mock.mjs` 从 75 条扩到 130 条断言（覆盖新接口的成功与失败路径），`dev-server.mjs --selftest` 从 26 项扩到 29 项。
 
 ## xiaohongshu-minitool 0.3.0
 

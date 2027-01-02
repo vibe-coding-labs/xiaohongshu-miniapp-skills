@@ -33,11 +33,12 @@ jobs:
       - name: Official docs unchanged (informational)
         run: node skills/xiaohongshu-minitool/scripts/check-docs.mjs || echo "::warning::官方文档已更新，运行 scripts/check-docs.mjs --sync 刷新快照"
       - name: Website self-check
-        # 233 项断言，纯离线：语言默认跟随浏览器环境、右上角 GitHub + star 缓存/回退、构建产物首屏
+        # 798 项断言，纯离线：语言默认跟随浏览器环境、右上角 GitHub + star 缓存/回退、构建产物首屏
         # lang/title、图标与缩略图、动效门控、一键复制各分支（含超时降级）、无外部资源、CI/README 同步。
         run: node website/scripts/check-site.mjs
       - name: Website browser acceptance
-        # 真浏览器验收：6 条语言环境 / ?lang / 手选记忆、4 条 star 缓存与失败回退、新区块渲染与中文同步、
+        # 真浏览器验收：32 个用例（6 语言环境 / ?lang / 手选记忆、4 star 缓存与失败回退、22 视觉与区块渲染）：
+        # 新区块与中文同步、
         # 入场动画与指标数字、375px 无横向溢出、reduce-motion 关闭动效、无 IntersectionObserver 退化、
         # 一键复制成功与剪贴板不可用时降级选中。ubuntu-latest 自带 Chrome，--require 缺浏览器即失败。
         run: node website/scripts/browser-check.mjs --require

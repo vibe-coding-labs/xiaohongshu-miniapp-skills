@@ -159,6 +159,8 @@ async function waitFor(send, sessionId, expression, timeoutMs = 6000, stepMs = 1
   return last
 }
 
+const CASE_TOTAL = 32
+
 const tests = [
   {
     name: '中文环境 → 简体中文',
@@ -242,6 +244,9 @@ async function main() {
   const origin = `http://127.0.0.1:${server.address().port}`
   const chrome = await startChrome(bin)
   let failures = 0
+  // 用例计数在 try 外声明，收尾汇总要用
+  let visualCases = 0
+  let starCases = 0
   const { ws, send } = await connect(chrome.port)
 
   try {
@@ -365,6 +370,7 @@ async function main() {
       }
     ]
 
+    starCases = cases.length
     for (const c of cases) {
       const target = await send('Target.createTarget', { url: 'about:blank' })
       const attached = await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })
@@ -660,6 +666,7 @@ async function main() {
     // IntersectionObserver 回调时间）；其它用例不滚动，否则整套验收会拖到 3 分钟，
     // 超过 goal validate 的 120s 上限。
     const visualCase = async (name, opts, assert) => {
+      visualCases += 1
       const __t0 = Date.now()
       const pageSid = await openPage({ wait: 0, ...opts })
       if (opts.slowReveal) {
@@ -1286,6 +1293,15 @@ async function main() {
     server.close()
   }
 
+  // 用例计数：CI 注释与 README 标注的数字由 scripts/check-site.mjs 与这里保持一致。
+  const ranTotal = tests.length + starCases + visualCases
+  console.log(`  用例统计：语言 ${tests.length} / star ${starCases} / visual ${visualCases}（合计 ${ranTotal}）`)
+  // CASE_TOTAL 是写进 ci.yml 注释与 check-site 断言里的总数；运行时再校一次，
+  // 新增用例忘了改常量会直接在这里判失败，而不是让注释悄悄漂移。
+  if (ranTotal !== CASE_TOTAL) {
+    failures += 1
+    console.log(`  ✗ 用例总数 ${ranTotal} 与 CASE_TOTAL=${CASE_TOTAL} 不一致（新增/删除用例后要同步常量、ci.yml 注释与 README）`)
+  }
   console.log(failures ? `✗ ${failures} 项失败` : '✓ 浏览器验收全部通过')
   process.exit(failures ? 1 : 0)
 }

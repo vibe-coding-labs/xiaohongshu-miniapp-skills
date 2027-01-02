@@ -1069,6 +1069,34 @@ if (visual) {
   const refDirFiles = readdirSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'references'))
   const docsDirFiles = readdirSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'docs', 'official'))
 
+  // SKILL.md 表里引用的每一份资料都必须真实存在（写错文件名 = Agent 照着读会 404）。
+  {
+    const missing = skillRefs.filter((file) => {
+      // 通配写法（`docs/official/platform-api-*.md`）是「按清单查篇名」的缩写，不算具体文件；
+      // 只有不带 * 的才要求真实存在。
+      if (/[*<>]/.test(file)) return false
+      if (file.startsWith('references/')) return !refDirFiles.includes(file.slice('references/'.length))
+      if (file.startsWith('docs/official/')) return !docsDirFiles.includes(file.slice('docs/official/'.length))
+      return true
+    })
+    check(missing.length === 0, 'SKILL.md 按任务加载表引用的资料在 skill 里都存在',
+      missing.length ? `缺失 ${missing.join(', ')}` : `${skillRefs.length} 处全部命中`)
+  }
+
+  // 本轮新增的四个内测专题必须能被「按任务加载」表直接指到：新增文档只躺在 docs/official/ 里，
+  // Agent 就查不到，等于没写。路由（SKILL.md 表）与索引（references/docs-index.md 按任务选读）
+  // 两处都要有，且 docs-index 里的 slug 必须是对应文件名的前缀（不带 .md）。
+  {
+    const docsIndexSrc = readFileSync(join(ROOT, '..', 'skills', 'xiaohongshu-minitool', 'references', 'docs-index.md'), 'utf8')
+    for (const slug of ['platform-api-choose-media', 'platform-api-friend-rank', 'platform-api-invite', 'platform-api-image-processing', 'image-creation-faq']) {
+      const file = `docs/official/${slug}.md`
+      check(skillRefs.includes(file), `SKILL.md 按任务加载表指向 ${file}`)
+      // docs-index 用不带 .md 的 slug 引用，按反引号整词匹配，避免 `platform-api-invite` 命中 `platform-api-invite-x`
+      const re = new RegExp('`' + slug + '`')
+      check(re.test(docsIndexSrc), `references/docs-index.md 按任务选读表收录 ${slug}`)
+    }
+  }
+
   check(workflow.length >= 5, 'Agent 工作流至少 5 步', `实际 ${workflow.length} 步`)
   eq(workflow.length, 6, 'Agent 工作流当前 6 步（分诊→读速查→生成→预览→检查打包→交付验证）')
   eq(new Set(workflow.map((w) => w.n)).size, workflow.length, '工作流步骤号唯一')
@@ -1765,12 +1793,35 @@ if (need('docs')) {
 // README 里标注的断言数必须等于本次真实输出（少了「改动后忘了更新文档」的漂移）。
 // 自身 +1：这条断言通过后总数才到 passes + 1。
 if (!only) {
+  // 顺序有讲究：README 的「标注数 == 真实总数」这条必须是本文件最后一条断言（它用
+// passes + 1 作为期望值，只有自己排最后时 passes + 1 才正好等于总数）。CI 注释的
+  // 两条先跑，它们拿 README 标注数做期望值，不去碰 passes。
   const readmeCounts = []
   for (const name of ['README.md', 'README.zh-CN.md']) {
     const text = readFileSync(join(ROOT, '..', name), 'utf8')
     const m = text.match(/check-site\.mjs\s*#\s*([0-9]+) 项断言|check-site\.mjs\s*#\s*([0-9]+) assertions/)
     readmeCounts.push({ name, n: m ? Number(m[1] || m[2]) : NaN })
   }
+
+  // CI 工作流注释里写死的数字也要等于真实计数：注释是最容易被忘记更新的地方，
+  // 一旦漂移，看 Actions 日志的人会以为「跑的面比我改的多/少」。
+  const ciSrc = readFileSync(join(ROOT, '..', '.github', 'workflows', 'ci.yml'), 'utf8')
+  const ciAssert = Number((ciSrc.match(/#\s*([0-9]+) 项断言/) || [])[1])
+  check(readmeCounts.every((r) => r.n === ciAssert),
+    'ci.yml 注释里的断言数等于 README 标注数',
+    `ci.yml=${Number.isFinite(ciAssert) ? ciAssert : '未标注'} / README=${readmeCounts.map((r) => r.n).join(',')}`)
+
+  // 浏览器验收用例数：browser-check.mjs 用 CASE_TOTAL 常量声明总数，运行时再与实际跑到的
+  // 条数比对（源码常量与运行时互相锁死）；这里只读常量，保持 check-site 纯离线。
+  const browserSrc = readFileSync(join(ROOT, 'scripts', 'browser-check.mjs'), 'utf8')
+  const casesTotal = Number((browserSrc.match(/const CASE_TOTAL = ([0-9]+)/) || [])[1])
+  const ciCase = Number((ciSrc.match(/#\s*真浏览器验收[：:]\s*([0-9]+) 个用例/) || [])[1])
+  check(casesTotal === ciCase && casesTotal > 0,
+    'ci.yml 注释里的浏览器用例数等于 browser-check.mjs 的 CASE_TOTAL 常量',
+    `ci.yml=${ciCase || '未标注'} / CASE_TOTAL=${Number.isFinite(casesTotal) ? casesTotal : '未声明'}`)
+
+  // 最后一条：README 标注的断言数必须等于本次真实输出（少了「改动后忘了更新文档」的漂移）。
+  // 自己 +1：这条通过后总数才到 passes + 1。
   const declared = readmeCounts.map((r) => r.n)
   check(declared.every((n) => n === passes + 1),
     'README 标注的断言数等于本次真实输出',

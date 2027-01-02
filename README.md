@@ -218,7 +218,7 @@ skills/xiaohongshu-minitool/
     ├── check-docs.mjs           # Compare revisions / --sync re-download the whole site
     ├── visual-check.mjs         # Headless-Chrome check: every template/demo, zero console errors, --shots
     ├── linkcheck.mjs            # Markdown relative link checker
-    ├── test-mock.mjs            # Mock self-test: version gates / validation / failure injection / AI codes / call log
+    ├── test-mock.mjs            # Mock self-test: version gates / validation / failure injection / new beta APIs / AI codes / call log
     ├── test-templates.mjs       # Template + demo smoke test (each entry runs against a DOM stub)
     ├── test-new-demo.mjs        # Recipe generation chain (incl. platform-API success / degrade smoke)
     ├── test-fix.mjs             # lint-h5 --fix self-test
@@ -258,7 +258,7 @@ node scripts/new-demo.mjs --scene poll --dir ./my-poll  # full project, auto lin
 # Local preview / mock (binds 127.0.0.1 only; injection never lands in the ZIP)
 node scripts/dev-server.mjs --dir ./dist
 node scripts/dev-server.mjs --gallery            # gallery of all 9 templates + 11 demos
-node scripts/dev-server.mjs --selftest           # preview server self-test (26 assertions, incl. gallery, /__calls.json, --log-json)
+node scripts/dev-server.mjs --selftest           # preview server self-test (29 assertions, incl. gallery, /__calls.json, --log-json)
 node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED   # AI error codes: NOT_ALLOWED / CONTENT_BLOCKED / QUOTA_EXCEEDED
 node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json                # call log to disk; inspect via /__calls.json
 
@@ -277,7 +277,7 @@ node scripts/visual-check.mjs
 node scripts/visual-check.mjs --shots
 
 # Self-tests
-node scripts/test-mock.mjs                      # mock behavior, 75 assertions (AI error codes / empty choices / call log export)
+node scripts/test-mock.mjs                      # mock behavior, 130 assertions (version gates / chooseMedia / friend rank / invite / image processing / AI error codes / call log export)
 node scripts/test-templates.mjs                 # template + demo smoke, 325 assertions
 node scripts/test-new-demo.mjs                  # recipe generation chain, 379 assertions
 node scripts/test-fix.mjs                       # lint --fix auto-repair, 75 assertions
@@ -323,13 +323,13 @@ libraries, zero external requests (only the GitHub star API is called live).
 cd website && npm ci && npm run build    # tsc -b + vite build -> dist/
 
 # from the repository root:
-node website/scripts/check-site.mjs      # 785 assertions, offline: language default, star cache, icons,
+node website/scripts/check-site.mjs      # 798 assertions, offline: language default, star cache, icons,
                                          # gallery/demo screenshots (file headers vs declared size), positioning
                                          # copy, pain-board code snippets re-run through lint-h5.mjs, copy-paste
                                          # recipes (scripts and
                                          # recipe ids must exist on disk), agent workflow steps vs SKILL.md loading table,
                                          # motion gating, copy branches, dist output, CI/README sync
-node website/scripts/browser-check.mjs --require   # headless Chrome: 6 language cases, 4 star cases,
+node website/scripts/browser-check.mjs --require   # headless Chrome: 32 cases total: 6 language, 4 star,
                                          # new sections, positioning sections, 8 copy-paste recipes with per-card copy
                                          # feedback, 6-step agent workflow, entrance motion, 375px overflow,
                                          # reduced motion, no-IntersectionObserver fallback,
