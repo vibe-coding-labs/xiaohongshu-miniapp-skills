@@ -19,6 +19,8 @@
 | 找某个平台 API | `platform-api-list` | 对应 `platform-api-*` 篇 + `platform-api-convention` + `platform-api-version` |
 | 调任意平台 API | `platform-api-convention` | `platform-api-version` + 具体 API 篇 |
 | 保存图片/视频/实况到相册 | `platform-api-save-media`、`platform-api-save-image` | `platform-api-version`、`platform-api-write-temp-file` |
+| 图像创作：选材、抠图/肤色/姿态/人脸、多图批量保存 | `image-creation-faq`、`platform-api-choose-media`、`platform-api-image-processing` | `platform-api-save-media`、`platform-api-write-temp-file` |
+| 好友榜、活动邀请（均 9.61+ 内测，需白名单） | `platform-api-friend-rank`、`platform-api-invite` | `platform-api-convention`、`platform-api-version` |
 | 发笔记、发评论、分享 | `platform-api-post-note`、`platform-api-interaction`、`platform-api-share` | `platform-api-convention` |
 | 本地缓存、存档、跨设备同步 | `platform-api-storage`、`platform-api-file-system`、`platform-api-cloud-storage` | `capability-storage` |
 | 排行榜、计分 | `platform-api-leaderboard` | `platform-api-version` |

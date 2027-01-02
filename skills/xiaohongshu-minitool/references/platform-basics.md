@@ -66,6 +66,11 @@
 | `setCloseRetentionEnabled` | 9.53.3+ | `9533` | 必须配合赞赏 |
 | `setKeepScreenOn` | 9.55+ | `9550` | |
 | `saveMediaToPhotosAlbum` | 9.56（Live Photo） | `9560` | 统一媒体保存 |
+| 图像处理 `prepareAlgorithm` / `runAlgorithm` / `releaseAlgorithm` | 9.56+（内测） | `9560` | 本地图抠图/肤色/姿态/人脸/3D 人脸/网格/宠物，成品图不出小工具 |
+| `chooseMedia`（选材） | 9.59+ | `9590` | 相册选图/视频/实况，`1 ≤ min ≤ max ≤ 18` |
+| 好友榜 `setImRankData` / `getImRankList` | 9.61+（内测） | `9610` | `rankType` 只支持 week/month/all |
+| 活动邀请 `shareWithInvite` / `getShareEntryResult` / `getMyInviteStats` | 9.61+（内测） | `9610` | `activityId` 1~10 位字母数字；每日分享上限 5 次 |
+| `postNote` 的 `mentionAuthor` | 9.62+ | `9620` | 发布时 @ 作者，需先鉴权拿到 `sec_uid` |
 | `window.xhs.AI` 文本生成 | 需发布时勾选「AI 对话」 | — | 未勾选「AI 对话」返回 `AI_NOT_ALLOWED` |
 
 完整的字段、错误码、示例在 `docs/official/` 对应文件；没有列出的原生能力一律视为不支持。

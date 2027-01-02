@@ -28,7 +28,7 @@ metadata:
 | --- | --- | --- |
 | 从零做新小工具 | `references/workflow-from-scratch.md`、`references/platform-basics.md` | `references/zip-acceptance.md`、`docs/official/getting-started.md` |
 | 改写现有 H5 / 小程序 | `references/workflow-rewrite.md` | `docs/official/h5-rewrite.md`、`docs/official/unavailable-capabilities.md` |
-| 接平台 API（相册/发笔记/分享/存储/云/榜单/定位/AI/窗口…） | `references/api-cookbook.md`、`references/platform-basics.md` 版本表 | `docs/official/platform-api-<name>.md`、`docs/official/platform-api-convention.md`、`docs/official/platform-api-version.md` |
+| 接平台 API（相册/发笔记/分享/存储/云/榜单/定位/AI/窗口…） | `references/api-cookbook.md`、`references/platform-basics.md` 版本表 | 对应 `docs/official/platform-api-*.md`（按 `docs/official/platform-api-list.md` 查篇名）、`docs/official/platform-api-convention.md`、`docs/official/platform-api-version.md` |
 | 打包 ZIP / 交付验收 | `references/zip-acceptance.md` | `docs/official/h5-zip.md`、`docs/official/performance-budget.md` |
 | 自查容器约束（脚本是否合规） | `references/constraints.md` | 运行 `scripts/lint-h5.mjs` |
 | 首屏慢、包体大、WebGL/Worker 性能 | `docs/official/performance-startup.md`、`docs/official/performance-budget.md`、`docs/official/webgl-boundaries.md` | `docs/official/performance-build.md`、`docs/official/capability-asset-optimization.md` |
@@ -36,6 +36,9 @@ metadata:
 | 找某篇文档 / 排查报错 | `references/docs-index.md`、`docs/official/container-faq.md` | `docs/official/unavailable-capabilities.md` |
 | 选技术栈 / 脚手架（要不要 React/Vue、Vite 还是零构建、Canvas/WebGL/Three） | `references/tech-stack.md`、`references/library-catalog.md` | `docs/official/performance-frameworks.md`、`docs/official/performance-build.md` |
 | 要现成的小库（图表/动画/二维码/日期/排版/Storage）或照抄一个完整 demo | `references/library-catalog.md` | `libraries/`、`templates/demos/` |
+| 做图像创作 / 选材 / 批量保存（相册选图选视频、多张一起存） | `docs/official/image-creation-faq.md`、`docs/official/platform-api-choose-media.md`、`docs/official/platform-api-save-media.md` | `docs/official/capability-media.md`、`references/api-cookbook.md` §4 |
+| 做好友榜（互关好友成绩竞争）或活动邀请（拉新分享） | `docs/official/platform-api-friend-rank.md`、`docs/official/platform-api-invite.md` | `references/platform-basics.md` 版本表（均 9.61+ 内测）、`references/api-cookbook.md` §4 |
+| 用图像处理内测能力（抠图/肤色/姿态/人脸/3D 人脸/网格/宠物） | `docs/official/platform-api-image-processing.md`、`docs/official/image-creation-faq.md` | `docs/official/platform-api-write-temp-file.md`、`references/api-cookbook.md` §4（prepare→run→release） |
 | 本地预览 / 模拟平台环境（客户端版本、能力失败、胶囊按钮） | 下方「本地预览与调试」段 | `scripts/dev-server.mjs`（含 `--gallery`）、`scripts/lib/dev-mock.js` |
 | 想看全部模板长什么样 / 要截图验收 / 查控制台报错 | 下方「无头浏览器自检」 | `scripts/visual-check.mjs`（`--shots`） |
 
@@ -146,6 +149,18 @@ curl -s http://127.0.0.1:8787/__calls.json | head -c 2000
 等参数时，画廊里所有条目共用同一套注入配置，适合一次性给甲方演示全部模板与降级路径。
 
 Mock 按官方 §3.1/§3.6/§3.7 语义实现：Promise/回调双形态、`errMsg: "<api>:ok"`、失败纯对象 `{errMsg, errCode}`、版本未知时方法仍在但业务必须拒绝。右下角有调用日志面板（`--no-panel` 关闭）。
+
+**`current` = 9.62**，因此选材（`chooseMedia` 9.59）、图像处理（`prepareAlgorithm` 等 9.56）、
+好友榜与活动邀请（9.61）在本地预览里都能调到；要验证低版本降级就显式传 `--client-version 9.42.0`。这四组的替身语义：
+
+| 接口 | Mock 支持 | 失败注入 |
+| --- | --- | --- |
+| `chooseMedia` | 按 `mediaTypes`/`min~max`(≤18) 校验，返回 `tempFiles[]`（`xhsfile://tmp/…`、实况带 `liveVideoTempFilePath`）；`--choose-media-count`/`--choose-media-types` 控制返回数量与类型 | `--fail chooseMedia --fail-code chooseMedia=10102`（用户取消）、`=90001`（未全部导入） |
+| `prepareAlgorithm` / `runAlgorithm` / `releaseAlgorithm` | 先 prepare 再 run，漏了报 17001；网络地址/assetId 报 17004；`outputs.artifact` 是 `Uint8Array`，`outputs.data` 带 `contours/poses/…`；release 后回到未准备 | `--algorithms-ready body`（未列入的报 17003）、`--algorithms-busy body`（报 17002） |
+| `setImRankData` / `getImRankList` | `value` 十进制字符串 ±1,000,000、`display` ≤ 10 字、`rankType` 只有 week/month/all、同一实例重复拉回报 10001 | `--fail getImRankList --fail-code getImRankList=10001` |
+| `shareWithInvite` / `getShareEntryResult` / `getMyInviteStats` | 每日 5 次上限（第 6 次 15503）、`status` 只认 success 才计数、首次读取才可能 `isNewUser:true`；`--invite-entry`/`--invite-count` 配置进入来源与累计 | `--invite-status cancelled`、`--invite-daily-limit 2` |
+
+参数清单见 `node scripts/test-mock.mjs`（130 条断言）与 `references/api-cookbook.md` §4 示例。
 
 无头浏览器自检（真浏览器跑一遍，抓控制台错误与未捕获异常，可出截图）：
 
