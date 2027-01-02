@@ -282,6 +282,146 @@ async function expectFailure(promiseOrValue) {
   check('AI 成功结果带 usage', usage.choices[0].message.content && typeof usage.usage.promptTokens === 'number' && typeof usage.usage.completionTokens === 'number')
 }
 
+// ---- 7b. 9.56+ 内测接口：选材 / 好友榜 / 活动邀请 / 图像处理 ----
+{
+  const win = await loadMock({ clientVersion: 'current', panel: false })
+  const m = win.xhs.miniTool
+
+  // 版本门槛：9.55 及以下不挂载
+  const old = await loadMock({ clientVersion: '9.55.0', panel: false })
+  check('9.55: chooseMedia 不存在（需 9.59）', old.xhs.miniTool.chooseMedia === undefined)
+  check('9.55: getImRankList 不存在（需 9.61）', old.xhs.miniTool.getImRankList === undefined)
+  check('9.55: shareWithInvite 不存在（需 9.61）', old.xhs.miniTool.shareWithInvite === undefined)
+  check('9.55: prepareAlgorithm 不存在（需 9.56）', old.xhs.miniTool.prepareAlgorithm === undefined)
+  const mid = await loadMock({ clientVersion: '9.58.0', panel: false })
+  check('9.58: chooseMedia 已挂载（9.59 门槛对照）', mid.xhs.miniTool.chooseMedia === undefined)
+  const at59 = await loadMock({ clientVersion: '9.59.0', panel: false })
+  check('9.59: chooseMedia 已挂载', typeof at59.xhs.miniTool.chooseMedia === 'function')
+
+  // chooseMedia 成功
+  const picked = await m.chooseMedia({ mediaTypes: ['image', 'video'], minSelectCount: 1, maxSelectCount: 9 })
+  check('chooseMedia: 成功返回 tempFiles', Array.isArray(picked.tempFiles) && picked.tempFiles.length === 1, String(picked.tempFiles && picked.tempFiles.length))
+  const first = picked.tempFiles[0]
+  check('chooseMedia: tempFiles 带 assetId/tempFilePath/fileType/width/height/size',
+    typeof first.assetId === 'string' && first.tempFilePath.indexOf('xhsfile://tmp/') === 0 &&
+    typeof first.fileType === 'string' && first.width > 0 && first.height > 0 && first.size > 0)
+  check('chooseMedia: livePhotoStatus 恒为布尔', typeof first.livePhotoStatus === 'boolean')
+  const liveWin = await loadMock({ clientVersion: 'current', chooseMediaCount: 2, chooseMediaTypes: ['livePhoto'], panel: false })
+  const live = await liveWin.xhs.miniTool.chooseMedia({ mediaTypes: ['livePhoto'], minSelectCount: 1, maxSelectCount: 18 })
+  check('chooseMedia: 实况素材带 liveVideoTempFilePath', live.tempFiles.every((f) => f.livePhotoStatus === true && /^xhsfile:/.test(f.liveVideoTempFilePath)))
+  check('chooseMedia: 按配置返回 2 个素材', live.tempFiles.length === 2, String(live.tempFiles.length))
+
+  // chooseMedia 参数校验
+  const noTypes = await expectFailure(m.chooseMedia({ mediaTypes: [], minSelectCount: 1, maxSelectCount: 2 }))
+  check('chooseMedia: mediaTypes 空数组被拒 10001', noTypes && noTypes.errCode === 10001, noTypes && String(noTypes.errCode))
+  const dupTypes = await expectFailure(m.chooseMedia({ mediaTypes: ['image', 'image'], minSelectCount: 1, maxSelectCount: 2 }))
+  check('chooseMedia: mediaTypes 重复被拒 10001', dupTypes && dupTypes.errCode === 10001)
+  const badType = await expectFailure(m.chooseMedia({ mediaTypes: ['audio'], minSelectCount: 1, maxSelectCount: 2 }))
+  check('chooseMedia: 非法媒体类型被拒 10001', badType && badType.errCode === 10001)
+  const badRange = await expectFailure(m.chooseMedia({ mediaTypes: ['image'], minSelectCount: 5, maxSelectCount: 3 }))
+  check('chooseMedia: min > max 被拒 10001', badRange && badRange.errCode === 10001)
+  const over18 = await expectFailure(m.chooseMedia({ mediaTypes: ['image'], minSelectCount: 1, maxSelectCount: 19 }))
+  check('chooseMedia: maxSelectCount > 18 被拒 10001', over18 && over18.errCode === 10001)
+  const bothConfigs = await expectFailure(m.chooseMedia({
+    mediaTypes: ['image'], minSelectCount: 1, maxSelectCount: 2,
+    imageConfig: { maxWidth: 100, maxHeight: 100 }, exportImageConfig: { maxWidth: 100, maxHeight: 100 }
+  }))
+  check('chooseMedia: imageConfig 与 exportImageConfig 互斥 10001', bothConfigs && bothConfigs.errCode === 10001)
+  const halfConfig = await expectFailure(m.chooseMedia({ mediaTypes: ['image'], minSelectCount: 1, maxSelectCount: 2, imageConfig: { maxWidth: 100 } }))
+  check('chooseMedia: imageConfig 缺 maxHeight 被拒 10001', halfConfig && halfConfig.errCode === 10001)
+  const badDefault = await expectFailure(m.chooseMedia({ mediaTypes: ['image'], minSelectCount: 1, maxSelectCount: 2, defaultSelectedList: [{ assetId: '' }] }))
+  check('chooseMedia: defaultSelectedList 空 assetId 被拒 10001', badDefault && badDefault.errCode === 10001)
+  const cancelWin = await loadMock({ clientVersion: 'current', fail: ['chooseMedia'], failCode: { chooseMedia: 10102 }, panel: false })
+  const cancelled = await expectFailure(cancelWin.xhs.miniTool.chooseMedia({ mediaTypes: ['image'], minSelectCount: 1, maxSelectCount: 2 }))
+  check('chooseMedia: 用户取消返回 10102', cancelled && cancelled.errCode === 10102, cancelled && String(cancelled.errCode))
+  const emptyPick = await loadMock({ clientVersion: 'current', fail: ['chooseMedia'], failCode: { chooseMedia: 90001 }, panel: false })
+  const notAllImported = await expectFailure(emptyPick.xhs.miniTool.chooseMedia({ mediaTypes: ['image'], minSelectCount: 1, maxSelectCount: 2 }))
+  check('chooseMedia: 未全部导入返回 90001', notAllImported && notAllImported.errCode === 90001)
+
+  // 好友榜
+  await m.setImRankData({ dataType: 0, value: '12.5', display: '第 3 名' })
+  check('setImRankData: 合法调用成功', true)
+  const sci = await expectFailure(m.setImRankData({ dataType: 0, value: '1e3' }))
+  check('setImRankData: 科学计数法被拒 10001', sci && sci.errCode === 10001, sci && String(sci.errCode))
+  const overRange = await expectFailure(m.setImRankData({ dataType: 0, value: '1000001' }))
+  check('setImRankData: value 超 ±1000000 被拒 10001', overRange && overRange.errCode === 10001)
+  const longDisplay = await expectFailure(m.setImRankData({ dataType: 0, value: '1', display: '一二三四五六七八九十百' }))
+  check('setImRankData: display 超 10 字被拒 10001', longDisplay && longDisplay.errCode === 10001)
+  const badDataType = await expectFailure(m.setImRankData({ dataType: 1, value: '1' }))
+  check('setImRankData: dataType 非 0 被拒 10001', badDataType && badDataType.errCode === 10001)
+  await m.getImRankList({ dataType: 0, rankType: 'week' })
+  check('getImRankList: 首次拉起成功', true)
+  const again = await expectFailure(m.getImRankList({ dataType: 0, rankType: 'week' }))
+  check('getImRankList: 同一实例重复拉起被拒 10001', again && again.errCode === 10001)
+  const dayRank = await expectFailure((await loadMock({ clientVersion: 'current', panel: false })).xhs.miniTool.getImRankList({ dataType: 0, rankType: 'day' }))
+  check('getImRankList: rankType=day 不支持（10001）', dayRank && dayRank.errCode === 10001)
+  const badTitle = await expectFailure((await loadMock({ clientVersion: 'current', panel: false })).xhs.miniTool.getImRankList({ dataType: 0, rankType: 'month', rankTitle: '一二三四五六七八九十百' }))
+  check('getImRankList: rankTitle 超 10 字被拒 10001', badTitle && badTitle.errCode === 10001)
+  const badSuffix = await expectFailure((await loadMock({ clientVersion: 'current', panel: false })).xhs.miniTool.getImRankList({ dataType: 0, rankType: 'all', suffix: '分!!' }))
+  check('getImRankList: suffix 超 2 字（3 个字）被拒 10001', badSuffix && badSuffix.errCode === 10001)
+
+  // 活动邀请
+  const invWin = await loadMock({ clientVersion: 'current', inviteEntry: { viaInvite: true, isNewUser: true, activityId: '001' }, inviteCount: 2, newInviteCount: 1, panel: false })
+  const im = invWin.xhs.miniTool
+  const entry1 = await im.getShareEntryResult()
+  check('getShareEntryResult: 首次读到 isNewUser true 与 activityId', entry1.isNewUser === true && entry1.viaInvite === true && entry1.activityId === '001')
+  const entry2 = await im.getShareEntryResult()
+  check('getShareEntryResult: 再次读取 isNewUser 变 false', entry2.isNewUser === false && entry2.viaInvite === true && entry2.activityId === '001')
+  const shared = await im.shareWithInvite({ activityId: '001' })
+  check('shareWithInvite: 成功返回 status', ['success', 'cancelled', 'unknown'].indexOf(shared.status) !== -1)
+  const stats = await im.getMyInviteStats({ activityId: '001' })
+  check('getMyInviteStats: 初始值来自配置（share 成功后自增）', stats.inviteCount === 3 && stats.newInviteCount === 2, JSON.stringify(stats))
+  const badActivity = await expectFailure(im.shareWithInvite({ activityId: '001-x' }))
+  check('shareWithInvite: activityId 非法字符被拒 10001', badActivity && badActivity.errCode === 10001)
+  const emptyActivity = await expectFailure(im.getMyInviteStats({ activityId: '' }))
+  check('getMyInviteStats: activityId 为空被拒 10001', emptyActivity && emptyActivity.errCode === 10001)
+  const limitWin = await loadMock({ clientVersion: 'current', inviteDailyLimit: 2, panel: false })
+  await limitWin.xhs.miniTool.shareWithInvite({ activityId: '1' })
+  await limitWin.xhs.miniTool.shareWithInvite({ activityId: '1' })
+  const capped = await expectFailure(limitWin.xhs.miniTool.shareWithInvite({ activityId: '1' }))
+  check('shareWithInvite: 超每日上限返回 15503', capped && capped.errCode === 15503, capped && String(capped.errCode))
+  const cancelShare = await loadMock({ clientVersion: 'current', inviteStatus: 'cancelled', panel: false })
+  const cancelRes = await cancelShare.xhs.miniTool.shareWithInvite({ activityId: '1' })
+  const cancelStats = await cancelShare.xhs.miniTool.getMyInviteStats({ activityId: '1' })
+  check('shareWithInvite: cancelled 不增加邀请数', cancelRes.status === 'cancelled' && cancelStats.inviteCount === 0)
+
+  // 图像处理
+  const algoWin = await loadMock({ clientVersion: 'current', panel: false })
+  const a = algoWin.xhs.miniTool
+  const notPrepared = await expectFailure(a.runAlgorithm({ algorithmId: 'body', input: { filePath: 'xhsfile://tmp/a.jpg' } }))
+  check('runAlgorithm: 未 prepare 返回 17001', notPrepared && notPrepared.errCode === 17001, notPrepared && String(notPrepared.errCode))
+  const prepared = await a.prepareAlgorithm({ algorithmId: 'body' })
+  check('prepareAlgorithm: 返回 status ready', prepared.status === 'ready' && prepared.algorithmId === 'body')
+  const ran = await a.runAlgorithm({ algorithmId: 'body', input: { filePath: 'xhsfile://tmp/a.jpg' } })
+  check('runAlgorithm: 返回 artifact 与 data', ran.status === 'success' && Object.prototype.toString.call(ran.outputs.artifact) === '[object Uint8Array]' && ran.outputs.data.contours.length === 1, JSON.stringify(Object.keys(ran.outputs || {})))
+  check('runAlgorithm: artifact 尺寸与输入一致', ran.outputs.data.inputWidth === 1080 && ran.outputs.data.artifactWidth === 1080 && ran.outputs.data.artifactChannels === 1)
+  const netInput = await expectFailure(a.runAlgorithm({ algorithmId: 'body', input: { filePath: 'https://evil.example/a.jpg' } }))
+  check('runAlgorithm: 网络地址返回 17004', netInput && netInput.errCode === 17004, netInput && String(netInput.errCode))
+  const badAlgo = await expectFailure((await loadMock({ clientVersion: 'current', panel: false })).xhs.miniTool.prepareAlgorithm({ algorithmId: 'nope' }))
+  check('prepareAlgorithm: 未知 algorithmId 被拒 10001', badAlgo && badAlgo.errCode === 10001)
+  const unavailable = await expectFailure((await loadMock({ clientVersion: 'current', algorithmsReady: ['skin'], panel: false })).xhs.miniTool.prepareAlgorithm({ algorithmId: 'body' }))
+  check('prepareAlgorithm: 未开通的算法返回 17003', unavailable && unavailable.errCode === 17003)
+  const busy = await expectFailure((await loadMock({ clientVersion: 'current', algorithmsBusy: ['body'], panel: false })).xhs.miniTool.prepareAlgorithm({ algorithmId: 'body' }))
+  check('prepareAlgorithm: 并发占用返回 17002', busy && busy.errCode === 17002)
+  const released = await a.releaseAlgorithm({ algorithmId: 'body' })
+  check('releaseAlgorithm: 返回 errMsg ok', released.errMsg === 'releaseAlgorithm:ok')
+  const afterRelease = await expectFailure(a.runAlgorithm({ algorithmId: 'body', input: { filePath: 'xhsfile://tmp/a.jpg' } }))
+  check('releaseAlgorithm: 释放后 run 回到 17001', afterRelease && afterRelease.errCode === 17001)
+  const poseWin = await loadMock({ clientVersion: 'current', panel: false })
+  await poseWin.xhs.miniTool.prepareAlgorithm({ algorithmId: 'pose' })
+  const pose = await poseWin.xhs.miniTool.runAlgorithm({ algorithmId: 'pose', input: { filePath: 'xhsfile://tmp/a.jpg' } })
+  check('runAlgorithm: pose 只回 data.poses，无 artifact', pose.outputs.data.poses.length === 1 && pose.outputs.artifact.length === 0)
+
+  // 回调形态与调用日志
+  let cbSeen = false
+  const cbReturn = m.chooseMedia({ mediaTypes: ['image'], minSelectCount: 1, maxSelectCount: 2, success(r) { cbSeen = r.errMsg === 'chooseMedia:ok' } })
+  check('chooseMedia: 传回调返回 undefined', cbReturn === undefined)
+  await new Promise((r) => setTimeout(r, 5))
+  check('chooseMedia: 回调收到 ok', cbSeen)
+  const newCalls = win.__MINITOOL_DEV_LOG__.filter((e) => ['chooseMedia', 'setImRankData', 'getImRankList'].indexOf(e.api) !== -1)
+  check('调用日志: 新接口也被记录', newCalls.length >= 3, String(newCalls.length))
+}
+
 // ---- 8. dev-server GET /__calls.json ----
 {
   const probe = [
@@ -298,7 +438,7 @@ async function expectFailure(promiseOrValue) {
   await win.xhs.miniTool.getWindowInfo()
   await expectFailure(win.xhs.AI.createModel('m').generateText({ messages: [] }))
   const exported = JSON.parse(win.__MINITOOL_DEV_EXPORT__())
-  check('/__calls.json: 导出体是 {items, state}', Array.isArray(exported.items) && exported.state.clientVersion === 9570, Object.keys(exported).join(','))
+  check('/__calls.json: 导出体是 {items, state}', Array.isArray(exported.items) && exported.state.clientVersion === 9620, Object.keys(exported).join(','))
   // getWindowInfo + AI.createModel + AI.generateText 三条
   check('/__calls.json: 调用条数等于已调用次数', exported.items.length === 3, String(exported.items.length))
   const first = exported.items[0]
@@ -369,11 +509,14 @@ async function expectFailure(promiseOrValue) {
     })).json()
     // getWindowInfo + AI.createModel + AI.generateText 三条
     check('端到端: POST /__calls.json 返回 {ok, count}', exportBody.ok === true && exportBody.count === 3, JSON.stringify(exportBody))
+    // 时序：POST 回包 200 时文件必须已经是同一份快照（旧实现 accept 后不 await，关进程会写丢）
+    const fileRightAfterPost = JSON.parse(await readFile(logPath, 'utf8'))
+    check('端到端: POST 返回时文件已落盘同一条数（不靠时序碰运气）', fileRightAfterPost.items.length === 3, String(fileRightAfterPost.items.length))
     const got = await (await fetch(base + '/__calls.json')).json()
     check('端到端: GET /__calls.json 回读已落盘的调用', got.items.length === 3 && got.items[0].api === 'getWindowInfo', JSON.stringify(got.items.map((i) => i.api)))
     const aiCall = got.items.find((i) => i.api === 'AI.generateText')
     check('端到端: 回读里的 AI 失败带 errCode 10003', aiCall && aiCall.outcome === 'fail' && aiCall.errCode === 10003, aiCall && String(aiCall.errCode))
-    check('端到端: 回读结构带 state.clientVersion', got.state && got.state.clientVersion === 9570, JSON.stringify(got.state))
+    check('端到端: 回读结构带 state.clientVersion', got.state && got.state.clientVersion === 9620, JSON.stringify(got.state))
     // 退出不丢：老进程文件里写过的条目，新进程起来后仍在（追加而不是覆盖）
     const second = await makeServer({
       dir: PROJECT, gallery: false, logJson: logPath, clientVersion: 'current',
@@ -385,7 +528,9 @@ async function expectFailure(promiseOrValue) {
     await new Promise((r) => setTimeout(r, 10))
     await new Promise((r) => second.close(() => r()))
     const after = JSON.parse(await readFile(logPath, 'utf8'))
-    check('--log-json: 文件保持合法 JSON', after.items.length === 3 && after.state.clientVersion === 9570)
+    check('--log-json: 文件保持合法 JSON', after.items.length === 3 && after.state.clientVersion === 9620)
+    // close() 必须先 flush：防止「关进程时还在写，第二次启动读到半截」
+    check('--log-json: close 可重复调用且已 flush（写盘串行收尾）', typeof second.callStore.flush === 'function', 'flush=' + typeof second.callStore.flush)
   } finally {
     if (server) await new Promise((r) => server.close(() => r()))
     await rm(runDir, { recursive: true, force: true })

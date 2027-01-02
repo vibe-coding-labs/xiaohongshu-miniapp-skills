@@ -6,12 +6,20 @@
  *
  * 配置来自 window.__MINITOOL_DEV_CONFIG__（dev-server 在脚本前一行注入）：
  *   {
- *     clientVersion: "9.55.0" | "unknown" | "none",   // none = 完全不注入 window.xhs
+ *     clientVersion: "9.55.0" | "current" | "unknown" | "none", // current = 9.62.0（能预览全部接口）；none = 完全不注入 window.xhs
  *     noMiniTool: false,                              // true = 只有 window.xhs.launchOptions，没有 miniTool
  *     fail: ["saveImageToPhotosAlbum"],               // 这些 API 一律失败
  *     failCode: { "saveImageToPhotosAlbum": 20001 },  // 逐 API 指定 errCode
  *     latencyMs: 0,
  *     panel: true,
+ *     chooseMediaCount: 1,                            // 选材 Mock 一次返回几个素材（1–18）
+ *     chooseMediaTypes: ["image"],                    // 选材 Mock 返回的媒体类型，可混 image/video/livePhoto
+ *     inviteEntry: { viaInvite: true, isNewUser: true, activityId: "001" }, // getShareEntryResult 的返回
+ *     inviteCount: 2, newInviteCount: 1,              // getMyInviteStats 的初始累计（之后随 shareWithInvite 自增）
+ *     inviteStatus: "success" | "cancelled" | "unknown", // shareWithInvite 返回的 status（默认 success）
+ *     inviteDailyLimit: 5,                            // 每日分享上限，超过返回 15503
+ *     algorithmsReady: ["body"],                      // 允许的 algorithmId；未列入的返回 17003
+ *     algorithmsBusy: ["body"],                       // 模拟并发占用，prepare 时报 17002
  *     aiMode: "AI_NOT_ALLOWED" | "AI_QUOTA_EXCEEDED" | "AI_CONTENT_BLOCKED", // fail 含 "AI" 时用哪条拒绝原因
  *     aiEmptyChoices: false,                          // true = 成功时返回空 choices（模拟内容为空）
  *     callsExport: { intervalMs: function, send: function }, // 有则周期性上报 __MINITOOL_DEV_LOG__（dev-server 用）
@@ -38,12 +46,15 @@
   var aiEmptyChoices = config.aiEmptyChoices === true;
 
   // ---- 版本换算：buildVersion 末 3 位是编译序号 ----
+  // "current" 取 9620（官方文档里出现过的最高门槛 9.62，postNote 的 mentionAuthor），
+  // 这样才能在本地预览到 9.59 选材 / 9.61 好友榜与活动邀请 / 9.56 图像处理这些新接口；
+  // 要验证低版本降级时传 --client-version 9.42.0 / 9.56.0 等显式值。
   function parseClientVersion(text) {
-    if (!text || text === "current") return 9570;
+    if (!text || text === "current") return 9620;
     if (text === "unknown") return null;
     if (text === "none") return null;
     var m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(text).trim());
-    if (!m) return 9570;
+    if (!m) return 9620;
     return Number(m[1]) * 1000 + Number(m[2]) * 10 + Number(m[3]);
   }
 
@@ -95,7 +106,17 @@
     getMyRank: 9510,
     share: 9530,
     setKeepScreenOn: 9550,
-    saveMediaToPhotosAlbum: 9420
+    saveMediaToPhotosAlbum: 9420,
+    // 9.56/9.57 起的新能力（官方文档门槛）
+    prepareAlgorithm: 9560, // 3.23 图像处理（内测）
+    runAlgorithm: 9560,
+    releaseAlgorithm: 9560,
+    chooseMedia: 9590, // 3.24 选材
+    setImRankData: 9610, // 3.16.1 好友榜（内测，9.61 第一阶段）
+    getImRankList: 9610,
+    shareWithInvite: 9610, // 3.22 活动邀请分享（内测）
+    getShareEntryResult: 9610,
+    getMyInviteStats: 9610
   };
 
   // ---- 通用结果结构 ----
@@ -326,6 +347,127 @@
     };
   }
 
+  // ---- 选材 / 好友榜 / 活动邀请 / 图像处理的状态与参数校验 ----
+  // 这四组是 2026-12 官方新增的内测能力（chooseMedia 9.59、好友榜 9.61、活动邀请 9.61、图像处理 9.56）。
+  // Mock 只按官方文档的「必填参数 / 返回结构 / errCode」做替身，方便本地跑通三级守卫与降级路径。
+
+  var MEDIA_TYPES = ["image", "video", "livePhoto"];
+  var ALGORITHM_IDS = ["body", "skin", "pose", "face", "face3d", "mesh", "pet"];
+  var ALGORITHM_COUNT_FIELDS = {
+    body: "contours",
+    skin: "", // 肤色识别只返回 artifact，没有数量字段
+    pose: "poses",
+    face: "faces",
+    face3d: "face3ds",
+    mesh: "meshes",
+    pet: "pets"
+  };
+
+  var chooseMediaConfig = {
+    count: Math.min(18, Math.max(1, Number(config.chooseMediaCount) || 1)),
+    types: Array.isArray(config.chooseMediaTypes) && config.chooseMediaTypes.length
+      ? config.chooseMediaTypes.slice()
+      : ["image"]
+  };
+  var ALGORITHMS_READY = Array.isArray(config.algorithmsReady) ? config.algorithmsReady.slice() : ALGORITHM_IDS.slice();
+  var inviterState = {
+    entry: config.inviteEntry && typeof config.inviteEntry === "object"
+      ? {
+        viaInvite: config.inviteEntry.viaInvite === true,
+        isNewUser: config.inviteEntry.isNewUser === true,
+        activityId: typeof config.inviteEntry.activityId === "string" ? config.inviteEntry.activityId : undefined
+      }
+      : { viaInvite: false, isNewUser: false },
+    readOnce: false, // 同一次进入只有首次成功读取才可能 isNewUser: true
+    inviteCount: typeof config.inviteCount === "number" ? config.inviteCount : 0,
+    newInviteCount: typeof config.newInviteCount === "number" ? config.newInviteCount : 0,
+    sharesToday: 0,
+    dailyLimit: typeof config.inviteDailyLimit === "number" ? config.inviteDailyLimit : 5,
+    // shareWithInvite 返回的 status：success / cancelled / unknown（配置 inviteStatus 或失败注入改）。
+    shareStatus: ["success", "cancelled", "unknown"].indexOf(config.inviteStatus) !== -1 ? config.inviteStatus : "success"
+  };
+  // 活动 ID：1~10 位英文字母或数字，区分大小写，保留前导零（"001" ≠ "1"）。
+  var ACTIVITY_ID_RE = /^[A-Za-z0-9]{1,10}$/;
+  // config.algorithmsBusy 里的算法，prepare 时报 17002（模拟并发占用）。
+  var ALGORITHMS_BUSY = Array.isArray(config.algorithmsBusy) ? config.algorithmsBusy.slice() : [];
+  // 「先 prepare 再 run」的会话状态：未 prepare 直接 run 报 17001，release 后重新 prepare。
+  var algorithmState = {}; // algorithmId -> { prepared: boolean }
+  // 好友榜：同一实例只允许拉起一次（官方文档：不可重复拉起）。
+  var IM_RANK_TYPES = ["week", "month", "all"];
+  var imRank = { launched: false, own: null };
+
+  function checkActivityId(value, name) {
+    if (typeof value !== "string" || !ACTIVITY_ID_RE.test(value)) {
+      throw failure(name, 10001, name + ":fail activityId 必须是 1~10 位英文字母或数字");
+    }
+    return value;
+  }
+
+  function checkAlgorithmId(value, name) {
+    if (typeof value !== "string" || ALGORITHM_IDS.indexOf(value) === -1) {
+      throw failure(name, 10001, name + ":fail algorithmId 只能是 " + ALGORITHM_IDS.join(" / "));
+    }
+    return value;
+  }
+
+  /** 十进制字符串，范围 [-1000000, 1000000]，不接受科学计数法。 */
+  function checkRankValue(value, name) {
+    if (typeof value !== "string" || !/^-?\d+(\.\d+)?$/.test(value)) {
+      throw failure(name, 10001, name + ":fail value 必须是十进制数值字符串（不接受科学计数法）");
+    }
+    var n = Number(value);
+    if (!isFinite(n) || n < -1000000 || n > 1000000) {
+      throw failure(name, 10001, name + ":fail value 超出 [-1000000, 1000000]");
+    }
+    return value;
+  }
+
+  function mockChooseMediaFiles(types, count) {
+    var files = [];
+    for (var i = 0; i < count; i += 1) {
+      var type = types[i % types.length];
+      var seq = (temporaryFiles.seq += 1);
+      var isVideo = type === "video";
+      var isLive = type === "livePhoto";
+      var item = {
+        assetId: "mock-asset-" + seq,
+        fileType: isVideo ? "video" : "image",
+        tempFilePath: isLive
+          ? "xhsfile://tmp/live-main-" + seq + ".jpg"
+          : "xhsfile://tmp/media-" + seq + (isVideo ? ".mp4" : ".jpg"),
+        width: isVideo ? 1280 : 1080,
+        height: 1440,
+        size: isVideo ? 2 * 1024 * 1024 : 512 * 1024,
+        livePhotoStatus: isLive
+      };
+      if (isLive) item.liveVideoTempFilePath = "xhsfile://tmp/live-video-" + seq + ".mp4";
+      files.push(item);
+    }
+    return files;
+  }
+
+  // 官方 data 只声明这 8 个通用字段 + 一类结果数组（数组长度即 outputCount），
+  // 不要往里加官方没写的字段（业务会照着这个结构写解析代码）。
+  function mockAlgorithmOutputs(algorithmId) {
+    var withArtifact = algorithmId === "body" || algorithmId === "skin";
+    var data = {
+      algorithm: algorithmId,
+      inputWidth: 1080,
+      inputHeight: 1440,
+      outputCount: 1,
+      artifactWidth: withArtifact ? 1080 : 0,
+      artifactHeight: withArtifact ? 1440 : 0,
+      artifactChannels: withArtifact ? 1 : 0,
+      elapsedMs: 42
+    };
+    var countField = ALGORITHM_COUNT_FIELDS[algorithmId];
+    if (countField) data[countField] = [{ mock: true }];
+    return {
+      artifact: withArtifact ? new Uint8Array(4) : new Uint8Array(0),
+      data: data
+    };
+  }
+
   // ---- 媒体参数校验 ----
   function checkMediaRef(value, field, name, allowVideo) {
     if (typeof value !== "string" || !value.trim()) {
@@ -344,6 +486,13 @@
   // ---- 组装 miniTool ----
   var miniTool = {};
   var temporaryFiles = { seq: 0 };
+
+  // 门槛统一从 METHOD_MIN_VERSION 读，避免表与调用点各写一份数字而漂移。
+  function defineApi(name, impl) {
+    var minVersion = METHOD_MIN_VERSION[name];
+    if (typeof minVersion !== "number") throw new Error("METHOD_MIN_VERSION 缺少 " + name);
+    define(name, minVersion, impl);
+  }
 
   function define(name, minVersion, impl) {
     // 版本未知（null）：SDK 在但版本拿不到，方法照常存在——业务守卫必须自己拒绝；
@@ -787,6 +936,204 @@
         tmpUsedBytes: 0,
         writeChunkMaxBytes: 1024 * 1024,
         readChunkMaxBytes: 1024 * 1024
+      });
+    });
+  });
+
+  // ---- 9.56+ 内测接口：图像处理 / 选材 / 好友榜 / 活动邀请 ----
+
+  function isPositiveInt(value) {
+    return typeof value === "number" && isFinite(value) && value === Math.floor(value) && value > 0;
+  }
+
+  function textLength(value) {
+    return Array.from ? Array.from(value).length : value.length;
+  }
+
+  function checkResolution(obj, field, name) {
+    if (!obj || typeof obj !== "object") throw failure(name, 10001, name + ":fail " + field + " 必须是对象");
+    if (!isPositiveInt(obj.maxWidth) || !isPositiveInt(obj.maxHeight)) {
+      throw failure(name, 10001, name + ":fail " + field + " 的 maxWidth / maxHeight 必须是正整数且必须同时给出");
+    }
+    return obj;
+  }
+
+  function algorithmMeta(id) {
+    if (!algorithmState[id]) algorithmState[id] = { prepared: false };
+    return algorithmState[id];
+  }
+
+  defineApi("prepareAlgorithm", function (options) {
+    return invoke("prepareAlgorithm", options, function (o) {
+      var id = checkAlgorithmId(o.algorithmId, "prepareAlgorithm");
+      if (ALGORITHMS_READY.indexOf(id) === -1) {
+        throw failure("prepareAlgorithm", 17003, "prepareAlgorithm:fail 算法不可用（config.algorithmsReady 未包含 " + id + "）");
+      }
+      if (ALGORITHMS_BUSY.indexOf(id) !== -1) {
+        throw failure("prepareAlgorithm", 17002, "prepareAlgorithm:fail 该算法有并发任务进行中（config.algorithmsBusy）");
+      }
+      algorithmMeta(id).prepared = true;
+      return ok("prepareAlgorithm", { algorithmId: id, status: "ready" });
+    });
+  });
+
+  defineApi("runAlgorithm", function (options) {
+    return invoke("runAlgorithm", options, function (o) {
+      var id = checkAlgorithmId(o.algorithmId, "runAlgorithm");
+      if (!algorithmMeta(id).prepared) {
+        throw failure("runAlgorithm", 17001, "runAlgorithm:fail 算法尚未准备完成，请先 prepareAlgorithm");
+      }
+      var input = o.input;
+      if (!input || typeof input !== "object") {
+        throw failure("runAlgorithm", 10001, "runAlgorithm:fail input 必须包含 filePath");
+      }
+      if (typeof input.filePath !== "string" || input.filePath.indexOf("xhsfile://") !== 0) {
+        throw failure("runAlgorithm", 17004, "runAlgorithm:fail input.filePath 只接受本地文件路径（不接受网络地址 / base64 / assetId）");
+      }
+      return ok("runAlgorithm", {
+        algorithmId: id,
+        status: "success",
+        outputs: mockAlgorithmOutputs(id)
+      });
+    });
+  });
+
+  defineApi("releaseAlgorithm", function (options) {
+    return invoke("releaseAlgorithm", options, function (o) {
+      var id = checkAlgorithmId(o.algorithmId, "releaseAlgorithm");
+      algorithmMeta(id).prepared = false;
+      return ok("releaseAlgorithm", { algorithmId: id });
+    });
+  });
+
+  defineApi("chooseMedia", function (options) {
+    return invoke("chooseMedia", options, function (o) {
+      var types = o.mediaTypes;
+      if (!Array.isArray(types) || !types.length) {
+        throw failure("chooseMedia", 10001, "chooseMedia:fail mediaTypes 必须是非空数组");
+      }
+      var seen = {};
+      types.forEach(function (type) {
+        if (typeof type !== "string" || MEDIA_TYPES.indexOf(type) === -1) {
+          throw failure("chooseMedia", 10001, "chooseMedia:fail mediaTypes 只能包含 image / video / livePhoto");
+        }
+        if (seen[type]) throw failure("chooseMedia", 10001, "chooseMedia:fail mediaTypes 不能重复（" + type + "）");
+        seen[type] = true;
+      });
+      var min = o.minSelectCount;
+      var max = o.maxSelectCount;
+      if (!isPositiveInt(min) || !isPositiveInt(max)) {
+        throw failure("chooseMedia", 10001, "chooseMedia:fail minSelectCount / maxSelectCount 必须是正整数");
+      }
+      if (min > max || max > 18) {
+        throw failure("chooseMedia", 10001, "chooseMedia:fail 选择数量必须是 1 ≤ minSelectCount ≤ maxSelectCount ≤ 18");
+      }
+      if (o.imageConfig !== undefined && o.exportImageConfig !== undefined) {
+        throw failure("chooseMedia", 10001, "chooseMedia:fail imageConfig 与 exportImageConfig 互斥");
+      }
+      if (o.imageConfig !== undefined) checkResolution(o.imageConfig, "imageConfig", "chooseMedia");
+      if (o.exportImageConfig !== undefined) checkResolution(o.exportImageConfig, "exportImageConfig", "chooseMedia");
+      if (o.maxVideoResolution !== undefined) checkResolution(o.maxVideoResolution, "maxVideoResolution", "chooseMedia");
+      if (o.maxVideoDurationMs !== undefined && !isPositiveInt(o.maxVideoDurationMs)) {
+        throw failure("chooseMedia", 10001, "chooseMedia:fail maxVideoDurationMs 必须是正整数");
+      }
+      if (o.allowedMimeTypes !== undefined) {
+        if (!Array.isArray(o.allowedMimeTypes)) throw failure("chooseMedia", 10001, "chooseMedia:fail allowedMimeTypes 必须是字符串数组");
+        o.allowedMimeTypes.forEach(function (mime) {
+          if (typeof mime !== "string" || !mime) throw failure("chooseMedia", 10001, "chooseMedia:fail allowedMimeTypes 只能是字符串数组");
+        });
+      }
+      if (o.defaultSelectedList !== undefined) {
+        if (!Array.isArray(o.defaultSelectedList)) throw failure("chooseMedia", 10001, "chooseMedia:fail defaultSelectedList 必须是数组");
+        o.defaultSelectedList.forEach(function (item) {
+          if (!item || typeof item !== "object" || typeof item.assetId !== "string" || !item.assetId) {
+            throw failure("chooseMedia", 10001, "chooseMedia:fail defaultSelectedList 每项都必须带非空 assetId");
+          }
+        });
+      }
+      if (o.guideText !== undefined && typeof o.guideText !== "string") {
+        throw failure("chooseMedia", 10001, "chooseMedia:fail guideText 必须是字符串");
+      }
+      // Mock 配置的素材类型必须落在调用方允许的范围内，否则退回第一个类型。
+      var wanted = chooseMediaConfig.types.filter(function (t) { return types.indexOf(t) !== -1; });
+      var actualTypes = wanted.length ? wanted : [types[0]];
+      // Mock 一次返回固定个素材；配置值超出 [min, max] 时收敛到范围内，避免替身自己「选不满」。
+      var count = Math.min(max, Math.max(min, chooseMediaConfig.count));
+      return ok("chooseMedia", { tempFiles: mockChooseMediaFiles(actualTypes, count) });
+    });
+  });
+
+  defineApi("setImRankData", function (options) {
+    return invoke("setImRankData", options, function (o) {
+      if (o.dataType !== 0) throw failure("setImRankData", 10001, "setImRankData:fail dataType 当前只支持 0");
+      checkRankValue(o.value, "setImRankData");
+      if (o.display !== undefined && o.display !== null) {
+        if (typeof o.display !== "string") throw failure("setImRankData", 10001, "setImRankData:fail display 必须是纯文本字符串");
+        if (textLength(o.display) > 10) throw failure("setImRankData", 10001, "setImRankData:fail display 不能超过 10 个字");
+      }
+      imRank.own = { value: o.value, display: o.display };
+      return ok("setImRankData");
+    });
+  });
+
+  defineApi("getImRankList", function (options) {
+    return invoke("getImRankList", options, function (o) {
+      if (o.dataType !== 0) throw failure("getImRankList", 10001, "getImRankList:fail dataType 当前只支持 0");
+      if (IM_RANK_TYPES.indexOf(o.rankType) === -1) {
+        throw failure("getImRankList", 10001, "getImRankList:fail rankType 只能是 week / month / all（不支持 day）");
+      }
+      if (o.relationType !== undefined && o.relationType !== "friend") {
+        throw failure("getImRankList", 10001, "getImRankList:fail relationType 当前只支持 friend");
+      }
+      if (o.rankTitle !== undefined) {
+        if (typeof o.rankTitle !== "string") throw failure("getImRankList", 10001, "getImRankList:fail rankTitle 必须是字符串");
+        if (textLength(o.rankTitle) > 10) throw failure("getImRankList", 10001, "getImRankList:fail rankTitle 不能超过 10 个字");
+      }
+      if (o.suffix !== undefined) {
+        if (typeof o.suffix !== "string") throw failure("getImRankList", 10001, "getImRankList:fail suffix 必须是字符串");
+        if (textLength(o.suffix) > 2) throw failure("getImRankList", 10001, "getImRankList:fail suffix 不能超过 2 个字");
+      }
+      if (imRank.launched) throw failure("getImRankList", 10001, "getImRankList:fail 同一实例不可重复拉起排行榜");
+      imRank.launched = true;
+      return ok("getImRankList");
+    });
+  });
+
+  defineApi("shareWithInvite", function (options) {
+    return invoke("shareWithInvite", options, function (o) {
+      checkActivityId(o.activityId, "shareWithInvite");
+      if (inviterState.sharesToday >= inviterState.dailyLimit) {
+        throw failure("shareWithInvite", 15503, "shareWithInvite:fail 已达当日分享上限（" + inviterState.dailyLimit + " 次）");
+      }
+      inviterState.sharesToday += 1;
+      if (inviterState.shareStatus === "success") {
+        inviterState.inviteCount += 1;
+        inviterState.newInviteCount += 1;
+      }
+      return ok("shareWithInvite", { status: inviterState.shareStatus });
+    });
+  });
+
+  defineApi("getShareEntryResult", function (options) {
+    return invoke("getShareEntryResult", options, function () {
+      // 同一次进入里只有首次成功读取才可能 isNewUser: true。
+      var first = !inviterState.readOnce;
+      inviterState.readOnce = true;
+      var result = {
+        viaInvite: inviterState.entry.viaInvite,
+        isNewUser: first ? inviterState.entry.isNewUser : false
+      };
+      if (inviterState.entry.activityId !== undefined) result.activityId = inviterState.entry.activityId;
+      return ok("getShareEntryResult", result);
+    });
+  });
+
+  defineApi("getMyInviteStats", function (options) {
+    return invoke("getMyInviteStats", options, function (o) {
+      checkActivityId(o.activityId, "getMyInviteStats");
+      return ok("getMyInviteStats", {
+        inviteCount: inviterState.inviteCount,
+        newInviteCount: inviterState.newInviteCount
       });
     });
   });

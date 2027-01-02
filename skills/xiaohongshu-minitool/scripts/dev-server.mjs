@@ -12,6 +12,9 @@
 //   node scripts/dev-server.mjs --dir ./dist --client-version none  # 完全不注入 window.xhs
 //   node scripts/dev-server.mjs --dir ./dist --fail AI --ai-mode AI_QUOTA_EXCEEDED
 //   node scripts/dev-server.mjs --dir ./dist --log-json ./calls.json   # 调用日志实时落盘
+//   node scripts/dev-server.mjs --dir ./dist --choose-media-types image,image --choose-media-count 3
+//   node scripts/dev-server.mjs --dir ./dist --invite-entry viaInvite=true,isNewUser=true --invite-daily-limit 2
+//   node scripts/dev-server.mjs --dir ./dist --algorithms-ready body,pose --algorithms-busy body
 //   node scripts/dev-server.mjs --selftest                  # 自检：起服务、抓页面、验证注入与隔离
 //
 // 调用日志：页面里的 Mock 把每次 window.xhs 调用记在 __MINITOOL_DEV_LOG__；
@@ -50,11 +53,16 @@ const MIME = {
   '.woff2': 'font/woff2'
 }
 
+// 逗号分隔列表参数："image,image" -> ["image","image"]
+function splitList(text) {
+  return String(text).split(',').map((item) => item.trim()).filter(Boolean)
+}
+
 function parseArgs(argv) {
   const opts = {
     dir: '.',
     port: 8787,
-    clientVersion: 'current', // current = 9.57.0
+    clientVersion: 'current', // current = 9.62.0
     noMiniTool: false,
     fail: [],
     failCode: {},
@@ -63,7 +71,17 @@ function parseArgs(argv) {
     gallery: false,
     selftest: false,
     aiMode: null,
-    logJson: null
+    logJson: null,
+    // 9.56+ 内测接口替身（不传则用 dev-mock 默认值）
+    chooseMediaCount: undefined,
+    chooseMediaTypes: undefined,
+    inviteEntry: undefined,
+    inviteCount: undefined,
+    newInviteCount: undefined,
+    inviteStatus: undefined,
+    inviteDailyLimit: undefined,
+    algorithmsReady: undefined,
+    algorithmsBusy: undefined
   }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -97,11 +115,30 @@ function parseArgs(argv) {
       if (!opts.fail.includes('AI')) opts.fail.push('AI')
     } else if (arg === '--log-json') opts.logJson = resolve(next())
     else if (arg === '--latency') opts.latencyMs = Number(next())
+    // 9.56+ 内测接口替身：选材返回数量/类型、邀请进入来源与上限、算法是否可用/是否被占用
+    else if (arg === '--choose-media-count') opts.chooseMediaCount = Number(next())
+    else if (arg === '--choose-media-types') opts.chooseMediaTypes = splitList(next())
+    else if (arg === '--invite-count') opts.inviteCount = Number(next())
+    else if (arg === '--new-invite-count') opts.newInviteCount = Number(next())
+    else if (arg === '--invite-status') opts.inviteStatus = next()
+    else if (arg === '--invite-daily-limit') opts.inviteDailyLimit = Number(next())
+    else if (arg === '--invite-entry') {
+      const entry = {}
+      for (const pair of splitList(next())) {
+        const eq = pair.indexOf('=')
+        if (eq <= 0) { console.error('--invite-entry 格式为 key=value,...'); process.exit(2) }
+        const raw = pair.slice(eq + 1)
+        entry[pair.slice(0, eq)] = raw === 'true' ? true : raw === 'false' ? false : raw
+      }
+      opts.inviteEntry = entry
+    } else if (arg === '--algorithms-ready') opts.algorithmsReady = splitList(next())
+    else if (arg === '--algorithms-busy') opts.algorithmsBusy = splitList(next())
     else if (arg === '--no-panel') opts.panel = false
     else if (arg === '--gallery') opts.gallery = true
     else if (arg === '--selftest') opts.selftest = true
     else if (arg === '--help' || arg === '-h') {
       console.log('用法: node scripts/dev-server.mjs [--dir <产物目录> | --gallery] [--port 8787] [--client-version 9.55.0|current|unknown|none] [--fail api] [--fail-code api=code] [--ai-mode AI_NOT_ALLOWED|AI_QUOTA_EXCEEDED|AI_CONTENT_BLOCKED] [--log-json <路径>] [--no-minitool] [--latency ms] [--no-panel] [--selftest]')
+      console.log('      内测接口替身：--choose-media-count n --choose-media-types image,video --invite-count n --new-invite-count n --invite-status success|cancelled|unknown --invite-daily-limit n --invite-entry viaInvite=true,isNewUser=true,activityId=001 --algorithms-ready body,pose --algorithms-busy body')
       console.log('      AI 失败：--fail AI --ai-mode AI_QUOTA_EXCEEDED；调用日志：GET /__calls.json')
       process.exit(0)
     } else {
@@ -145,7 +182,17 @@ const devConfig = (opts) => JSON.stringify({
   aiMode: opts.aiMode || undefined,
   aiEmptyChoices: opts.aiEmptyChoices === true,
   latencyMs: opts.latencyMs,
-  panel: opts.panel
+  panel: opts.panel,
+  // 9.56+ 内测接口替身；undefined 会落成 JSON null，dev-mock 按「没配置」走默认值。
+  chooseMediaCount: opts.chooseMediaCount,
+  chooseMediaTypes: opts.chooseMediaTypes,
+  inviteEntry: opts.inviteEntry,
+  inviteCount: opts.inviteCount,
+  newInviteCount: opts.newInviteCount,
+  inviteStatus: opts.inviteStatus,
+  inviteDailyLimit: opts.inviteDailyLimit,
+  algorithmsReady: opts.algorithmsReady,
+  algorithmsBusy: opts.algorithmsBusy
 }).replace(/</g, '\\u003c')
 
 function inject(html, opts) {
@@ -357,6 +404,9 @@ async function makeServer(opts, root) {
         req.on('error', reject)
       })
       const result = callStore.accept(body)
+      // 回包前把这一次上报的落盘写完：GET /__calls.json 拿到 200 就意味着文件已是
+      // 同一份快照，调用方立刻去读文件（或下一个进程启动时读回）不会读到半截内容。
+      if (result.ok) await callStore.flush()
       res.writeHead(result.ok ? 200 : 400, { 'content-type': MIME['.json'], 'cache-control': 'no-store' })
       res.end(JSON.stringify(result))
       return
@@ -434,6 +484,8 @@ async function makeServer(opts, root) {
       res.end('500 ' + String(error && error.message))
     })
   })
+  // 关闭时先把调用日志的落盘写完再放行，避免「close 返回了但文件还没写完」
+  server.callStore = callStore
   return server
 }
 
@@ -444,8 +496,11 @@ function listen(server, port) {
   })
 }
 
-function close(server) {
-  return new Promise((resolvePromise) => server.close(() => resolvePromise()))
+async function close(server) {
+  // 写盘收尾：server.callStore 由 makeServer 挂上；先 flush 再真正 close，
+  // 这样进程退出（含 selftest 里连开两台的场景）时文件已是最后一份完整快照。
+  if (server && server.callStore) await server.callStore.flush().catch(() => {})
+  return await new Promise((resolvePromise) => server.close(() => resolvePromise()))
 }
 
 async function selftest() {
@@ -522,7 +577,7 @@ async function selftest() {
 
   // 用不同配置起第二次，验证注入内容随参数变化
   const tmpLog = join(tmpdir(), 'minitool-selftest-' + process.pid + '.json')
-  const server2 = await makeServer(parseArgsFrom(['--fail', 'saveImageToPhotosAlbum', '--fail-code', 'saveImageToPhotosAlbum=20001', '--client-version', '9.42.0', '--ai-mode', 'AI_QUOTA_EXCEEDED', '--log-json', tmpLog]), root)
+  const server2 = await makeServer(parseArgsFrom(['--fail', 'saveImageToPhotosAlbum', '--fail-code', 'saveImageToPhotosAlbum=20001', '--client-version', '9.42.0', '--ai-mode', 'AI_QUOTA_EXCEEDED', '--log-json', tmpLog, '--choose-media-count', '3', '--choose-media-types', 'image,video', '--invite-entry', 'viaInvite=true,isNewUser=true,activityId=001', '--invite-daily-limit', '2', '--algorithms-busy', 'body']), root)
   const address2 = await listen(server2, 0)
   const base2 = `http://${HOST}:${address2.port}`
   try {
@@ -531,6 +586,10 @@ async function selftest() {
     check('--fail-code 进入配置', cfg.failCode.saveImageToPhotosAlbum === 20001)
     check('--client-version 进入配置', cfg.clientVersion === '9.42.0')
     check('--ai-mode 进入配置并自动注入 fail AI', cfg.aiMode === 'AI_QUOTA_EXCEEDED' && cfg.fail.includes('AI'), JSON.stringify(cfg.fail))
+    // 内测接口替身参数：数量是数字、类型是数组、邀请入口把 "true" 转成布尔、上限是数字
+    check('内测替身参数进入配置', cfg.chooseMediaCount === 3 && Array.isArray(cfg.chooseMediaTypes) && cfg.chooseMediaTypes.join(',') === 'image,video', JSON.stringify(cfg.chooseMediaTypes))
+    check('--invite-entry 解析成布尔对象', cfg.inviteEntry && cfg.inviteEntry.viaInvite === true && cfg.inviteEntry.isNewUser === true && cfg.inviteEntry.activityId === '001', JSON.stringify(cfg.inviteEntry))
+    check('--invite-daily-limit / --algorithms-busy 进入配置', cfg.inviteDailyLimit === 2 && cfg.algorithmsBusy.join(',') === 'body')
     check('--log-json 启动即生成文件', await stat(tmpLog).then(() => true, () => false))
     const logFile = JSON.parse(await readFile(tmpLog, 'utf8'))
     check('--log-json 初始结构合法', Array.isArray(logFile.items) && logFile.items.length === 0)
