@@ -2,6 +2,8 @@
 
 官方文档正文里引用了 24 个站外链接。本文把它们按主题登记下来，说明每一篇**为什么值得读**、读哪一节、以及在小工具场景下要注意的差异。`scripts/check-docs.mjs --links` 会拿这份清单反查 `docs/official/*.md`：正文里出现、但这里没登记的链接会被报出来（反之亦然）。
 
+> 其中有一个不是「读物」而是**平台下发的资源包**：`image-creation-faq` 正文两次给出的 `fe-video-qc.xhscdn.com/fe-platform-file/<hash>` 是官方图像创作 Skill 的 ZIP 直链，给 Agent 下载后再读包内的 `SKILL.md` 与 `references/*.md`。它登记在第 1 节末尾，因为同属「官方入口」，但不该按技术文章去读。
+
 > 站内链接不在这里：`docs/official/*.md` 之间互指的 `miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/<slug>` 由 `docs/official/<slug>.md` 本地快照承接；四个 Agent 入口（`install.md` / `skill.md` / `llms.txt` / `docs/topics.json`）另有本地快照，见 `docs/` 与 `docs/manifest.json` 的 `entries`。
 
 ## 1. 官方站外入口（必须知道的账号与工具）
@@ -10,6 +12,7 @@
 | --- | --- | --- |
 | [小红书创作服务平台 · Builder Hub → 小工具](https://creator.xiaohongshu.com/new/red-app) | 上传 ZIP、勾选权限、查看审核与发布状态的唯一入口。开发前先确认账号能进入「小工具」页；权限没勾选，线上调用会被拦截（见 `notice-permission-check`） | `container-runtime` §1 |
 | [npm registry](https://registry.npmjs.org/) | 安装 `@skillbuilder/minitool-cli` 时必须显式 `--registry=https://registry.npmjs.org/`，否则国内默认镜像可能拿不到最新版本 | `agent-setup` / `install.md` |
+| [小红书 · 图像创作 Skill 资源包（ZIP 直链）](https://fe-video-qc.xhscdn.com/fe-platform-file/104101b8329an41efk406cjaj7oo000000000031crhr28) | 不是文章，是平台下发的**资源包**：`image-creation-faq` 的「复制给 Agent」口令让 AI 下载并解压它，读包内 `minitool-image-creation/SKILL.md`、`references/platform.md`、`references/composition.md`，用来排查选图、草稿保存、图片/视频导出的线上问题。链接里是内容哈希，官方换包后地址会变；下载失败就向用户要完整 ZIP，不要把 Skill 文件打进小工具代码包 | `image-creation-faq` |
 
 ## 2. 启动与首屏（performance-startup 的三条外链）
 

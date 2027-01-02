@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "catalog_revision": "fb90fca2f1f35d9b17682a744ea0ddb504053baa2b4015d79e037926544bb100",
+  "catalog_revision": "1a585d2b798fa62398355a7bc47c6c35730ebed879a348a0ea21d75f1646e549",
   "topics": {
     "container": {
       "when": "容器运行环境、技术栈、创服改写口令",
@@ -122,8 +122,20 @@
         }
       ]
     },
+    "image-creation": {
+      "when": "制作拼图、海报、音乐相册、实况照片或视频，排查选图卡顿、草稿保存失败、导出无声、实况变静图或无法发笔记等问题",
+      "documents": [
+        {
+          "slug": "image-creation-faq",
+          "title": "图像创作常见问题",
+          "summary": "排查选图、草稿保存、图片和视频导出、实况照片保存及发布问题。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/image-creation-faq",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/image-creation-faq.md"
+        }
+      ]
+    },
     "media": {
-      "when": "相机、麦克风、选图与音视频",
+      "when": "相机、麦克风、相册选材与音视频",
       "documents": [
         {
           "slug": "capability-media",
@@ -131,6 +143,13 @@
           "summary": "了解摄像头、麦克风、文件选择和音视频播放能力。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media.md"
+        },
+        {
+          "slug": "platform-api-choose-media",
+          "title": "chooseMedia 选材",
+          "summary": "从相册选择图片、视频或实况照片，读取所选素材的临时文件路径（小红书 iOS / Android 9.59.0+）。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-choose-media",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-choose-media.md"
         }
       ]
     },
@@ -231,12 +250,12 @@
       ]
     },
     "api.post-note": {
-      "when": "发布笔记",
+      "when": "发布笔记、mentionAuthor 自动带入小工具作者署名",
       "documents": [
         {
           "slug": "platform-api-post-note",
           "title": "postNote 发布笔记",
-          "summary": "从小工具发起发布笔记流程。",
+          "summary": "从小工具发起发布笔记流程，新支持通过 mentionAuthor 自动带入作者署名。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note.md"
         }
@@ -263,6 +282,44 @@
           "summary": "将图片、视频与 Live Photo 保存到系统相册，支持单项或混合批量保存。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media.md"
+        }
+      ]
+    },
+    "api.choose-media": {
+      "when": "从系统相册选择图片、视频或实况照片，获取临时文件路径（chooseMedia，客户端 9.59.0+）",
+      "documents": [
+        {
+          "slug": "platform-api-choose-media",
+          "title": "chooseMedia 选材",
+          "summary": "从相册选择图片、视频或实况照片，读取所选素材的临时文件路径（小红书 iOS / Android 9.59.0+）。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-choose-media",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-choose-media.md"
+        },
+        {
+          "slug": "platform-api-version",
+          "title": "客户端版本判断",
+          "summary": "在调用新能力前判断当前客户端是否满足版本要求。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md"
+        }
+      ]
+    },
+    "api.image-processing": {
+      "when": "人物抠图、肤色识别、人体姿态和人脸关键点、三维人脸、人体网格、宠物识别（内测，客户端 9.56+）",
+      "documents": [
+        {
+          "slug": "platform-api-image-processing",
+          "title": "图像处理（内测）",
+          "summary": "人物抠图、肤色识别、人体姿态识别、人脸关键点识别、三维人脸、人体网格、宠物识别（客户端 9.56+）。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-image-processing",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-image-processing.md"
+        },
+        {
+          "slug": "platform-api-version",
+          "title": "客户端版本判断",
+          "summary": "在调用新能力前判断当前客户端是否满足版本要求。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md"
         }
       ]
     },
@@ -327,19 +384,19 @@
       ]
     },
     "api.ai-text": {
-      "when": "查询平台 AI 文本生成的公开说明、适用条件和模型下线通知",
+      "when": "平台 AI 非流式与流式文本生成、客户端版本及降级、取消与超时、模型下线通知",
       "documents": [
         {
           "slug": "platform-api-ai",
           "title": "AI 文本生成",
-          "summary": "通过平台 AI 接口完成对话和文本生成。",
+          "summary": "通过平台 AI 接口完成对话和文本生成，支持非流式与流式生成。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md"
         },
         {
           "slug": "notice-ai-text-model-retirement",
           "title": "小工具 AI 文本生成模型下线通知",
-          "summary": "旧版模型 deepseek-v4-flash 将于北京时间 2026 年 12 月 7 日 00:00 下线。",
+          "summary": "旧版模型 deepseek-v4-flash 已于北京时间 2026 年 12 月 7 日 00:00 下线。请改用 DeepSeek-V4.1-Flash-1017。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement.md"
         }
@@ -394,19 +451,19 @@
       ]
     },
     "api.follow-author": {
-      "when": "关注作者和关注弹窗接口下线说明",
+      "when": "关注作者、关注状态查询调整和关注弹窗接口下线说明",
       "documents": [
         {
           "slug": "platform-api-follow",
           "title": "关注作者",
-          "summary": "关注弹窗接口已下线。用户可通过小工具容器右上角的菜单关注作者。",
+          "summary": "了解常驻关注入口、已下线的关注弹窗接口和关注状态查询接口调整。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow.md"
         },
         {
           "slug": "notice-follow-popup-retirement",
-          "title": "关注作者（关注弹窗接口下线）",
-          "summary": "关注弹窗接口于北京时间 2026 年 11 月 30 日 24:00 下线。",
+          "title": "作者关注功能调整公告",
+          "summary": "自 2026 年 12 月 31 日起，平台将逐步下线关注状态查询接口。请移除依赖关注状态的逻辑。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement.md"
         }
@@ -436,8 +493,20 @@
         }
       ]
     },
+    "api.friend-rank": {
+      "when": "上报本人成绩、打开平台标准好友榜（内测，部分作者白名单）、处理账号授权和周期规则",
+      "documents": [
+        {
+          "slug": "platform-api-friend-rank",
+          "title": "好友榜（内测）",
+          "summary": "上报本人成绩、打开平台标准好友榜；目前仅向部分白名单作者开放。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-friend-rank",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-friend-rank.md"
+        }
+      ]
+    },
     "api.share": {
-      "when": "分享",
+      "when": "分享卡片或图片；活动邀请分享（内测）：发起邀请、识别受邀新人和查询邀请人数",
       "documents": [
         {
           "slug": "platform-api-share",
@@ -445,6 +514,13 @@
           "summary": "分享小工具内容并处理不同分享结果。",
           "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share",
           "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share.md"
+        },
+        {
+          "slug": "platform-api-invite",
+          "title": "活动邀请分享（内测）",
+          "summary": "内测能力。通过 shareWithInvite 发起活动邀请，用 getShareEntryResult 判断好友是否受邀进入，用 getMyInviteStats 查询累计邀请人数和新人数。",
+          "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-invite",
+          "markdown_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-invite.md"
         }
       ]
     },

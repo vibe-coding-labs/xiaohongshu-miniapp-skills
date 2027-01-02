@@ -11,8 +11,9 @@
 
 ## 平台通知
 
+- [作者关注功能调整公告](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement.md)
+- [小工具权限校验升级，请检查权限配置](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check.md)
 - [小工具 AI 文本生成模型下线通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement.md)
-- [关注作者（关注弹窗接口下线）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement.md)
 
 ## 开发流程
 
@@ -43,7 +44,7 @@
    压缩构建输出目录里的内容，让 `index.html` 位于 ZIP 根目录。按 [ZIP 打包与验收](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip.md) 自检，在创服模拟器和 Android、iOS 真机验证同一个 ZIP，再按创服平台指引提交审核。
 
 > [!WARNING]
-> **资源必须使用包内相对路径。** 入口脚本和样式使用 `./app.js` 这样的相对路径。核对文件已装入 ZIP，且文件名大小写一致。
+> **入口及普通包内资源使用相对路径。** 入口脚本和样式使用 `./app.js` 这样的相对路径。参与外移的资源须放在包根 `assets/` 目录，从根页面可使用 `./assets/` 或同源 `/assets/` 路径引用。核对文件已装入 ZIP，且文件名大小写一致。
 
 ## ZIP 包结构
 

@@ -4,7 +4,7 @@
 
 [网页原文](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward)
 
-## 3.19 rewardAuthor — 赞赏
+## 3.18 rewardAuthor — 赞赏
 
 > [!NOTE]
 > 💡 需要客户端 **9.53.3+**（iOS / Android），以 `9533`
@@ -13,7 +13,7 @@
 
 调起当前小工具的赞赏流程。赞赏对象由客户端根据当前小工具上下文确定，
 赞赏开关校验、面板、协议、充值支付与平台频控由客户端处理。
-如需在用户关闭小工具时拉起赞赏挽留，可配合 [§3.20 赞赏挽留开关](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention.md) 使用。
+如需在用户关闭小工具时拉起赞赏挽留，可配合 [§3.19 赞赏挽留开关](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention.md) 使用。
 
 ### 请求参数
 

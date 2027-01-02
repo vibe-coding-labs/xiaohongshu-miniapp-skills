@@ -16,7 +16,7 @@
 
 ### `<input type="file" accept="video/*">` 为什么只能选图片？
 
-出于安全考虑，文件选择仅支持图片和视频，无论 accept 如何设置，此限制不可更改。
+iOS 与 Android 的网页选择器对 `accept`、`multiple` 的处理可能不同：选择器只面向图片和视频；分别在目标端验证筛选和多选，通过 `input.files` 核对实际类型和数量，取消时保留上次素材。要从相册选择实况照片，使用 [chooseMedia 选材](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-choose-media.md)（小红书 iOS / Android 9.59.0+）。详情见[媒体与文件](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media.md)。
 
 ### 页面里的 `<script>` 不执行 / 报 CSP 错误？
 
@@ -34,7 +34,7 @@
 ### 需要服务端实时推送怎么办？
 
 不支持 WebSocket / SSE / WebRTC 或通过 `fetch` 轮询自建服务。
-当前平台 AI 仅支持 §3.10 的非流式文本生成。
+平台 AI 提供非流式和流式文本生成，见 [§3.10](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md)。流式能力不等于开放网页 SSE。
 
 ### 第三方库报安全错误 / 无法运行？
 
@@ -44,14 +44,14 @@
 
 ### 怎么把小工具生成的图片保存到相册 / 发成笔记？
 
-用容器注入的 JS API：`writeTempFile` 把 base64 换成
+用容器注入的 JS API：`writeTempFile` 将完整 Base64 Data URI（`data:<mime>;base64,...`）转换为
 `filePath`，再传给 `saveImageToPhotosAlbum` 或
-`postNote`。详见 §3。
+`postNote`。批量或视频、Live Photo 相册保存见[统一媒体保存](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media.md)；文件系统余量不代表相册单文件额度，保存应按逐项回执确认。
 
 ### 小工具能不能直接做 AI 对话、文案生成或灵感助手？
 
 可以。使用 `window.xhs.AI` 调用平台对话模型，无需 API key 或自建服务。
-AI 文本生成已全量开放，无需申请。发布小工具时勾选「AI 对话」即可。目前仅支持非流式文本生成，接入与限制见 [§3.10](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md)。
+AI 文本生成已全量开放，无需申请。发布小工具时勾选「AI 对话」即可。支持非流式和流式文本生成，流式需满足客户端版本和接口要求；接入与限制见 [§3.10](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md)。
 
 ## JS API 排查
 
@@ -65,9 +65,8 @@ AI 文本生成已全量开放，无需申请。发布小工具时勾选「AI �
 
 ### JS API 传网络图片地址为什么失败？
 
-这些媒体字段不接受网络地址，只接受 `data:` base64 或
-`writeTempFile` 返回的本地路径。
+这些媒体字段不接受网络地址。不同接口支持的引用范围不同，请查对应接口参数；例如旧单图支持图片 Data URI 与临时文件路径，不把统一媒体保存的路径范围套用于旧接口。
 
 ### 能不能调用文档里没列出的其他原生能力？
 
-不能。§3.2 列出的即为全部可用 JS API，未列出的能力不受支持。
+不能。[§3.2 API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list.md)列出的即为全部可用 JS API，未列出的能力不受支持。

@@ -4,7 +4,7 @@
 
 [网页原文](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard)
 
-## 3.17 排行榜
+## 3.16 排行榜
 
 > 排行榜 API 需要客户端 **9.51+**，
 > 以 `9510` 作为最低客户端版本判断值，判断方式见 [§3.6](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md)；
@@ -20,7 +20,7 @@
 | API | 参数 | 结果 / 说明 |
 | --- | --- | --- |
 | `submitScore` | `board?`、`score: number` | 提交成绩（绝对分数，原值不缩放、不取整，须在 -1,000,000 ~ 1,000,000 区间内，超出返回 1004）。返回 `{ score }`：总榜历史最高分（已合并本次提交） |
-| `getRankList` | `board?`、`period?` | 返回 `{ data: [{ rank, score, nickname }] }`：前 100 名，按分数降序；`limit` 不开放，固定返回 100 条 |
+| `getRankList` | `board?`、`period?` | 返回 `{ data: [{ rank, score, nickname }] }`：前 100 名，按分数降序；不传 `limit`、不分页，最多返回 100 条；按 `data` 实际长度渲染 |
 | `getMyRank` | `board?`、`period?` | 返回 `{ status, rank, score }`；先判 `status` 再消费 `rank` / `score` |
 
 ### 提交与查询示例
@@ -83,3 +83,5 @@ const my = await miniTool.getMyRank({ board: 1, period: "day" });
 | `2009` | 该应用调用此接口过于频繁（按「小工具 × 接口」限频，默认每个小工具每个接口 150 QPS） | 降低调用频率，勿密集轮询 |
 | `2999` | 内部错误 | 可重试一次并控制频率 |
 | `10003` | 容器白名单拒绝 | 反馈平台开通 |
+
+> 如需展示当前互关好友的成绩，请使用平台标准 [好友榜（内测）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-friend-rank.md)，与普通排行榜独立。普通榜的 100 条上限不适用于本人排名或好友榜。

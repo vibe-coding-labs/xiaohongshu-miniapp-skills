@@ -4,7 +4,7 @@
 
 [网页原文](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage)
 
-## 3.16 云存储
+## 3.15 云存储
 
 > 云存储 API 需要客户端 **9.51+**，
 > 可复用 [§3.6](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md) 的版本判断方式，以 `9510`

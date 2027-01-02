@@ -73,14 +73,14 @@ async function setLocalData(key, data) {
 | API | 参数 | 结果 / 说明 |
 | --- | --- | --- |
 | `setStorage` | `key: string`、`data: string`、`encrypt?: boolean` | 写入或覆盖缓存；`data` 必须是 JSON 字符串 |
-| `getStorage` | `key: string`、`encrypt?: boolean` | 返回 `{ data }`；有缓存时 `data` 为 JSON 字符串；key 不存在时，iOS 仍返回成功结果，`data` 为 `""`。`encrypt` 须与写入时一致 |
-| `getStorageInfo` | 无 | 返回 `{ keys, usedBytes, limitBytes }`；`usedBytes` 为已用容量，`limitBytes` 为容量上限，单位均为字节 |
+| `getStorage` | `key: string`、`encrypt?: boolean` | 返回 `{ data }`；有缓存时 `data` 为 JSON 字符串；key 不存在时，Android 的 `data` 为 `null`，iOS 为 `""`。`encrypt` 须与写入时一致 |
+| `getStorageInfo` | 无 | 返回 `{ keys, usedBytes, limitBytes }`；`usedBytes` 为已用容量，`limitBytes` 为容量上限，单位均为字节，不能查询键名和单条值上限 |
 | `removeStorage` | `key: string` | 删除指定缓存 |
 | `clearStorage` | 无 | 清空当前小工具的全部缓存 |
 
 ### 配额与数据格式
 
-- 单个 key 最大 1 MB，当前小工具全部缓存最大 10 MB。
+- 当前 iOS / Android 默认额度：键名 512 B、单条值 3 MiB、当前小工具总量 10 MiB，均按 UTF-8 字节计算。实际总额度以 `getStorageInfo()` 返回的 `limitBytes` 为准，不用该接口推算键名和单条值上限。
 - `data` 只支持 JSON 字符串。对象、数组等数据必须先用 `JSON.stringify` 序列化；读取后先判断是否无数据，再用 `JSON.parse` 解析。
 - 读取结果中的 `data` 为 `null` 或空字符串 `""` 时，按无缓存处理；iOS 在 key 不存在时仍走成功回调或 Promise resolve，返回的 `data` 为 `""`，不能直接执行 `JSON.parse("")`。
 - 读取失败或 JSON 解析失败不代表没有历史数据；保留现有状态并提示读取失败，不得直接用默认值覆盖或改读浏览器存储。存储接口调用失败也不等于写入一定未发生。

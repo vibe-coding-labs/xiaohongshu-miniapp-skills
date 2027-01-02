@@ -12,9 +12,9 @@
 
 ## 核心文档
 
+- [作者关注功能调整公告](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement.md): 自 2026 年 12 月 31 日起，平台将逐步下线关注状态查询接口。请移除依赖关注状态的逻辑。
 - [权限校验升级](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check.md): 小工具权限校验升级，请检查权限配置
-- [小工具 AI 文本生成模型下线通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement.md): 旧版模型 deepseek-v4-flash 将于北京时间 2026 年 12 月 7 日 00:00 下线。
-- [关注作者（关注弹窗接口下线）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement.md): 关注弹窗接口于北京时间 2026 年 11 月 30 日 24:00 下线。
+- [小工具 AI 文本生成模型下线通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement.md): 旧版模型 deepseek-v4-flash 已于北京时间 2026 年 12 月 7 日 00:00 下线。请改用 DeepSeek-V4.1-Flash-1017。
 - [开始使用](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/getting-started.md): 从一个离线 H5 页面开始，完成开发、ZIP 打包和真机验证。
 - [离线 H5 改写规范](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-rewrite.md): 将已有页面按容器约束改写，保留核心业务流程并验收。
 - [运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime.md): 了解小工具容器的运行方式、兼容基线与开发入口。
@@ -23,6 +23,7 @@
 - [不可用能力](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/unavailable-capabilities.md): 了解容器中明确禁用或不支持的 Web 能力与行为。
 - [API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list.md): 按能力域查看平台 JS API 的完整清单。
 - [saveMediaToPhotosAlbum 保存媒体到相册](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media.md): 将图片、视频与 Live Photo 保存到系统相册，支持单项或混合批量保存。
+- [图像创作常见问题](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/image-creation-faq.md): 排查选图、草稿保存、图片和视频导出、实况照片保存及发布问题。
 - [启动与首屏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-startup.md): 优化首屏结构、分阶段启动、加载状态与失败回退。
 - [ZIP 打包与验收](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip.md): 核对入口、文件路径、包体上限和上传前校验。
 
@@ -46,18 +47,22 @@
 - [指标与验收](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-metrics.md): 用启动、交互、渲染和对照指标完成真机验收。
 - [渲染与交互](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-rendering.md): 定位长列表、动画重绘、布局和交互性能问题。
 - [资源与包体](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/performance-resources.md): 控制主包、静态资源、平台托管与 OSS 素材成本。
-- [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md): 通过平台 AI 接口完成对话和文本生成。
+- [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai.md): 通过平台 AI 接口完成对话和文本生成，支持非流式与流式生成。
+- [chooseMedia 选材](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-choose-media.md): 从相册选择图片、视频或实况照片，读取所选素材的临时文件路径（小红书 iOS / Android 9.59.0+）。
 - [setCloseRetentionEnabled 赞赏挽留开关](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention.md): 配置用户关闭小工具时的赞赏挽留开关。
 - [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage.md): 在同账号、跨设备场景中恢复用户数据。
 - [miniTool 调用约定](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-convention.md): 了解 window.xhs.miniTool 的调用方式、返回结构与通用约定。
 - [文件系统](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system.md): 读写持久文件和二进制数据。
-- [关注作者](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow.md): 关注弹窗接口已下线。用户可通过小工具容器右上角的菜单关注作者。
+- [关注作者](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow.md): 了解常驻关注入口、已下线的关注弹窗接口和关注状态查询接口调整。
+- [好友榜（内测）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-friend-rank.md): 上报本人成绩、打开平台标准好友榜；目前仅向部分白名单作者开放。
 - [陀螺仪](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-gyroscope.md): 监听设备角速度并处理采样、停止与异常。
+- [图像处理（内测）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-image-processing.md): 人物抠图、肤色识别、人体姿态识别、人脸关键点识别、三维人脸、人体网格、宠物识别（客户端 9.56+）。
 - [interactionOpenApi 发布评论](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction.md): 从小工具发起评论互动。
+- [活动邀请分享（内测）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-invite.md): 内测能力。通过 shareWithInvite 发起活动邀请，用 getShareEntryResult 判断好友是否受邀进入，用 getMyInviteStats 查询累计邀请人数和新人数。
 - [setKeepScreenOn 屏幕常亮](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-keep-screen-on.md): 设置当前小工具的屏幕常亮，避免持续交互期间自动熄屏。
 - [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard.md): 读取和维护小工具的排行榜数据。
 - [getLocation 获取单次定位](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-location.md): 获取用户授权后的一次定位结果。
-- [postNote 发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note.md): 从小工具发起发布笔记流程。
+- [postNote 发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note.md): 从小工具发起发布笔记流程，新支持通过 mentionAuthor 自动带入作者署名。
 - [rewardAuthor 赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward.md): 在符合条件的场景中发起赞赏。
 - [saveImageToPhotosAlbum 保存图片到相册](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image.md): 把本地临时图片保存到用户相册，并处理授权与失败结果。
 - [share 分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share.md): 分享小工具内容并处理不同分享结果。

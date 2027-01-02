@@ -1,32 +1,32 @@
 {
-  "catalog_revision": "fb90fca2f1f35d9b17682a744ea0ddb504053baa2b4015d79e037926544bb100",
-  "fetched_at": "2026-12-26T18:52:53.841Z",
+  "catalog_revision": "1a585d2b798fa62398355a7bc47c6c35730ebed879a348a0ea21d75f1646e549",
+  "fetched_at": "2027-01-02T14:59:48.575Z",
   "docs_origin": "https://miniapp-sandbox.xiaohongshu.com",
   "docs_base": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/",
   "entries": {
     "llms": {
       "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt",
-      "etag": "W/\"707844d201c87b20d6d630b664743764b060bfb4d1aa0b566c02f2046bf11e9e\"",
+      "etag": "W/\"948b456311a572226efa3717ff4efbcfc86c78a7a22be3c4d6ff9a55724f27a7\"",
       "revision": null,
-      "fetched_at": "2026-12-26T18:52:53.841Z"
+      "fetched_at": "2027-01-02T14:59:48.575Z"
     },
     "skill": {
       "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/skill.md",
-      "etag": "\"9ec36aa65261a8b6c5317f77ab4c6c00602fa6fda6ddbd02ed5314727d8d4fe0\"",
+      "etag": "\"155b487a5ab18b638ab3e8db32be6f57f82330408049e82896d29ffec3e7a456\"",
       "revision": null,
-      "fetched_at": "2026-12-26T18:52:53.841Z"
+      "fetched_at": "2027-01-02T14:59:48.575Z"
     },
     "topics": {
       "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/topics.json",
-      "etag": "W/\"588c6a68875b8eb40c58f754612df8a1b684d50042ac7f6a2d48dc4ea3d63260\"",
+      "etag": "W/\"d5c8455734e543ad1a9fd0023d184c005eb333ec1d83fe641cb723b7800af8fd\"",
       "revision": null,
-      "fetched_at": "2026-12-26T18:52:53.841Z"
+      "fetched_at": "2027-01-02T14:59:48.575Z"
     },
     "install": {
       "url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/install.md",
       "etag": "\"af1fd9eba0ad1a790a11073e3838b99ecc902571032b27727824786d7ad1371a\"",
       "revision": "static-8e4460054b7274f8ba298e0f620f723627a4caf401cad27d8fd93d93c26ab3a1",
-      "fetched_at": "2026-12-26T18:52:53.841Z"
+      "fetched_at": "2027-01-02T14:59:48.575Z"
     }
   },
   "docs": {
@@ -78,8 +78,8 @@
       "topics": [
         "h5.zip"
       ],
-      "revision": "static-b3869a4b1996d37efcf25a1fae1e760034b7b9f1737a3e97f25b943b629619ae",
-      "etag": "\"22447c83b7332a1cf31f47d232176aa6c6812d55be59575852c62bf57230598e\""
+      "revision": "static-b9251255b5b3ceb3b25b54c1e7662d963948ee17c67212a6a6be3dc5d01d8cc2",
+      "etag": "\"25d3b08beaa2ef80246d561d7af649d6a42447abd864590375dfb0abaa22c5ae\""
     },
     "fullscreen-experience": {
       "title": "全屏笔记体验",
@@ -118,8 +118,18 @@
       "topics": [
         "permissions"
       ],
-      "revision": "static-e69fa0670e6922b200dee7b247b70aba95dd8ad5a132c5f2705c190268de31c4",
-      "etag": "\"6c4be8dc148bcb5d8c33c38f5936d9baa8cb65a1210f0c05dd98be599978b58f\""
+      "revision": "static-ae6ad02329413d49164d9d037455c681991be9c48803cf2a66ea1e484dd09afb",
+      "etag": "\"5dd91d14d5e603912dd54108f69ce3f238016cbb5e88bb839afe969e62d0d203\""
+    },
+    "image-creation-faq": {
+      "title": "图像创作常见问题",
+      "summary": "排查选图、草稿保存、图片和视频导出、实况照片保存及发布问题。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/image-creation-faq",
+      "topics": [
+        "image-creation"
+      ],
+      "revision": "static-d2cbc885580a0074e3f86e87a47a1b45bcdab316e1d92597f538a199d6a04937",
+      "etag": "\"4a2eb814e707e873f98125f13752f2526b2e0703b46b619502e9909286c4bbca\""
     },
     "capability-media": {
       "title": "媒体与文件",
@@ -128,8 +138,19 @@
       "topics": [
         "media"
       ],
-      "revision": "static-4d573253b0650b2f4d7228ce07c366e5429ef54a4971a4fc3d508b94bb591828",
-      "etag": "\"8174b9632a3de1c41302efa4e2b43b47485def31326ebede85ef98e33c6c2e97\""
+      "revision": "static-f93f7743e2826941bcacbb1b97c99fa4cb487545c6ec5c6789bf9f4cf58a68c9",
+      "etag": "\"105c6bbf3bf284fb081839c3ddc570a6308c0d12d75f7d466bbf6d778ff203a0\""
+    },
+    "platform-api-choose-media": {
+      "title": "chooseMedia 选材",
+      "summary": "从相册选择图片、视频或实况照片，读取所选素材的临时文件路径（小红书 iOS / Android 9.59.0+）。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-choose-media",
+      "topics": [
+        "media",
+        "api.choose-media"
+      ],
+      "revision": "static-6ecae0c69b17f7c956c950fbad9618599f498d529f42d6a353caf17fa2fa09d5",
+      "etag": "\"5bbf34c9f6465babe386f445581eed73775fba40be1431b205f2087d5c447a7e\""
     },
     "capability-storage": {
       "title": "数据存储",
@@ -138,8 +159,8 @@
       "topics": [
         "storage"
       ],
-      "revision": "static-a8c40af3f8521529000fd12276d110a51fbf7fde3c75f2c53b73cd522bd66ae2",
-      "etag": "\"a1fc1da3415ee643a13540ba19881d57dfa2d6a72b3dab86cc94509cd2235094\""
+      "revision": "static-fc036da68d841b7af7b508a8b50338a91e882fb4512a44ee6d26baf7daeafe63",
+      "etag": "\"0cab8d8fa6fe9a0d5acffd15c7e0721dfa5d249b95dfb245aff303096b7b6fca\""
     },
     "capability-interaction": {
       "title": "交互",
@@ -158,8 +179,8 @@
       "topics": [
         "resource-rules"
       ],
-      "revision": "static-60fc4f2241b0ce63dd83def8ab698213b0429bbdb36c157e73dbd27a3b8de712",
-      "etag": "\"aea62e35185b9bcab0773a41105da732397e1de6338d860d19a3f8f759c645a0\""
+      "revision": "static-d97736de568db1151ccbbb4336a9290186d458dbdaa584beb072bb8656716a5a",
+      "etag": "\"9d1bf2f5a2dcee996f8b67670569a66633e7d4eced0fff935e38dde994a9c93a\""
     },
     "capability-asset-optimization": {
       "title": "静态资源优化",
@@ -168,8 +189,8 @@
       "topics": [
         "asset-hosting"
       ],
-      "revision": "static-1932f7c1c02f6363371c70b32d9c11307d1b9d7724ad6fd2a2e3fbd65e28d966",
-      "etag": "\"eda6008e0ee886a2c8383d81755e84e18057f0d2438f024f142ac17d4afc71f8\""
+      "revision": "static-ea20080f39d57a497f3d2582ccc11e40a92c4ce907d4aa1773c51c0a3f95d8be",
+      "etag": "\"f52416a98cfda88e3ba89430d97314c9525cdf62cf0daad7c4c03be2f621f01c\""
     },
     "capability-worker": {
       "title": "Worker",
@@ -208,18 +229,18 @@
       "topics": [
         "api.index"
       ],
-      "revision": "static-107faf89b5f3abded078dc8e37d1c0f673870003b5e8925071c66ee6dd1841ce",
-      "etag": "\"acd1564a22d05ba44f598c3ad4b32725c20afe0340aff64529c90e3a97e864a0\""
+      "revision": "static-19140ffdbe74efd6e814bd527fc9f465e83aff3bb0bb7ad83a4a4c4339e9f42e",
+      "etag": "\"dda148dff984d7c56127c8f07a8736d966ad7b7b54d8632f683cfa460e2a1d80\""
     },
     "platform-api-post-note": {
       "title": "postNote 发布笔记",
-      "summary": "从小工具发起发布笔记流程。",
+      "summary": "从小工具发起发布笔记流程，新支持通过 mentionAuthor 自动带入作者署名。",
       "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note",
       "topics": [
         "api.post-note"
       ],
-      "revision": "static-5b24a875856ad91746a280ad64c485454ec8153039bb7a94a7a1f5ff87cde6be",
-      "etag": "\"9038974e85a3dc26fac8d56736ce3f6c4ec8480619e613939bb60990e961b386\""
+      "revision": "static-07e6b5ffb491ded54200399528172552e9b258718244a3dcf1ab91a5d2e00080",
+      "etag": "\"3847607cc516b8dd5bdebe5faf4739b60864c23f72352e3c57c9ec3f136e0949\""
     },
     "platform-api-save-image": {
       "title": "saveImageToPhotosAlbum 保存图片到相册",
@@ -228,8 +249,8 @@
       "topics": [
         "api.save-image"
       ],
-      "revision": "static-2e37289b9c634a2c3653ae36d41c721b112facb3d0fe8fc5d963ad820377a585",
-      "etag": "\"1c6027ad578171bb1b63f793aa4a1f0e22ae5e95ca6dfe0a7243e9740444f2ea\""
+      "revision": "static-1985c205311a8c6ee02a16d836de129b891d78d7bef835518fe0351010a95e6a",
+      "etag": "\"40f272ab1860254b986b8d198284e27c412a76e94e16203c5742d2d150800f21\""
     },
     "platform-api-save-media": {
       "title": "saveMediaToPhotosAlbum 保存媒体到相册",
@@ -238,8 +259,30 @@
       "topics": [
         "api.save-media"
       ],
-      "revision": "static-be76f138af8c906450e275097b6431244a9c3a5e0c9a9ce8c78499e4387f5ea6",
-      "etag": "\"438651c0574ca66ef4846aca3e5d9aa1968a4f6237a2f38a26a8618e86d98d56\""
+      "revision": "static-7b1f6dba499c67866b9a9549e3463ecf94fe5a51fcc1809e784434607bd17b93",
+      "etag": "\"44ace52c0a265dfbd0c49776f5729a87a7c50828041a90236b31d144cb2f52d5\""
+    },
+    "platform-api-version": {
+      "title": "客户端版本判断",
+      "summary": "在调用新能力前判断当前客户端是否满足版本要求。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version",
+      "topics": [
+        "api.choose-media",
+        "api.image-processing",
+        "api.client-version"
+      ],
+      "revision": "static-1a12c22109d13127501d70ddac80cc334369c1a1a664ee53bc7a15fab569f613",
+      "etag": "\"d4165120e5375951a4e67fbfa46b4716ee4a719b62c40e467ae0e96d01c3dae8\""
+    },
+    "platform-api-image-processing": {
+      "title": "图像处理（内测）",
+      "summary": "人物抠图、肤色识别、人体姿态识别、人脸关键点识别、三维人脸、人体网格、宠物识别（客户端 9.56+）。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-image-processing",
+      "topics": [
+        "api.image-processing"
+      ],
+      "revision": "static-e3539ed322320bb98823a71c5b6a805f58dc85e14d9aeabe2f114b0883083c4f",
+      "etag": "\"2d8591f2b8a772580cc2f87c74299bfebce370a6f39cd0fa339850d8d5d09279\""
     },
     "platform-api-write-temp-file": {
       "title": "writeTempFile base64 转临时文件",
@@ -248,18 +291,8 @@
       "topics": [
         "api.temp-file"
       ],
-      "revision": "static-a6028e472b9ee99446189ee5140b607233f3b6947ff55e43c48a43fb5eb612e4",
-      "etag": "\"2282cbb4a5e6d46510e3a86701c352d49246fda32bced8d3a2125d73c3bf67cd\""
-    },
-    "platform-api-version": {
-      "title": "客户端版本判断",
-      "summary": "在调用新能力前判断当前客户端是否满足版本要求。",
-      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version",
-      "topics": [
-        "api.client-version"
-      ],
-      "revision": "static-1a12c22109d13127501d70ddac80cc334369c1a1a664ee53bc7a15fab569f613",
-      "etag": "\"d4165120e5375951a4e67fbfa46b4716ee4a719b62c40e467ae0e96d01c3dae8\""
+      "revision": "static-bdf5ba976b487bb99578674b03d1b4cd51195446176423d5d839486b436d9941",
+      "etag": "\"04891e6f97d8dc84a5b5e963f50b9e72962b2457bdeb99df862bb456a323936d\""
     },
     "platform-api-storage": {
       "title": "Storage 小工具本地缓存",
@@ -268,8 +301,8 @@
       "topics": [
         "api.local-storage"
       ],
-      "revision": "static-2cbc6c80d461fca86d08c34c9bb202d5033dab657cffd9ed5d8904fae1cf6e06",
-      "etag": "\"c0ce34c764e70487d35f96adab96cc6cb0343443e64a16d84dde125399682157\""
+      "revision": "static-3b6fa10176dc78fbb30361e96e6f8a86128998a0f896fbf191b9170d5841fbd1",
+      "etag": "\"4c60c0d300c5fc34b7e26594e506a6c3604bc75a7ddcce35bdbcc86952626bbd\""
     },
     "platform-api-file-system": {
       "title": "文件系统",
@@ -278,8 +311,8 @@
       "topics": [
         "api.file-system"
       ],
-      "revision": "static-4f13aec886e5af011beaa45f30f9e841f1537ac7f302abbc94fa379317a80f51",
-      "etag": "\"33fdc941ea4845eed3d6494c24378ba379938510c98b10e11f5f9c4f7a50e026\""
+      "revision": "static-fb5419674485efc8f5eb1986809584f6fa346fabe885a1e6d003ecb5ee8427d5",
+      "etag": "\"be227b6b590100c6eacf8e0874a3811938cfda5e0aeef62940e71f9cfbe1f265\""
     },
     "platform-api-interaction": {
       "title": "interactionOpenApi 发布评论",
@@ -288,28 +321,28 @@
       "topics": [
         "api.comment"
       ],
-      "revision": "static-2c5513905d35e6e98fcba24ed34bf846efb37969a3b69bec971c41a0e2654f20",
-      "etag": "\"6a0fa12cf6f0b09dc6264dc42ffafaa83fe8b8461b7fc50fdb9676447fa1d2fc\""
+      "revision": "static-4f6241803ec12e0efc9a44cd04c48363478aa7ef8b6b0aee3550e5343abdeaa1",
+      "etag": "\"647cb36a4667df629506b0d3fe016b9d670d0044a4175beca402e7e1ecdc686b\""
     },
     "platform-api-ai": {
       "title": "AI 文本生成",
-      "summary": "通过平台 AI 接口完成对话和文本生成。",
+      "summary": "通过平台 AI 接口完成对话和文本生成，支持非流式与流式生成。",
       "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai",
       "topics": [
         "api.ai-text"
       ],
-      "revision": "static-2eae787ee40d2ad9311126440491fda62e2b4dcbf1ca387ad9006f5935f0555d",
-      "etag": "\"6850219653625485eef45d3cdb7db966d72fa7769c3c1018cf30fa5ec71ac21b\""
+      "revision": "static-b785b4fdd5d5778adda2e746f7e53f535cdfdf52d9b20379b325b5ee4e78846a",
+      "etag": "\"0336ad47f8ccedc9ab8d587b89c1bbbe9a88437c023c6d70acbc0cadbab85a89\""
     },
     "notice-ai-text-model-retirement": {
       "title": "小工具 AI 文本生成模型下线通知",
-      "summary": "旧版模型 deepseek-v4-flash 将于北京时间 2026 年 12 月 7 日 00:00 下线。",
+      "summary": "旧版模型 deepseek-v4-flash 已于北京时间 2026 年 12 月 7 日 00:00 下线。请改用 DeepSeek-V4.1-Flash-1017。",
       "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement",
       "topics": [
         "api.ai-text"
       ],
-      "revision": "static-b405ee62bd4385e915acfefe31289041806aed19776725b13b1f80581f5d1162",
-      "etag": "\"a61c34df0d092807bf09cec8d1de595b89efb926f123df1fec3d61e1180a1041\""
+      "revision": "static-d2053e71a51d1787f968bab2f8afe5a61b308b3a60a1c89d9c9934dc5b97f430",
+      "etag": "\"961c02cd68af212759b805e91bca9e4094796a56f5684168c161788bba53c90a\""
     },
     "platform-api-window-info": {
       "title": "getWindowInfo 获取窗口信息",
@@ -328,8 +361,8 @@
       "topics": [
         "api.location"
       ],
-      "revision": "static-e814642d8df4b7a5888205b46739206a3a919dc3a5379295a69fc1945ef3ba11",
-      "etag": "\"befc6346434250a0edc11aacb0b96ed58f660c8616b5f28cf4d8aad2829354ba\""
+      "revision": "static-70db4c3ad58c142eb43acc9a4fcff6658d4c824721732ee7cb4ecb96c5b6d86c",
+      "etag": "\"c64e160b037302bccadcaba94a1e45887073250cfd137e0df1ef2d0d0949d454\""
     },
     "platform-api-vibrate": {
       "title": "振动反馈",
@@ -348,28 +381,28 @@
       "topics": [
         "api.gyroscope"
       ],
-      "revision": "static-1dbfffd78e2b753cbaeeb88ad4b1d7b6ab5e05b5cf7dd2446d73bc3828617e1d",
-      "etag": "\"2f3396d81f9896cb779a87d2c8e0898b7f7155990bab380cd90ed9f3546137d0\""
+      "revision": "static-958ce883ac609f1dbe409e79c5a38433e06d2e43c9ce272f3e632ec2e9769d54",
+      "etag": "\"94a4578f8797bc0da90f49875e00068bf8382ba24c2df292268c77a5de32ef54\""
     },
     "platform-api-follow": {
       "title": "关注作者",
-      "summary": "关注弹窗接口已下线。用户可通过小工具容器右上角的菜单关注作者。",
+      "summary": "了解常驻关注入口、已下线的关注弹窗接口和关注状态查询接口调整。",
       "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-follow",
       "topics": [
         "api.follow-author"
       ],
-      "revision": "static-98ca24a7385799a7f19d7bd205fc352058472f49660b4900b7d177601558c361",
-      "etag": "\"ad59aca6b2bb4b7cd00e146c1ffad678b0c761490b3ed1a8b47cdd951365ca70\""
+      "revision": "static-5391999429f7b60d7a6f9c7970d8da68d874f6be45c836ad81bb9adc5db18725",
+      "etag": "\"abb9d07fcf8172505b3e84f1fb809088b6733ee2207ca473539941d463326478\""
     },
     "notice-follow-popup-retirement": {
-      "title": "关注作者（关注弹窗接口下线）",
-      "summary": "关注弹窗接口于北京时间 2026 年 11 月 30 日 24:00 下线。",
+      "title": "作者关注功能调整公告",
+      "summary": "自 2026 年 12 月 31 日起，平台将逐步下线关注状态查询接口。请移除依赖关注状态的逻辑。",
       "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement",
       "topics": [
         "api.follow-author"
       ],
-      "revision": "static-bb2b2e8ee6740d8e1699eb4feb3bf91ffd054c13b8354fb5029ec033078da49f",
-      "etag": "\"e652b827858384b344d4dd54eb9bdc911e4ebe00761875536712878b3cf93823\""
+      "revision": "static-2981b51a639a2fa2eb600e70f429ef8890ecb89a91d46a81a820ed0edbff239a",
+      "etag": "\"1f9cb20fe2fa5d89a9141483c4b08d596b0667a6fea26e1fe50491012d137a89\""
     },
     "platform-api-cloud-storage": {
       "title": "云存储",
@@ -378,8 +411,8 @@
       "topics": [
         "api.cloud-storage"
       ],
-      "revision": "static-291b62e454c730769be241efa5e007a2fb0d0bed6aee55fd1fac1d818491376a",
-      "etag": "\"bab610212794629c78664ec2a244e949d61a7ffc419bace01c378a2a4de36086\""
+      "revision": "static-0587adcf053af95565fdec27d83e2e7b81f9ba386d204c052ea6af1333e27162",
+      "etag": "\"a9ac597615b25ff9b3174eb5e722c9b7db5cc0062934d9ae068b6718222e85b2\""
     },
     "platform-api-leaderboard": {
       "title": "排行榜",
@@ -388,8 +421,18 @@
       "topics": [
         "api.leaderboard"
       ],
-      "revision": "static-ca0017352dc57fe3f4954104550394ccdf732a98cbad991b0b1358f304d62413",
-      "etag": "\"a52e20c4703dc9f7b2a83139a8f041bced30288994b02d2e39b566bf5bf62e22\""
+      "revision": "static-59e76addb897be462c0c300f7dfa5da38400a7d0257c6ba27cf998072dff50b1",
+      "etag": "\"51cde055587198d75f9ff4d074202cde870693d76cd2e2be1b34a4467e5a19b8\""
+    },
+    "platform-api-friend-rank": {
+      "title": "好友榜（内测）",
+      "summary": "上报本人成绩、打开平台标准好友榜；目前仅向部分白名单作者开放。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-friend-rank",
+      "topics": [
+        "api.friend-rank"
+      ],
+      "revision": "static-e6c224c47b28ed13f3d1c2aef83f01c75e01319de8d24bf4afc20baf16dcfa82",
+      "etag": "\"b60245fdd5b847a8d9115969bf2730a51ac67d01b5ef9e4d6a75135491507406\""
     },
     "platform-api-share": {
       "title": "share 分享",
@@ -398,8 +441,18 @@
       "topics": [
         "api.share"
       ],
-      "revision": "static-ff1a9553189c511b33095e35cb12051cbf526e29bf216360b04c4df5df9fab03",
-      "etag": "\"55b0ea20f2307117f5aa11932348b5aee809ac00dae3c8b8756501f34b77cfd7\""
+      "revision": "static-8476dec29afde4c9623d97803ea57905fb9219a563d14c226215f02c24845370",
+      "etag": "\"85d4fc40172d227b9ca750bc14e9c45af452bbb36a82a61a937100eb4b0267c9\""
+    },
+    "platform-api-invite": {
+      "title": "活动邀请分享（内测）",
+      "summary": "内测能力。通过 shareWithInvite 发起活动邀请，用 getShareEntryResult 判断好友是否受邀进入，用 getMyInviteStats 查询累计邀请人数和新人数。",
+      "canonical_url": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-invite",
+      "topics": [
+        "api.share"
+      ],
+      "revision": "static-266aaee07f1a42fc0148f781e9fc698876a1a29aa409a454875b26f1e6fd3c00",
+      "etag": "\"591a34f48d7b7f17fd6d8dbdae28ebfb250277eeb63d716d9db14938d69c92fd\""
     },
     "platform-api-reward": {
       "title": "rewardAuthor 赞赏",
@@ -408,8 +461,8 @@
       "topics": [
         "api.reward"
       ],
-      "revision": "static-7441afc8a86e2938190135bae323443d994f123f45da2eb4a89d78e37ac699f5",
-      "etag": "\"4902e644dbd9935d513b0a4f94662279d4ebb5fb76be9e681386cf875897ba38\""
+      "revision": "static-ecf51697adf2269c0d8bb36748201739239c71190674e88de9933fd09b82b7ae",
+      "etag": "\"d535aa5e9b17a684cd1da1567c7fb9908dd14f3b12a47149ac728010c4965de1\""
     },
     "platform-api-close-retention": {
       "title": "setCloseRetentionEnabled 赞赏挽留开关",
@@ -418,8 +471,8 @@
       "topics": [
         "api.close-retention"
       ],
-      "revision": "static-c4068153957e2ece6c29dda9101911ca0c4f7d4a8a29345342773ae939b2b7b5",
-      "etag": "\"4206f2972b8e285054ff5fa9ff48c41667303c65090330048c7818a12bf73eff\""
+      "revision": "static-2ecbd4625f478df43ead6940a658779925d7a36e6be2797a92527822150bc14b",
+      "etag": "\"a39c4fab673380b0a722991b8a7db222cbf8def6a72543f15ad420544d82304c\""
     },
     "performance-startup": {
       "title": "启动与首屏",
@@ -478,8 +531,8 @@
       "topics": [
         "perf.graphics"
       ],
-      "revision": "static-253fbf073f5450c958c0532b0cfbe9231bfb0106482bed411944d3096d62a1bd",
-      "etag": "\"b6bcac9b37ddacea7187464dca8974b11c2954dac7c2ae121c957ff3e5dcc0ee\""
+      "revision": "static-61c8b7ed02795cccba036cafaaae9dfaaef15eceae86e6ade45aa44b3d199a55",
+      "etag": "\"5273b6cfb0495ec82d8b236756e0c4402c424987064597be59d30a2137e47a19\""
     },
     "performance-games": {
       "title": "游戏与 WebGL",
@@ -508,8 +561,8 @@
       "topics": [
         "perf.budget"
       ],
-      "revision": "static-e4f1140145abbd4ade0da57205c8fc4a3fba5f6f493b9865aaa80147889833f4",
-      "etag": "\"d318f73e6d55af3bc39d87fb526ef26f34a3846069e1eb0bda18828bc4c53232\""
+      "revision": "static-ca739b08566cbbce2867877321fda0b37125b82bd23b3e6a89d13e7ce23fa12a",
+      "etag": "\"f6da90ef4cc8800d1dcca3602d63117d27a39fe582361c1fd86d61bfe6a3ebaa\""
     },
     "container-faq": {
       "title": "常见问题 FAQ",
@@ -518,8 +571,8 @@
       "topics": [
         "doc.container-faq"
       ],
-      "revision": "static-191c9f9855b725ecceffdb0f94265a77445a0399b69baacd9477ce335ef11776",
-      "etag": "\"a9e0d6d334a1e70fef16f74edb94e70520b972925c59533ca04a574966ebf824\""
+      "revision": "static-4fe27ff6c4f4989f0242c9cb4f225281c4e1140ac11c12fabe76916dfce1ff20",
+      "etag": "\"e7598a260c9a4cdd97eee2228c1d2dfbf0b321dc1462bbc4b2d7b4c445cb03aa\""
     },
     "development": {
       "title": "开发指南",
@@ -538,8 +591,8 @@
       "topics": [
         "doc.getting-started"
       ],
-      "revision": "static-c34c55518a1580a369c90d5d9f2ce44da867969ad108a857c09a6c48d7f8ddbb",
-      "etag": "\"92dab2e475db1b9b5bad1768bf0d9095a6dbd0dd4d37b96fa2d0460752fd93b4\""
+      "revision": "static-adf13e8dc9da10c10351ecb86fdd7e3d44378eaa190f3c221c4d8f7342f6ec88",
+      "etag": "\"59eb7c908120f6b780260b407745bbeecdd9f88799bdb77e2f755543f8d83b19\""
     },
     "platform-api-keep-screen-on": {
       "title": "setKeepScreenOn 屏幕常亮",
@@ -548,8 +601,8 @@
       "topics": [
         "doc.platform-api-keep-screen-on"
       ],
-      "revision": "static-2ef39ada96c3745868634440b8eaedd6bde16938afaf3661a9efc2d007bf9e9c",
-      "etag": "\"044de8b68ffaf94216930e0787e9bdeba827fdcc001472124af2282cbff14449\""
+      "revision": "static-0f5b5c2a0e595925a95038bfaab64adb39510047a48e8fc25ebc25940a8cf41a",
+      "etag": "\"2c3736adf14b41f78d2ecca27974ac26e1fda2ec78a774cd5177965ea8dc643d\""
     }
   },
   "groups": [

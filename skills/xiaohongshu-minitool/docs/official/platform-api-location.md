@@ -16,7 +16,7 @@ Promise / 回调与通用结果遵循 [§3.1](https://miniapp-sandbox.xiaohongsh
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `type` | string | 否 | `wgs84`（GPS 坐标）或 `gcj02`（地图坐标）；未传由客户端默认行为决定，地图场景显式传 `gcj02` |
+| `type` | string | 否 | `wgs84`（GPS 坐标）或 `gcj02`（地图坐标）；Android 默认 `gcj02`；iOS 国内默认 `gcj02`、境外默认 `wgs84`。地图场景显式传 `gcj02`，GPS 坐标显式传 `wgs84` |
 
 ### 成功结果
 
@@ -61,7 +61,8 @@ async function locateOnce() {
     // 在业务内存中使用原始结果，不打印精确坐标。
     return location;
   } catch (err) {
-    console.log(err.errMsg || err.message, err.errCode);
+    // 权限拒绝：保留手动选择；失败或定位超时：让用户主动重试。
+    console.log("本次定位未完成", err.errMsg || err.message, err.errCode);
   }
 }
 
@@ -70,7 +71,7 @@ async function locateOnce() {
 
 ### 授权与异常处理
 
-- 授权、系统定位开关和相关失败由客户端处理，调用方需处理权限拒绝、定位失败等情况。
+- 授权、系统定位开关和相关失败由客户端处理，权限拒绝时保留手动选择，定位失败或超时时提供用户主动重试入口。
 - 经纬度可能合法地为 `0`，用有限数检查，避免用真假值判断字段是否存在。
 - 仅获取单次定位，不提供持续定位、后台定位或轨迹监听，避免轮询调用。
 - 精确坐标只交给需要它的业务使用，不写入日志或埋点。

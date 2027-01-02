@@ -4,7 +4,7 @@
 
 [网页原文](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-keep-screen-on)
 
-## 3.21 setKeepScreenOn — 屏幕常亮
+## 3.20 setKeepScreenOn — 屏幕常亮
 
 > [!NOTE]
 > 💡 屏幕常亮 API 需要客户端 **9.55+**（iOS / Android），可复用 [§3.6](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md) 的版本判断方式，

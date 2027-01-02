@@ -24,12 +24,13 @@
 ### 采样参数
 
 `startGyroscope` 的 `interval` 为可选 string，
-默认 `normal`。以下为采样档位，实际事件到达间隔受设备和运行状态影响。
+默认 `normal`。以下为目标采样档位，实际事件到达间隔受设备和运行状态影响，不保证回调频率。当前双端原生与仓内 SDK 都已实现 `game` 档位，最早正式客户端版本未确认，不能直接套用陀螺仪接口的 9.50 最低版本。
 
 | interval | 采样间隔 | 默认 |
 | --- | --- | --- |
-| `ui` | 60 ms | 否 |
-| `normal` | 200 ms | 是 |
+| `game` | 20 ms（目标） | 否 |
+| `ui` | 60 ms（目标） | 否 |
+| `normal` | 200 ms（目标） | 是 |
 
 ### 监听数据
 
@@ -46,13 +47,14 @@
 ### 启停采集示例
 
 ```js
+const miniTool = window.xhs && window.xhs.miniTool;
+
 function handleGyroscopeChange(frame) {
   // frame.x / frame.y / frame.z：角速度，单位 rad/s。
   // 在此更新业务状态，避免逐帧执行重任务。
 }
 
 function hasGyroscopeApi() {
-  const miniTool = window.xhs && window.xhs.miniTool;
   return !!miniTool &&
     ["startGyroscope", "stopGyroscope",
      "onGyroscopeChange", "offGyroscopeChange"].every(function (name) {
@@ -93,5 +95,5 @@ async function stopMotion() {
 - 同一函数引用重复注册会去重；`offGyroscopeChange(callback)` 移除对应监听，`offGyroscopeChange()` 清空全部监听。
 - `on/off` 不接受 `success` / `fail` / `complete`，不返回 Promise；非法回调参数会同步抛出 `TypeError`。
 - 设备无陀螺仪等不支持情况通过开始采集失败暴露，`errCode` 为 `10002`。
-- 已启动的采集在后台或页面隐藏时暂停，回前台自动续采。
+- 页面离开或业务结束时主动停止采集并解除监听，返回页面按需重新开启采集并注册监听；不依赖所有隐藏场景自动暂停，也不依赖重新显示后自动续采。
 - 多个组件共享陀螺仪时，统一协调采集启停，各组件只移除自己的监听。

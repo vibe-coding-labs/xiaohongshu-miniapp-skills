@@ -4,14 +4,14 @@
 
 [网页原文](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention)
 
-## 3.20 setCloseRetentionEnabled — 赞赏挽留开关
+## 3.19 setCloseRetentionEnabled — 赞赏挽留开关
 
 > [!NOTE]
 > 💡 需要客户端 **9.53.3+**（iOS / Android），以 `9533`
 > 作为最低客户端版本判断值，判断方式见 [§3.6](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md)。
 > 低于该版本时跳过赞赏挽留设置，保证核心功能可用。
 
-赞赏挽留必须配合 [§3.19 赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward.md) 使用，无法单独使用。
+赞赏挽留必须配合 [§3.18 赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward.md) 使用，无法单独使用。
 开启后，用户关闭当前小工具容器时，客户端可拉起赞赏挽留，引导用户赞赏当前小工具。
 接入前需先开通当前小工具的赞赏能力。此接口设置是否允许拉起赞赏挽留，开关默认 `false`，
 重复设置以最后一次为准；状态仅属于当前容器，不跨容器或跨次打开保留，

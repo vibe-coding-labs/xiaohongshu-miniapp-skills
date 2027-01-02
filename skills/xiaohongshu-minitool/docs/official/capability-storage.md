@@ -10,7 +10,7 @@
 | --- | --- |
 | Storage JS API | 正常业务的本地键值数据统一使用容器 Storage；最低客户端 9.46.0，版本判断见 [§3.6](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version.md)，API 见 [§3.7](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage.md) |
 | 文件系统 JS API | 用于持久文件和二进制数据；客户端 9.49+ 可用，API 见 [§3.8](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system.md) |
-| 云存储 JS API | 同账号跨设备恢复的个人数据（存档、草稿等）；客户端 9.51+ 可用，API 见 [§3.16](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage.md) |
+| 云存储 JS API | 同账号跨设备恢复的个人数据（存档、草稿等）；客户端 9.51+ 可用，API 见 [§3.15](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage.md) |
 | localStorage / sessionStorage / IndexedDB / Cookie / Cache API | 仅在明确低于 Storage 最低客户端版本且确需兼容时使用；历史数据迁移另见 [§3.7](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage.md)。版本未知、SDK / 方法缺失及调用失败均不能触发回退 |
 
 > [!WARNING]
